@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The languages the app is translated into: one line for each values-xx/strings.xml, English being
+  values/. Settings, and Android's own per-app language settings, offer exactly these. See
+  docs/LANGUAGES.md. Handwriting recognition has its own list, in RecognitionLanguages.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="cs" />
+</locale-config>

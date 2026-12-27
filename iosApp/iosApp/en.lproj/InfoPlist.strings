@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "To scan pages and put photos into notes.";
+"NSMicrophoneUsageDescription" = "To record sound into a note.";
+"NSFaceIDUsageDescription" = "To open your locked notes.";

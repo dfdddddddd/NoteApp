@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Ke skenování stránek a vkládání fotek do poznámek.";
+"NSMicrophoneUsageDescription" = "K nahrávání zvuku do poznámky.";
+"NSFaceIDUsageDescription" = "K otevření zamčených poznámek.";

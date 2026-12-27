@@ -1,0 +1,220 @@
+# Noncommercial Shared Source License 1.0.0
+
+## Acceptance
+
+In order to get any license under these terms, you must agree
+to them as both strict obligations and conditions to all
+your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the
+software to do everything you might do with the software
+that would otherwise infringe the licensor's copyright
+in it for any permitted purpose.  However, you may
+only distribute the software according to [Distribution
+License](#distribution-license) and make changes or new works
+based on the software according to [Changes and New Works
+License](#changes-and-new-works-license), [Sharing Source
+Code](#sharing-source-code), [Name and Credit](#name-and-credit),
+[App Stores](#app-stores), and [Changes You
+Share](#changes-you-share).
+
+## Distribution License
+
+The licensor grants you an additional copyright license
+to distribute copies of the software.  Your license
+to distribute covers distributing the software with
+changes and new works permitted by [Changes and New Works
+License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of
+the software from you also gets a copy of these terms,
+as well as copies of any plain-text lines
+beginning with `Required Notice:` that the licensor provided
+with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to
+make changes and new works based on the software for any
+permitted purpose.
+
+## Sharing Source Code
+
+If you give anyone else a copy of the software with changes, or
+of a new work based on the software, or let anyone else use one
+over a network, you must publish the complete source code of
+that version:
+
+1.  under these terms, without adding any others;
+
+2.  where anyone can get it free of charge, without having to
+    ask you or sign up;
+
+3.  no later than the day you first give out that version or
+    let others use it, and for at least one year after the
+    last day you do.
+
+You must also tell everyone who gets or uses that version that
+it is a changed one, and where its source code is.
+
+The **complete source code** is everything needed to build and
+change that version, in the form preferred for making changes.
+It does not include general-purpose tools, operating systems, or
+libraries by others that you use unchanged and that are available
+under their own terms.  It does not include passwords, signing
+keys, or personal data either.
+
+You do not have to publish changes that only you use.
+
+## Name and Credit
+
+If you give anyone else a copy of the software with changes, or
+of a new work based on the software, or let anyone else use one
+over a network, that version must:
+
+1.  have a name and an icon that are clearly different from
+    those of the software, so that nobody takes it for the
+    licensor's; and
+
+2.  show the words "Based on", the name of the software, and a
+    link to where the licensor publishes the software, in the
+    version itself, where people who use it can easily find
+    them, such as on its "About" page.
+
+Do not suggest that the licensor made or approves of your
+version.
+
+## App Stores
+
+You may not publish the software, with or without changes, or
+any new work based on the software, in an app store, not even
+free of charge, unless the licensor has agreed to it in writing.
+
+An **app store** is any store, catalog, or similar service that
+people get apps from, such as Google Play, the Apple App Store,
+the Microsoft Store, the Samsung Galaxy Store, or F-Droid.
+A place for publishing source code, such as GitHub, along with
+the downloads offered there, and a website that offers only
+your own versions are not app stores.  Installing the software on your own devices is not
+publishing it.
+
+## Changes You Share
+
+Your changes and new works stay yours.  In exchange for your
+licenses, you grant the licensor a license to every change to
+the software and every new work based on it that you give to
+anyone else, publish, or send to the licensor.  It allows the
+licensor to do everything with them that would otherwise
+infringe your copyright, or patent claims you can license, in
+them, for any purpose.  That includes using and changing them,
+selling them as part of the licensor's own versions, with or
+without publishing the source code of those, and licensing them
+to others under any terms.
+
+This license to the licensor is worldwide, free of charge, and
+not exclusive.  It lasts as long as your rights do, you cannot
+take it back, and it goes on if your licenses end.  Whoever
+takes over the software from the licensor takes it over too.
+
+It covers what is yours to license.  If a version you share has
+parts by others that you cannot license in this way, say in its
+source code which parts those are and whose.
+
+It does not cover changes that only you use.
+
+## Patent License
+
+The licensor grants you a patent license for the software that
+covers patent claims the licensor can license, or becomes able
+to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for
+the benefit of public knowledge, personal study, private
+entertainment, hobby projects, amateur pursuits, or religious
+observance, without any anticipated commercial application,
+is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution,
+public research organization, public safety or health
+organization, environmental protection organization,
+or government institution is use for a permitted purpose
+regardless of the source of funding or obligations resulting
+from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the
+law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of
+your licenses to anyone else, or prevent the licensor from
+granting licenses to anyone else.  These terms do not imply
+any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or
+contributes to infringement of any patent, your patent license
+for the software granted under these terms ends immediately. If
+your company makes such a claim, your patent license ends
+immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have
+violated any of these terms, or done anything with the software
+not covered by your licenses, your licenses can nonetheless
+continue if you come into full compliance with these terms,
+and take practical steps to correct past violations, within
+32 days of receiving notice.  Otherwise, all your licenses
+end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without
+any warranty or condition, and the licensor will not be liable
+to you for any damages arising out of these terms or the use
+or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these
+terms, and the **software** is the software the licensor makes
+available under these terms.
+
+**You** refers to the individual or entity agreeing to these
+terms.
+
+**Your company** is any legal entity, sole proprietorship,
+or other kind of organization that you work for, plus all
+organizations that have control over, are under the control of,
+or are under common control with that organization.  **Control**
+means ownership of substantially all the assets of an entity,
+or the power to direct its management and policies by vote,
+contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the
+software under these terms.
+
+**Use** means anything you do with the software requiring one
+of your licenses.
+
+---
+
+Required Notice: Copyright 2026 the author of NoteApp (https://github.com/dfdddddddd/NoteApp)

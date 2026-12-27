@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Writing together goes to the person's own server, by its address in their own network, where there is no
+  certificate to be had. What is sent there is sealed by the app itself: see core/live. The clouds' addresses are all
+  https, and are not reached in any other way.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">google.com</domain>
+        <domain includeSubdomains="true">microsoft.com</domain>
+        <domain includeSubdomains="true">microsoftonline.com</domain>
+        <domain includeSubdomains="true">sharepoint.com</domain>
+        <domain includeSubdomains="true">1drv.com</domain>
+    </domain-config>
+</network-security-config>

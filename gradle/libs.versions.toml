@@ -1,0 +1,130 @@
+# Dependency versions for NoteApp.
+# Every dependency here is Apache-2.0 or MIT licensed - see docs/DEPENDENCIES.md.
+[versions]
+kotlin = "2.2.21"
+agp = "8.13.2"
+kotlinxSerialization = "1.9.0"
+kotlinxCoroutines = "1.10.2"
+okio = "3.18.2"
+pdfbox-android = "2.0.27.0"
+pdfbox = "3.0.5"
+pdfbox-jbig2 = "3.0.4"
+mlkitInk = "18.1.0"
+sqldelight = "2.1.0"
+koin = "4.1.1"
+ktor = "3.3.3"
+jna = "5.18.1"
+workManager = "2.11.2"
+playServicesAuth = "22.0.0"
+appauth = "0.11.1"
+
+composeBom = "2025.12.01"
+# Compose for the desktop and the iPad. 1.10.0 is made from the same Compose as the BOM above; the two move together.
+composeMultiplatform = "1.10.0"
+composeMultiplatformMaterial3 = "1.9.0"
+jetbrainsLifecycle = "2.9.6"
+# 1.19 requires compileSdk 37 and AGP 9.1; 1.18 is the newest that targets compileSdk 36.
+androidxCore = "1.18.0"
+androidxActivity = "1.12.4"
+androidxLifecycle = "2.10.0"
+androidxGraphicsCore = "1.0.4"
+
+compileSdk = "36"
+minSdk = "29"
+targetSdk = "36"
+
+junit = "4.13.2"
+robolectric = "4.13"
+accessibilityTestFramework = "4.1.1"
+robolectricAndroidAll = "14-robolectric-10818077-i6"
+
+[libraries]
+# --- shared core (commonMain) ---
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+# Apache-2.0. Used for one thing: laying a note's marks over the *original* PDF page when an
+# annotated PDF is exported. See docs/DEPENDENCIES.md.
+# Proprietary (ML Kit terms), on-device. Behind HandwritingRecognizer; see docs/DEPENDENCIES.md.
+mlkit-digital-ink = { module = "com.google.mlkit:digital-ink-recognition", version.ref = "mlkitInk" }
+pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox-android" }
+jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+pdfbox-jbig2 = { module = "org.apache.pdfbox:jbig2-imageio", version.ref = "pdfbox-jbig2" }
+okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
+sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
+sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
+sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
+sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
+sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
+kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+
+# --- sync ---
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+androidx-work = { module = "androidx.work:work-runtime-ktx", version.ref = "workManager" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "workManager" }
+# Proprietary (Google Play services terms). Signing in to Google Drive; see docs/DEPENDENCIES.md.
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+appauth = { module = "net.openid:appauth", version.ref = "appauth" }
+
+# JVM tests for the Android layer. Robolectric gives real android.* classes on the JVM, which is
+# what makes MotionEvent-level input tests possible without a device.
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+# Google's own checks for touch targets, contrast and names a screen reader can say. Tests only.
+accessibility-test-framework = { module = "com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework", version.ref = "accessibilityTestFramework" }
+# The instrumented Android runtime Robolectric runs against. Declared explicitly so Gradle
+# downloads it through the build's own repositories, rather than Robolectric fetching it itself at
+# test time - which needs network access from inside the test JVM and fails in sandboxes.
+robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version.ref = "robolectricAndroidAll" }
+
+# --- android app ---
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
+# Front-buffered low-latency rendering. Needs API 29, which is already our minimum.
+androidx-graphics-core = { module = "androidx.graphics:graphics-core", version.ref = "androidxGraphicsCore" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+# Icons are no longer transitive from material3, and the BOM pins them at 1.7.8 because the icon
+# set is frozen upstream. Only the core set is used; the "extended" artifact is large and its
+# names churn between releases.
+# Compose UI tests. Run on the JVM under Robolectric here - there is no device - which is enough
+# for what two device reports have now found: composition and invalidation wiring.
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+
+# --- shared screens, desktop ---
+compose-multiplatform-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+compose-multiplatform-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-multiplatform-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-multiplatform-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+compose-multiplatform-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatformMaterial3" }
+jetbrains-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jetbrainsLifecycle" }
+jetbrains-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "jetbrainsLifecycle" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
+
+[plugins]
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }

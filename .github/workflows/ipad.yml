@@ -1,0 +1,126 @@
+# Builds the iPad and iPhone app on one of GitHub's Macs. See docs/IPAD.md.
+#
+# Only when it is asked for, never by an ordinary push: a private repository has about 200 free minutes on a Mac in a
+# month, and this takes a good part of them. In a public repository Macs cost nothing. It is asked for
+#   * by hand, Actions > iPad > Run workflow, once this file is on the main branch, or
+#   * by changing iosApp/BUILD-REQUEST, which is for a branch that is not merged yet.
+name: iPad
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to do
+        type: choice
+        options: [app, tests, both]
+        default: app
+  push:
+    branches: ["claude/**"]
+    paths: [iosApp/BUILD-REQUEST]
+
+permissions:
+  contents: read
+
+# Never two at once.
+concurrency:
+  group: ipad
+
+jobs:
+  ipad:
+    runs-on: macos-26
+    # What hangs is stopped, so that it cannot use up the month.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: What was asked for
+        id: asked
+        run: |
+          WHAT="${{ inputs.what }}"
+          if [ -z "$WHAT" ]; then WHAT=$(sed -n 's/^what: *//p' iosApp/BUILD-REQUEST); fi
+          case "$WHAT" in app|tests|both) ;; *) echo "BUILD-REQUEST asks for '$WHAT'"; exit 1 ;; esac
+          echo "what=$WHAT" >> "$GITHUB_OUTPUT"
+      # First, because it takes seconds and a mistake in it stops everything.
+      - name: The Xcode project
+        run: xcodebuild -version && brew install --quiet xcodegen && cd iosApp && xcodegen
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      # Kept also when the build fails, so that the next one does not begin from nothing.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ipad-${{ github.run_id }}
+          restore-keys: ipad-
+
+      # First what matters most: an app that does not start is no use, however right its sums are.
+      - name: Start the app in a simulator, write a line
+        if: steps.asked.outputs.what != 'app'
+        timeout-minutes: 25
+        run: |
+          IPAD=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for r, ds in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in ds if 'iPad' in d['name']]
+          print(found[-1]['udid'])")
+          cd iosApp && mkdir -p build && RESULT=0
+          # Signed by nobody in particular, which a simulator accepts, and the keychain wants.
+          xcodebuild test -project NoteApp.xcodeproj -scheme NoteApp -destination "id=$IPAD" \
+            -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGN_IDENTITY=- > build/tests.log 2>&1 || RESULT=$?
+          grep -E "Test Case.*(passed|failed)|\*\* TEST" build/tests.log | sort -u || true
+          grep -E "dark dots|^FirstNote|XCTAssert" build/tests.log | sort -u | head -20 || true
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
+          # Small ones in the log as well, for whoever sees only that. There is nothing on them but an empty app.
+          for picture in build/pictures/*.png; do
+            [ -f "$picture" ] || continue
+            sips -Z 700 -s format jpeg -s formatOptions 45 "$picture" --out build/small.jpg > /dev/null
+            echo "PICTURE $(basename "$picture") $(base64 -i build/small.jpg | tr -d '\n')"
+          done
+          cat build/pictures/manifest.json 2>/dev/null | grep -E 'exportedFileName|suggestedHumanReadableName' || true
+          if [ $RESULT != 0 ]; then
+            grep -E '(error|e): |failed|went wrong|Caused by|Uncaught|Terminating' build/tests.log | grep -v 'warning: ' | sort -u | head -80
+            grep -E "label: '" build/tests.log | cut -c1-200 | head -120 || true
+            tail -40 build/tests.log
+            find ~/Library/Logs/DiagnosticReports -name 'NoteApp*.ips' -exec head -c 6000 {} \; || true
+            exit 1
+          fi
+
+      - name: Shared tests, on Apple's side
+        if: "!cancelled() && steps.asked.outputs.what != 'app'"
+        timeout-minutes: 25
+        run: ./gradlew :core:iosSimulatorArm64Test :androidApp:iosSimulatorArm64Test -Pnoteapp.enableIosTargets=true --continue --console=plain
+
+      - name: The app for a real iPad, not signed
+        if: steps.asked.outputs.what != 'tests'
+        timeout-minutes: 25
+        run: |
+          cd iosApp && mkdir -p build/app/Payload
+          if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build/app.log 2>&1; then
+            grep -E '(error|e): |went wrong|Caused by' build/app.log | grep -v 'warning: ' | sort -u | head -80; tail -60 build/app.log; exit 1
+          fi
+          cp -R build/Build/Products/Release-iphoneos/NoteApp.app build/app/Payload/
+          cd build/app && zip -qry ../NoteApp-Release-unsigned.ipa Payload && ls -l ..
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ipad-${{ github.run_id }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            iosApp/build/*.ipa
+            iosApp/build/*.log
+            iosApp/build/pictures
+            iosApp/build/result.xcresult
+            core/build/reports/tests
+            androidApp/build/reports/tests

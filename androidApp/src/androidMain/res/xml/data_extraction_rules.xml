@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Moving to a new device by cable takes the notes along, as it always did. Who is signed in stays
+  behind, and so does what sync remembers (that is in the no-backup folder, which never travels):
+  another install going on from it would take itself for this one.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="cloud-accounts.xml" />
+        <exclude domain="sharedpref" path="cloud-tokens.xml" />
+    </device-transfer>
+</data-extraction-rules>

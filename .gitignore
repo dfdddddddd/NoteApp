@@ -1,0 +1,27 @@
+# Gradle / build
+.gradle/
+build/
+captures/
+*.hprof
+
+# Local machine configuration - never commit
+local.properties
+config/app-config.properties
+config/signing.properties
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+.cxx/
+
+# Android artifacts
+*.apk
+*.aab
+*.keystore
+*.jks
+release/
+
+# OS
+.DS_Store
+Thumbs.db

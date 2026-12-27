@@ -1,0 +1,243 @@
+-- Library index for NoteApp.
+--
+-- This database is a *cache*, not a source of truth. Every fact in it can be rebuilt by reading
+-- the manifest of each note package (see NoteStore.readManifest). That is a deliberate safety
+-- property: a corrupt or lost index costs a rescan, never a note. It also means sync never has to
+-- merge database rows - it merges note files, and the index follows.
+
+CREATE TABLE folder (
+    id         TEXT NOT NULL PRIMARY KEY,
+    parentId   TEXT,
+    name       TEXT NOT NULL,
+    colorHex   TEXT,
+    -- Fractional index, same scheme as document ordering, so two devices can insert a folder at
+    -- the same position offline without renumbering their siblings.
+    orderKey   TEXT NOT NULL,
+    createdAt  INTEGER NOT NULL,
+    modifiedAt INTEGER NOT NULL,
+    trashedAt  INTEGER
+);
+
+CREATE INDEX folder_parent ON folder(parentId);
+CREATE INDEX folder_trashed ON folder(trashedAt);
+
+CREATE TABLE note (
+    id            TEXT NOT NULL PRIMARY KEY,
+    folderId      TEXT,
+    title         TEXT NOT NULL,
+    canvasMode    TEXT NOT NULL,
+    coverColorHex TEXT,
+    favourite     INTEGER NOT NULL DEFAULT 0,
+    createdAt     INTEGER NOT NULL,
+    modifiedAt    INTEGER NOT NULL,
+    openedAt      INTEGER,
+    -- Non-null means the note is in the trash; the library purges 30 days after this instant.
+    trashedAt     INTEGER,
+    pageCount     INTEGER NOT NULL DEFAULT 0,
+    strokeCount   INTEGER NOT NULL DEFAULT 0,
+    -- Time-tracking totals (milestone 8). Columns exist now so adding the feature needs no
+    -- migration; they are recomputed from the session log inside the note file, never authored
+    -- here, which is what lets two devices' logs merge without double counting.
+    totalOpenMs   INTEGER NOT NULL DEFAULT 0,
+    totalActiveMs INTEGER NOT NULL DEFAULT 0,
+    sessionCount  INTEGER NOT NULL DEFAULT 0,
+    syncState     TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+    locked        INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX note_folder ON note(folderId);
+CREATE INDEX note_trashed ON note(trashedAt);
+CREATE INDEX note_modified ON note(modifiedAt);
+CREATE INDEX note_opened ON note(openedAt);
+
+CREATE TABLE tag (
+    id       TEXT NOT NULL PRIMARY KEY,
+    name     TEXT NOT NULL UNIQUE,
+    colorHex TEXT
+);
+
+CREATE TABLE noteTag (
+    noteId TEXT NOT NULL,
+    tagId  TEXT NOT NULL,
+    PRIMARY KEY (noteId, tagId)
+);
+
+CREATE INDEX noteTag_tag ON noteTag(tagId);
+
+-- ---------------------------------------------------------------- folders
+
+upsertFolder:
+INSERT OR REPLACE INTO folder(id, parentId, name, colorHex, orderKey, createdAt, modifiedAt, trashedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+folderById:
+SELECT * FROM folder WHERE id = ?;
+
+rootFolders:
+SELECT * FROM folder WHERE parentId IS NULL AND trashedAt IS NULL ORDER BY orderKey, name;
+
+childFolders:
+SELECT * FROM folder WHERE parentId = ? AND trashedAt IS NULL ORDER BY orderKey, name;
+
+-- Children whether trashed or not: restoring or purging a folder must walk the subtree it
+-- trashed, and that subtree is invisible to childFolders by design.
+allChildFolders:
+SELECT * FROM folder WHERE parentId = ? ORDER BY orderKey, name;
+
+allFolders:
+SELECT * FROM folder WHERE trashedAt IS NULL ORDER BY orderKey, name;
+
+trashedFolders:
+SELECT * FROM folder WHERE trashedAt IS NOT NULL ORDER BY trashedAt DESC;
+
+trashFolder:
+UPDATE folder SET trashedAt = ?, modifiedAt = ? WHERE id = ?;
+
+restoreFolder:
+UPDATE folder SET trashedAt = NULL, modifiedAt = ? WHERE id = ?;
+
+renameFolder:
+UPDATE folder SET name = ?, modifiedAt = ? WHERE id = ?;
+
+moveFolder:
+UPDATE folder SET parentId = ?, orderKey = ?, modifiedAt = ? WHERE id = ?;
+
+-- Live rows whose folder is in the trash, or gone, belong at the top level: nowhere else shows them.
+rehomeStrayFolders:
+UPDATE folder SET parentId = NULL
+WHERE trashedAt IS NULL AND parentId IS NOT NULL
+  AND parentId NOT IN (SELECT id FROM folder WHERE trashedAt IS NULL);
+
+deleteFolder:
+DELETE FROM folder WHERE id = ?;
+
+-- ---------------------------------------------------------------- notes
+
+upsertNote:
+INSERT OR REPLACE INTO note(
+    id, folderId, title, canvasMode, coverColorHex, favourite, createdAt, modifiedAt, openedAt,
+    trashedAt, pageCount, strokeCount, totalOpenMs, totalActiveMs, sessionCount, syncState, locked
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+noteById:
+SELECT * FROM note WHERE id = ?;
+
+notesInFolder:
+SELECT * FROM note WHERE folderId = ? AND trashedAt IS NULL;
+
+-- Every note a folder holds, trashed or not, for restoring and purging folder subtrees.
+allNotesInFolder:
+SELECT * FROM note WHERE folderId = ?;
+
+notesInRoot:
+SELECT * FROM note WHERE folderId IS NULL AND trashedAt IS NULL;
+
+allLiveNotes:
+SELECT * FROM note WHERE trashedAt IS NULL;
+
+-- Ids only: an `IS NOT NULL` predicate makes SQLDelight narrow the column's type and emit a
+-- separate row class, which would mean a second 17-column mapper for no benefit. The trash and
+-- the recents list are both short, so re-reading each row by primary key is cheaper than the
+-- duplication.
+trashedNoteIds:
+SELECT id FROM note WHERE trashedAt IS NOT NULL ORDER BY trashedAt DESC;
+
+favouriteNotes:
+SELECT * FROM note WHERE favourite = 1 AND trashedAt IS NULL;
+
+recentlyOpenedNoteIds:
+SELECT id FROM note
+WHERE trashedAt IS NULL AND openedAt IS NOT NULL
+ORDER BY openedAt DESC
+LIMIT ?;
+
+updateNoteHeader:
+UPDATE note SET title = ?, canvasMode = ?, modifiedAt = ?, pageCount = ?, strokeCount = ?
+WHERE id = ?;
+
+touchNoteOpened:
+UPDATE note SET openedAt = ? WHERE id = ?;
+
+-- None of these four is a change to the note: starring or filing an old one must not list it as
+-- the most recently modified.
+setNoteFavourite:
+UPDATE note SET favourite = ? WHERE id = ?;
+
+setNoteCover:
+UPDATE note SET coverColorHex = ? WHERE id = ?;
+
+setNoteSyncState:
+UPDATE note SET syncState = ? WHERE id = ?;
+
+setNoteLocked:
+UPDATE note SET locked = ? WHERE id = ?;
+
+moveNoteToFolder:
+UPDATE note SET folderId = ? WHERE id = ?;
+
+renameNote:
+UPDATE note SET title = ?, modifiedAt = ? WHERE id = ?;
+
+updateNoteTimeTotals:
+UPDATE note SET totalOpenMs = ?, totalActiveMs = ?, sessionCount = ? WHERE id = ?;
+
+trashNote:
+UPDATE note SET trashedAt = ?, modifiedAt = ? WHERE id = ?;
+
+restoreNote:
+UPDATE note SET trashedAt = NULL, modifiedAt = ? WHERE id = ?;
+
+rehomeStrayNotes:
+UPDATE note SET folderId = NULL
+WHERE trashedAt IS NULL AND folderId IS NOT NULL
+  AND folderId NOT IN (SELECT id FROM folder WHERE trashedAt IS NULL);
+
+deleteNote:
+DELETE FROM note WHERE id = ?;
+
+-- Trash expiry. Selected before deleting so the caller can remove each note's working directory;
+-- a row vanishing without its files being reclaimed would leak disk space forever.
+notesTrashedBefore:
+SELECT * FROM note WHERE trashedAt IS NOT NULL AND trashedAt < ?;
+
+foldersTrashedBefore:
+SELECT * FROM folder WHERE trashedAt IS NOT NULL AND trashedAt < ?;
+
+countLiveNotes:
+SELECT count(*) FROM note WHERE trashedAt IS NULL;
+
+countNotesInFolder:
+SELECT count(*) FROM note WHERE folderId = ? AND trashedAt IS NULL;
+
+-- ---------------------------------------------------------------- tags
+
+upsertTag:
+INSERT OR REPLACE INTO tag(id, name, colorHex) VALUES (?, ?, ?);
+
+allTags:
+SELECT * FROM tag ORDER BY name;
+
+tagById:
+SELECT * FROM tag WHERE id = ?;
+
+tagByName:
+SELECT * FROM tag WHERE name = ?;
+
+deleteTag:
+DELETE FROM tag WHERE id = ?;
+
+linkNoteTag:
+INSERT OR IGNORE INTO noteTag(noteId, tagId) VALUES (?, ?);
+
+unlinkNoteTag:
+DELETE FROM noteTag WHERE noteId = ? AND tagId = ?;
+
+unlinkAllTagsOfNote:
+DELETE FROM noteTag WHERE noteId = ?;
+
+tagsOfNote:
+SELECT tag.* FROM tag JOIN noteTag ON tag.id = noteTag.tagId WHERE noteTag.noteId = ? ORDER BY tag.name;
+
+notesWithTag:
+SELECT note.* FROM note JOIN noteTag ON note.id = noteTag.noteId
+WHERE noteTag.tagId = ? AND note.trashedAt IS NULL;

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's nib on its colour, for the window of a computer. Placeholder art, like that one. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="#FF1E4B6D"
+        android:pathData="M14,0 H58 A14,14 0 0 1 72,14 V58 A14,14 0 0 1 58,72 H14 A14,14 0 0 1 0,58 V14 A14,14 0 0 1 14,0 Z" />
+    <group android:translateX="-18" android:translateY="-20">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M38,70 L44,52 L62,34 L74,46 L56,64 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,74 L42,72 L38,68 Z" />
+        <path
+            android:fillColor="#99FFFFFF"
+            android:pathData="M34,80 h40 v3 h-40 z" />
+    </group>
+</vector>
