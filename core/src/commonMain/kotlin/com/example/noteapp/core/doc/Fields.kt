@@ -46,6 +46,9 @@ object ObjectTypes {
     const val STICKY_NOTE = "stickyNote"
     const val PDF_PAGE = "pdfPage"
     const val AUDIO_TRACK = "audioTrack"
+
+    /** A graph of an equation, with sliders. A build that does not know it keeps it and draws nothing. */
+    const val GRAPH = "graph"
 }
 
 /**
@@ -183,6 +186,10 @@ object Fields {
 
     /** Alternative text for an image, for screen readers and for export. */
     const val ALT_TEXT = "altText"
+
+    // --- graph ---
+    /** [com.example.noteapp.core.doc.GraphSpec]: the equation, the sliders, the part of the plane shown. */
+    const val GRAPH = "graph"
 
     // --- table ---
     /** [com.example.noteapp.core.text.TableSpec]: column widths, borders, header row. */

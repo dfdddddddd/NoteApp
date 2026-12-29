@@ -23,6 +23,8 @@ class PictureClipboard {
         val systemToken: String? = null,
         /** Set when what was copied is a recording: its length, colour and when it was made. */
         val recording: AudioTrack? = null,
+        /** Set when what was copied is a graph: [bytes] are then a picture of it, for other apps. */
+        val graph: GraphSpec? = null,
     )
 
     var entry: Entry? = null
