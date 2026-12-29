@@ -524,7 +524,6 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 
 - Two and three copies of the app over real connections: writing at once, a guest who is there before the host, the host leaving and another going on, another network, a port that is taken, a stranger.
 - The server by itself on a simulated Android 14.
-- All tests: 2,557 of the shared part, 1,227 of the Android app, 69 of the computer app and 6 of the server passed. The iPad code compiles.
 
 **Still to test**
 
@@ -553,7 +552,7 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 - Between copies of the app over real connections: both settings in every combination, a setting changed while somebody looks, a changed app that
   sends edits anyway, locked and deleted notes, a connection lost with changes on their way and the app restarted in between.
 - The new screens in both languages, with large text, in the dark and on a phone.
-- TESTRESULTS
+- All tests: 2,576 of the shared part, 1,255 of the Android app, 69 of the computer app and 6 of the server passed. The release build can be shrunk, and the iPad code compiles.
 
 **Still to test**
 
