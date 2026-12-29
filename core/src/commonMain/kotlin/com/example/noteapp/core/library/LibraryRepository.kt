@@ -1,5 +1,6 @@
 package com.example.noteapp.core.library
 
+import app.cash.sqldelight.Query
 import com.example.noteapp.core.common.Clock
 import com.example.noteapp.core.common.FolderId
 import com.example.noteapp.core.common.Ids
@@ -11,6 +12,10 @@ import com.example.noteapp.core.format.NoteManifest
 import com.example.noteapp.core.library.db.LibraryDatabase
 import com.example.noteapp.core.oplog.FractionalIndex
 import kotlin.random.Random
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import com.example.noteapp.core.library.db.Folder as FolderRow
 import com.example.noteapp.core.library.db.Note as NoteRow
 import com.example.noteapp.core.library.db.Tag as TagRow
@@ -377,6 +382,14 @@ class LibraryRepository(
             current = row.parentId
         }
     }
+
+    /** Says so whenever something about the notes may be different, whoever changed it. */
+    val changes: Flow<Unit> = callbackFlow {
+        val listener = Query.Listener { trySend(Unit) }
+        val asked = listOf(queries.allLiveNotes(), queries.noteIdsWithTag(WATCH_TAG))
+        asked.forEach { it.addListener(listener) }
+        awaitClose { asked.forEach { it.removeListener(listener) } }
+    }.conflate()
 
     /** Several changes as one, seen by nobody half-done. */
     fun <T> atOnce(block: () -> T): T = database.transactionWithResult { block() }

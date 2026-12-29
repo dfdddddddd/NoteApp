@@ -201,6 +201,8 @@ kotlin {
             implementation(libs.play.services.auth)
             implementation(libs.kotlinx.coroutines.play.services)
             implementation(libs.appauth)
+            implementation(project(":watchLink"))
+            implementation(libs.play.services.wearable)
             // Only to lay a note's marks over the original pages of an annotated PDF it was made from. Its
             // BouncyCastle dependency (about 11 MB) exists to open *encrypted* PDFs, which this app cannot
             // open to begin with - Android's PdfRenderer refuses them, so one never reaches a note.

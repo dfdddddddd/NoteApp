@@ -17,6 +17,7 @@ jna = "5.18.1"
 workManager = "2.11.2"
 playServicesAuth = "22.0.0"
 appauth = "0.11.1"
+playServicesWearable = "20.0.1"
 
 composeBom = "2025.12.01"
 # Compose for the desktop and the iPad. 1.10.0 is made from the same Compose as the BOM above; the two move together.
@@ -74,6 +75,8 @@ androidx-work = { module = "androidx.work:work-runtime-ktx", version.ref = "work
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "workManager" }
 # Proprietary (Google Play services terms). Signing in to Google Drive; see docs/DEPENDENCIES.md.
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+# Proprietary (Google Play services terms). Notes to a watch; see docs/DEPENDENCIES.md.
+play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
 appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 
 # JVM tests for the Android layer. Robolectric gives real android.* classes on the JVM, which is

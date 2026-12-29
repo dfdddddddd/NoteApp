@@ -25,5 +25,27 @@ _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan 
 
 **Not working, or not there**
 
-- Nothing reaches a watch yet: that is stages 2 and 3.
 - A device with an app from before this ignores the choice. It does not lose it.
+
+### Stage 2: the phone sends the pages
+
+**Done**
+
+- The phone draws every page of a chosen note as a picture, an A4 page 1428 pixels across, and puts it into the Wearable Data Layer, which brings it to the watch when it can.
+- It runs by itself a moment after something changes, whoever changed it, and also after the app was left. Only pages that look different are sent again. A new title sends no picture.
+- Taken off, thrown away or locked, a note is taken out of the Data Layer. A locked note is never sent, not even one that is locked while it is being sent.
+- Without a watch that has the app, nothing is drawn. When the watch app is opened it asks the phone to look.
+- An endless note is one picture of all that is on it.
+- A page with a photo that is still on its way from the cloud is sent without it and again when it has come.
+
+**Tested, by automatic tests on a computer**
+
+- All of the above up to the Data Layer, with a stand-in for it. That stand-in is the limit: Google's own part has not run.
+
+**Still to test**
+
+- That it arrives, on a real phone and watch, and how long a note of many pages takes.
+
+**Not working, or not there**
+
+- A very large endless note is less sharp: its picture is held to 8 million pixels, so that a phone has the memory to draw it.

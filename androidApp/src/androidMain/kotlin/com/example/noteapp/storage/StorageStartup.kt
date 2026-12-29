@@ -16,6 +16,7 @@ import com.example.noteapp.core.storage.Placement
 import com.example.noteapp.di.androidModule
 import com.example.noteapp.core.settings.DeviceIdentity
 import java.io.File
+import com.example.noteapp.watch.WatchLookout
 import org.koin.core.context.GlobalContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -195,6 +196,7 @@ object StorageStartup {
         // Before any note is opened: a library copied from another device brings its name along.
         val koin = GlobalContext.get()
         koin.get<DeviceIdentity>().confirm(koin.get())
+        koin.get<WatchLookout>().start()
         current = place
         started = true
         mutableState.value = State.Ready
