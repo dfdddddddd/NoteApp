@@ -104,8 +104,8 @@
     <string name="export_about_png">Jeden obrázek na stránku.</string>
     <string name="export_about_jpeg">Jeden obrázek na stránku, menší soubory, bez průhlednosti.</string>
     <string name="export_about_docx">Psaný text, seznamy a tabulky, které lze upravovat ve Wordu. Rukopis a kresby jsou vloženy jako obrázky.</string>
-    <string name="export_about_txt">Jen to, co bylo napsáno na klávesnici. Rukopis se zatím na text nepřevádí.</string>
-    <string name="export_no_text">Není tu žádný psaný text k exportu. Rukopis se zatím na text nepřevádí.</string>
+    <string name="export_about_txt">Jen to, co bylo napsáno na klávesnici. Rukopis v něm není.</string>
+    <string name="export_no_text">Není tu žádný psaný text k exportu a rukopis do textového souboru nepatří.</string>
     <string name="export_no_ink_in_text">Rukopis a kresby v textovém souboru nejsou.</string>
     <string name="export_page_reduced">Velmi velká stránka byla vykreslena s menším rozlišením než %1$s dpi, aby se vešla do paměti.</string>
     <string name="export_pdf_not_reused">Původní PDF se nepodařilo použít, jeho stránky jsou proto vloženy jako obrázky.</string>
@@ -495,6 +495,11 @@
     <string name="selection_cut">Vyjmout výběr</string>
     <string name="selection_delete">Smazat výběr</string>
     <string name="selection_more">Další možnosti výběru</string>
+    <string name="typing_menu">Převést na psaný text</string>
+    <string name="typing_label">Co bylo přečteno</string>
+    <string name="typing_left">Část výběru se nepodařilo přečíst nebo je to kresba. Zůstane tak, jak je.</string>
+    <string name="typing_keep">Ponechat rukopis a text vložit pod něj</string>
+    <string name="typing_nothing">Ve výběru se nic nepodařilo přečíst jako text.</string>
     <string name="selection_group">Seskupit: přesouvat společně</string>
     <string name="selection_ungroup">Zrušit seskupení</string>
     <string name="selection_duplicate">Duplikovat</string>

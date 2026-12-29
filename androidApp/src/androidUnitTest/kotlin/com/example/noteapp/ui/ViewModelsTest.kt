@@ -128,7 +128,7 @@ class ViewModelsTest {
         NoteEditorViewModel(
             koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
             koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
-            koin.get<AppTeardownScope>().scope,
+            koin.get<AppTeardownScope>().scope, writing = koin.get(),
         )
     }.also { vm ->
         vm.open(id)
@@ -502,6 +502,50 @@ class ViewModelsTest {
         val vm = editor(handwritten(1))
         vm.readHandwritingNow()
         waitFor("the failure to be said") { vm.state.value.message?.contains("could not be downloaded") == true }
+    }
+
+    private fun inkOf(id: NoteId) = withNote(id) { it.state.children(it.state.pages().first(), com.example.noteapp.core.doc.ObjectTypes.STROKE) }
+
+    private fun NoteEditorViewModel.selectAllInk(id: NoteId) {
+        waitFor("the page") { state.value.pages.isNotEmpty() && selection != null }
+        selection!!.selectStrokes(state.value.pages.first().id, inkOf(id))
+        assertEquals(1, selection!!.selectedIds.size)
+    }
+
+    @Test
+    fun selectedWritingIsShownAsItWasReadAndTakesItsPlaceWhenAccepted() {
+        withRecogniser(Hi())
+        val id = handwritten(1)
+        val vm = editor(id)
+        vm.selectAllInk(id)
+        vm.readWritingToType()
+        waitFor("what was read") { vm.state.value.readWriting?.text == "Hi" }
+        assertEquals(1, inkOf(id).size, "nothing changes before it is accepted")
+
+        vm.typeWriting("Hi there", keep = false)
+        waitFor("the box") { vm.textController?.selectedObjectId != null }
+        assertEquals(null, vm.state.value.readWriting)
+        assertEquals(0, inkOf(id).size)
+        vm.undo()
+        waitFor("one undo to bring the writing back") { inkOf(id).size == 1 }
+    }
+
+    @Test
+    fun writingIsNotTypedWithoutAModelOrWhenLeft() {
+        val models = Models(here = mutableSetOf(), works = false)
+        withRecogniser(Hi(ready = false), models)
+        val id = handwritten(1)
+        val vm = editor(id)
+        vm.selectAllInk(id)
+        vm.readWritingToType()
+        waitFor("the failure to be said") { vm.state.value.message?.contains("could not be downloaded") == true }
+        assertEquals(null, vm.state.value.readWriting)
+        models.works = true
+        vm.readWritingToType()
+        waitFor("what was read") { vm.state.value.readWriting != null }
+        vm.leaveWriting()
+        vm.typeWriting("Hi", keep = false)
+        assertEquals(1, inkOf(id).size)
     }
 
     // ---- the editor ----------------------------------------------------------------------------

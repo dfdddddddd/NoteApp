@@ -158,6 +158,8 @@ The name is a placeholder. It lives in exactly two places —
   paper inversion that leaves ink colours alone. Only white paper follows the dark theme by itself.
 * **Search** the library by title, typed text and handwriting, which is read on the device in the
   background as you write (or only when you ask - Settings → Handwriting recognition).
+* **Turn handwriting into typed text** (Android only): select it with the lasso, then ⋮ → *Turn into typed text*. You see what was read
+  and can correct it before it takes the place of the ink, or goes below it. One undo brings the ink back.
 * **Read handwritten maths**: select an equation with the lasso, then ⋮ → *Read maths*. It is read on the device, shown as it would be printed,
   and signs the app is not sure of are outlined: tap one to say what it is, and the rest is read again around it. Copy it as LaTeX.
 * **Check your working**, offline: write the steps under each other and the app finds the first line that does not follow, boxes the
@@ -356,7 +358,7 @@ and why Windows and Linux needed no change in it.
 | 5 | Tabs and split screen | **done**; two device reports fixed, no system multi-window |
 | 6 | Objects and PDF: images, scanning, sticky notes, PDF annotation, templates | **done**; camera and PDF renderer never run, scanner met only synthetic photos, grouping not included |
 | 7 | Export: PDF, image, TXT, DOCX, batch | **done**; no PDF written on a device yet, Word files opened in LibreOffice not Word - [record](docs/milestones/M7-export.md) |
-| 8 | Recognition, search, audio synced to writing, time tracking | **done**; ML Kit, recorder and player never run on a device; no handwriting-to-typed-text conversion - [record](docs/milestones/M8-recognition-search-audio-time.md) |
+| 8 | Recognition, search, audio synced to writing, time tracking | **done**; ML Kit, recorder and player never run on a device - [record](docs/milestones/M8-recognition-search-audio-time.md) |
 | 8b | **Reading handwritten maths**: turn ink into structured equations, with the strokes behind each part, how sure the reading is, and a tap to correct it - on the tablet, or opt in to a cloud service or **a recogniser you run on your own PC** - the foundation for the maths checker in 14 | **first part done**: select an equation with the lasso and have it read on the device, with a tap to put a sign right. The rest is 14b - [the plan and what is built](docs/milestones/M8b-handwritten-maths-reading.md) |
 | 9 | Sync (Google Drive, OneDrive, your own NAS), version history, note lock with a password and a 12-word recovery code | **done**; none of it tried with a real account or on a device; a fingerprint opens locked notes - [setup](docs/SYNC-SETUP.md), [design](docs/milestones/M9-sync-history-lock-design.md) |
 | 9b | **A modern look, with lists better organised and compacted**: cards, stored page previews, a folder tree, the library as the first tab, grouped menus, settings in sections with search, a phone layout | **done**; not seen on a device, scrolling with previews unmeasured - [record](docs/milestones/M9b-modern-gui.md) |

@@ -110,8 +110,8 @@
     <string name="export_about_png">One picture per page.</string>
     <string name="export_about_jpeg">One picture per page, smaller files, no transparency.</string>
     <string name="export_about_docx">Typed text, lists and tables you can edit in Word. Handwriting and drawings come as pictures.</string>
-    <string name="export_about_txt">Only what was typed. Handwriting is not turned into text yet.</string>
-    <string name="export_no_text">There is no typed text to export. Handwriting is not turned into text yet.</string>
+    <string name="export_about_txt">Only what was typed. Handwriting is not in it.</string>
+    <string name="export_no_text">There is no typed text to export, and handwriting is not part of a text file.</string>
     <string name="export_no_ink_in_text">Handwriting and drawings are not in a text file.</string>
     <string name="export_page_reduced">A very large page was drawn smaller than %1$s dpi to fit in memory.</string>
     <string name="export_pdf_not_reused">The original PDF could not be reused, so its pages are drawn as pictures instead.</string>
@@ -497,6 +497,11 @@
     <string name="selection_cut">Cut selection</string>
     <string name="selection_delete">Delete selection</string>
     <string name="selection_more">More for the selection</string>
+    <string name="typing_menu">Turn into typed text</string>
+    <string name="typing_label">What was read</string>
+    <string name="typing_left">Some of what is selected could not be read, or is a drawing. It stays as it is.</string>
+    <string name="typing_keep">Keep the handwriting and put the text below it</string>
+    <string name="typing_nothing">Nothing in the selection could be read as text.</string>
     <string name="selection_group">Group: move together</string>
     <string name="selection_ungroup">Ungroup</string>
     <string name="selection_duplicate">Duplicate</string>

@@ -18,6 +18,8 @@ import com.example.noteapp.core.recognition.HandwritingIndexer
 import com.example.noteapp.core.recognition.HandwritingRecognizer
 import com.example.noteapp.core.recognition.InkStroke
 import com.example.noteapp.core.recognition.NoteRecognition
+import com.example.noteapp.core.recognition.ReadWriting
+import com.example.noteapp.core.recognition.WritingToText
 import com.example.noteapp.core.recognition.forRecognition
 
 /**
@@ -79,6 +81,9 @@ class HandwritingService(
         }
         return Reading(outcome.recognition, if (outcome.failed == 0) methodFor(tag) else "", outcome.failed)
     }
+
+    /** Reads [ink] to be typed. The language's model has to be here already. Null when nothing can be made of it. */
+    suspend fun readForTyping(ink: List<InkStroke>): ReadWriting? = WritingToText.read(ink, recognizer, language())
 
     private fun equationsOf(id: NoteId): EquationReader? = maths?.let { read ->
         val corrected = runCatching { store.readMaths(id) }.getOrNull() ?: NoteMaths()

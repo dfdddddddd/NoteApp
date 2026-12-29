@@ -248,6 +248,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("describe") { com.example.noteapp.ui.note.image.DescribePictureDialog("", {}, {}) }
         show("sticky menu") { Column { TextObjectMenu(false, false, false, {}, {}, {}, {}, {}, stickyColor = recent[1]) } }
         show("group") { SelectionBar(3, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, objects = 2, onGroup = {}, onUngroup = {}) }
+        show("type writing") { com.example.noteapp.ui.note.text.TypeWritingDialog("Buy milk\nand bread", 2, { _, _ -> }, {}) }
         show("clear page") { ClearPageDialog(2, {}, {}, {}) }
         val track = AudioTrack(ObjectId("trackAAAAAAAAAAA"), "a".repeat(64) + ".ogg", 125_000, 0)
         show("player") { Box { AudioBar(AudioUiState(tracks = listOf(track, track.copy(id = ObjectId("trackBBBBBBBBBBB"))), selected = track.id, durationMillis = 125_000), AudioActions()) } }

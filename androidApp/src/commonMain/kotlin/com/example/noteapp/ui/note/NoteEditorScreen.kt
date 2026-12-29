@@ -1072,6 +1072,7 @@ fun NoteEditorScreen(
                         SelectionBar(
                             count = state.selectionCount,
                             objects = state.selectedObjects,
+                            onType = if (com.example.noteapp.platform.Features.handwriting) viewModel::readWritingToType else null,
                             onGroup = if (state.canGroup) viewModel::groupSelection else null,
                             onUngroup = if (state.canUngroup) viewModel::ungroupSelection else null,
                             onCopy = viewModel::copySelection,
@@ -1264,6 +1265,9 @@ fun NoteEditorScreen(
         )
     }
 
+    state.readWriting?.let { read ->
+        com.example.noteapp.ui.note.text.TypeWritingDialog(read.text, left = read.left, onDone = viewModel::typeWriting, onDismiss = viewModel::leaveWriting)
+    }
     pictureToCrop?.let { id ->
         val picture = remember(id) { viewModel.pictureOf(id) }
         if (picture == null) LaunchedEffect(id) { pictureToCrop = null }
