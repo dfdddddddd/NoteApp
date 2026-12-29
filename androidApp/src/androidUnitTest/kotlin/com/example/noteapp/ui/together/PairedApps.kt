@@ -57,7 +57,7 @@ abstract class PairedApps {
         override fun announce(port: Int?, beacon: Beacon?) = network.update { if (beacon == null) it - device else it + (device to DeviceFinder.Found("127.0.0.1:$port", beacon)) }
     }
 
-    protected inner class Device(val name: String) {
+    protected inner class Device(val name: String, val canHost: Boolean = true) {
         val library = LibraryFixture()
         @Volatile var addresses = listOf("127.0.0.1")
         val scope = library.koin.get<AppTeardownScope>().scope
@@ -66,7 +66,7 @@ abstract class PairedApps {
         val book = library.together.book.apply { update { it.copy(name = this@Device.name) } }
         val connector = KtorLiveConnector(HttpClient(OkHttp), JavaCrypto) { url -> host.passwordOf(url) ?: book.passwordOf(url) }
         val together = TogetherService(
-            book, library.store, library.koin.get(), library.repository, JavaCrypto, connector, FileSystem.SYSTEM, library.directory.toOkioPath() / "scratch", scope, host,
+            book, library.store, library.koin.get(), library.repository, JavaCrypto, connector, FileSystem.SYSTEM, library.directory.toOkioPath() / "scratch", scope, host.takeIf { canHost },
         )
         val befores = java.util.concurrent.CopyOnWriteArrayList<NoteId>()
         val afters = java.util.concurrent.CopyOnWriteArrayList<NoteId>()
@@ -78,7 +78,7 @@ abstract class PairedApps {
         var borrowing = borrowingService()
         fun borrowingService() = BorrowingService(book, library.koin.get<CoreConfig>(), connector, borrowedRoot, library.directory.toOkioPath() / "scratch", scope, askEvery = 200)
         var devices = service()
-        fun service(codeLasts: Long = 60_000) = DeviceService(book, JavaCrypto, connector, scope, together, host, finder, visitEvery = 200, codeLasts = codeLasts).also { it.others = listOf(lending, borrowing); it.shown(true) }
+        fun service(codeLasts: Long = 60_000) = DeviceService(book, JavaCrypto, connector, scope, together, host.takeIf { canHost }, finder, visitEvery = 200, codeLasts = codeLasts).also { it.others = listOf(lending, borrowing); it.shown(true) }
         val known get() = book.content.value.devices
         fun knows(other: Device) = known.firstOrNull { it.name == other.name }
         fun isNear(other: Device) = knows(other)?.id in devices.near.value
@@ -88,7 +88,7 @@ abstract class PairedApps {
     }
 
     protected val all = ArrayList<Device>()
-    protected fun device(name: String) = Device(name).also { all += it }
+    protected fun device(name: String, canHost: Boolean = true) = Device(name, canHost).also { all += it }
     protected val anna by lazy { device("Anna") }
     protected val ben by lazy { device("Ben") }
 
@@ -107,7 +107,7 @@ abstract class PairedApps {
         assertEquals(name, (answer as Pairing.With).device.name)
         until("both know") { knows(other) != null && other.knows(this) != null }
         devices.closeDoor()
-        until("it is off") { !host.state.value.isOn }
+        until("it is off") { !other.canHost || !host.state.value.isOn }
     }
 
     protected fun show(device: Device, content: @Composable () -> Unit) = compose.setContent {

@@ -156,8 +156,9 @@ class DeviceService(
             val isAsking = combine(asked, isShown, together.hosting) { invited, shown, _ ->
                 shown && invited.any { (key, state) -> (state == Invited.NOT_HERE || state == Invited.ASKED) && together.invitationToSend(key.second) != null }
             }
-            // Whoever may look at the notes here can do so while the app is on the screen.
-            val isLending = combine(known, isShown) { devices, shown -> shown && devices.any { it.access != NoteAccess.NOTHING } }
+            // Whoever may look at the notes here can do so while the app is on the screen. One that cannot be the meeting
+            // place itself, and may let this one look, waits for this one to be it.
+            val isLending = combine(known, isShown) { devices, shown -> shown && devices.any { it.access != NoteAccess.NOTHING || !it.canHost } }
             combine(doors, codeWanted, isAsking, isLending) { open, code, asking, lending -> open > 0 || code || asking || lending }
                 .distinctUntilChanged().collectLatest { isOn ->
                     // Whoever was here is told first that it is over.
@@ -287,7 +288,7 @@ class DeviceService(
         val line = try { DeviceLine.open(connector, crypto, server, key) } catch (_: LiveRefused) { return false }
         var talk: Talk? = null
         try {
-            line.say(DeviceMessage.Hello(me, name, ownAddresses))
+            line.say(DeviceMessage.Hello(me, name, ownAddresses, canHost = canHost))
             while (true) {
                 when (val heard = line.hear() ?: break) {
                     is DeviceLine.Heard.Left -> if (heard.number == talk?.number) { over(talk); talk = null }
@@ -296,7 +297,7 @@ class DeviceService(
                         if (message is DeviceMessage.Hello) {
                             // This one itself, or somebody who has the secret and should not.
                             if (message.id != deviceId) continue
-                            if (!message.answer) line.say(DeviceMessage.Hello(me, name, ownAddresses, answer = true), heard.from)
+                            if (!message.answer) line.say(DeviceMessage.Hello(me, name, ownAddresses, answer = true, canHost = canHost), heard.from)
                             met(message, server.takeIf { it !in ownAddresses && host?.state?.value?.addresses?.contains(it) != true })
                             // Coming at the same moment, both say it twice.
                             if (talk?.number == heard.from) continue
@@ -340,6 +341,7 @@ class DeviceService(
             if (one.id != hello.id) one else one.copy(
                 name = hello.name.take(NAME_LENGTH).ifBlank { one.name },
                 addresses = (listOfNotNull(reachedAt) + hello.addresses + one.addresses).filter(LiveInvite::isServer).distinct().take(ADDRESSES),
+                canHost = hello.canHost,
             )
         })
     }
@@ -380,7 +382,7 @@ class DeviceService(
                         if (enter.id == me || enter.id.length !in 8..40) continue
                         val secret = MeetingKey.newSecret(crypto)
                         line.say(DeviceMessage.Welcome(me, name, secret), heard.from)
-                        remember(KnownDevice(enter.id, enter.name.take(NAME_LENGTH).ifBlank { "?" }, secret, enter.addresses.filter(LiveInvite::isServer).take(ADDRESSES)))
+                        remember(KnownDevice(enter.id, enter.name.take(NAME_LENGTH).ifBlank { "?" }, secret, enter.addresses.filter(LiveInvite::isServer).take(ADDRESSES), canHost = enter.canHost))
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -400,7 +402,7 @@ class DeviceService(
 
     /** Pairs this device with the one that shows [link]. */
     suspend fun pair(link: PairLink): Pairing {
-        val welcome = askAt(link.server, MeetingKey.of(link.secret, crypto), DeviceMessage.Enter(me, name, ownAddresses)) { it as? DeviceMessage.Welcome }
+        val welcome = askAt(link.server, MeetingKey.of(link.secret, crypto), DeviceMessage.Enter(me, name, ownAddresses, canHost = canHost)) { it as? DeviceMessage.Welcome }
         return welcome.fold(
             onSuccess = {
                 if (it.id == me) return Pairing.Failed(LiveTrouble.NOBODY_THERE)

@@ -562,5 +562,5 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 
 **Not working, or not there**
 
-- One of the two has to be an Android device. An iPad or a computer can look and be invited.
+- One of the two has to be an Android device. An iPad or a computer can look, let others look, and be invited, but two of them alone cannot meet this way.
 - In a note of another device the pens of the others are not shown while they move.

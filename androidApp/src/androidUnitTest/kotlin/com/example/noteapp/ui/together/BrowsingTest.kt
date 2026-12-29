@@ -230,6 +230,21 @@ class BrowsingTest : PairedApps() {
         until("everything is everywhere") { listOf(anna.sessions, eva.sessions, note.sessions).all { it.lines(id) == 3 } }
     }
 
+    @Test
+    fun oneThatCannotBeTheMeetingPlaceLetsOthersLookToo() {
+        val pad = device("Pad", canHost = false)
+        val id = pad.library.note(1, "Kinematics")
+        ben.pairs(pad)
+        pad.lets(ben, NoteAccess.EDIT)
+        until("allowed") { ben.accessTo(pad) == NoteAccess.EDIT }
+        // Ben's own notes stay closed to it.
+        until("told so") { pad.accessTo(ben) == NoteAccess.NOTHING }
+        val note = ben.opens(pad, id)
+        until("the note") { note.state.value.let { it.isHere && it.mayEdit && it.isConnected } }
+        note.sessions.draw(id); pad.sessions.draw(id)
+        until("both have both") { pad.sessions.lines(id) == 2 && note.sessions.lines(id) == 2 }
+    }
+
     // ---- on the screen
 
     private fun showBrowsing(device: Device) = show(device) {

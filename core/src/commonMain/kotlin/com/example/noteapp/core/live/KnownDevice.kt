@@ -19,6 +19,8 @@ data class KnownDevice(
     val addresses: List<String> = emptyList(),
     /** What it may do with the notes of this device, if anything. */
     val access: NoteAccess = NoteAccess.NOTHING,
+    /** Whether it can be the place where the two meet. */
+    val canHost: Boolean = true,
 )
 
 /** What a remembered device may do with one's notes. Locked ones it never sees. */
@@ -119,7 +121,7 @@ sealed interface DeviceMessage {
     /** Said on coming, and back to whoever came. */
     @Serializable
     @SerialName("hello")
-    data class Hello(val id: String, val name: String, val addresses: List<String> = emptyList(), val answer: Boolean = false) : DeviceMessage
+    data class Hello(val id: String, val name: String, val addresses: List<String> = emptyList(), val answer: Boolean = false, val canHost: Boolean = true) : DeviceMessage
 
     /** Come and write in a note. [text] is a [LiveInvite]. */
     @Serializable
@@ -138,7 +140,7 @@ sealed interface DeviceMessage {
     /** Asks to be remembered, by whoever has the [PairLink]. */
     @Serializable
     @SerialName("enter")
-    data class Enter(val id: String, val name: String, val addresses: List<String> = emptyList()) : DeviceMessage
+    data class Enter(val id: String, val name: String, val addresses: List<String> = emptyList(), val canHost: Boolean = true) : DeviceMessage
 
     /** The answer to [Enter], with the secret of these two. */
     @Serializable
