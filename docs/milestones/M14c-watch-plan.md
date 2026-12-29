@@ -1,6 +1,6 @@
 # Milestone 14c: notes on a Galaxy Watch (plan)
 
-Planned, nothing built. To look at chosen notes on the wrist, and nothing else.
+Built, not yet tried on a real watch: [how to use, install and try it](../WATCH.md). To look at chosen notes on the wrist, and nothing else.
 
 ## What it does
 

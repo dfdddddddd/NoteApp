@@ -1239,6 +1239,7 @@
     <string name="lock_fingerprint_is_on">From now on a fingerprint opens your locked notes.</string>
     <string name="lock_fingerprint_changed">The fingerprints on this device have changed, so type the password. You can turn the fingerprint on again in Settings.</string>
     <string name="lock_fingerprint_not_this">The fingerprint does not open this note yet. Type its password, then turn the fingerprint off and on again in Settings.</string>
+    <string name="watch_show">Show on watch</string>
     <string name="lock_note">Lock with a password</string>
     <string name="lock_remove">Remove the lock</string>
     <string name="lock_mark">Locked</string>

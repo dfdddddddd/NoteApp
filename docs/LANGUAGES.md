@@ -12,7 +12,8 @@ For Slovak, say:
    and translate what is between the tags. Leave the names, and marks such as `%1$s`, as they are; the
    marks may change places.
 2. Add `<locale android:name="sk" />` to `androidApp/src/androidMain/res/xml/locales_config.xml`.
-3. Run `./gradlew :androidApp:testDebugUnitTest --tests '*LanguagesTest'`.
+3. The watch app has a few texts of its own: copy `watchApp/src/main/res/values/strings.xml` to `values-sk/` there too, without `app_name`.
+4. Run `./gradlew :androidApp:testDebugUnitTest --tests '*LanguagesTest'`.
 
 That is all: Settings lists the language, under its own name, because it is in that file. No code
 changes.

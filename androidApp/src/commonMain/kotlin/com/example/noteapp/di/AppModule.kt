@@ -235,7 +235,7 @@ val appModule: Module get() = module {
 
     single {
         NoteLocking(
-            locks = get(), sessions = get(), store = get(), previews = get(), search = get(), copies = get(), sync = get(),
+            locks = get(), sessions = get(), store = get(), previews = get(), search = get(), copies = get(), sync = get(), repository = get(),
             clock = get(), scope = get<AppTeardownScope>().scope,
         )
     }

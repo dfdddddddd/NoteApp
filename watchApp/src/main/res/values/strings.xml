@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">NoteApp</string>
+    <string name="notes">Notes</string>
+    <string name="untitled">Untitled note</string>
+    <string name="nothing_here">No notes here yet. On the phone or tablet, open a note\'s menu and choose Show on watch.</string>
+    <string name="on_its_way">This page is still on its way from the phone.</string>
+    <string name="no_pages">This note has no pages.</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+</resources>

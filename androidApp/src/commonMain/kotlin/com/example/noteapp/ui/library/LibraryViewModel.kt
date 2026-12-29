@@ -489,6 +489,10 @@ class LibraryViewModel(
         repository.setFavourite(note.id, !note.favourite)
     }
 
+    fun toggleOnWatch(note: NoteEntry) = mutate {
+        repository.setOnWatch(note.id, !note.onWatch)
+    }
+
     fun trash(note: NoteEntry) = trash(listOf(note))
 
     fun trash(notes: List<NoteEntry>) = mutate {

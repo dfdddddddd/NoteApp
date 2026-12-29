@@ -104,6 +104,7 @@ import org.jetbrains.compose.resources.stringResource
 fun noteTag(id: com.example.noteapp.core.common.NoteId): String = "library-note-${id.value}"
 fun noteMenuTag(id: com.example.noteapp.core.common.NoteId): String = "library-note-menu-${id.value}"
 fun noteLockTag(id: com.example.noteapp.core.common.NoteId): String = "library-note-lock-${id.value}"
+fun noteWatchTag(id: com.example.noteapp.core.common.NoteId): String = "library-note-watch-${id.value}"
 fun groupTag(key: NoteGroupKey): String = "library-group-$key"
 
 /** What can be done to a note from the library, gathered so that a row and a card offer the same. */
@@ -112,6 +113,7 @@ class NoteActions(
     /** Null where there is no room for a second pane, or in the trash. */
     val openInSplit: ((NoteEntry) -> Unit)?,
     val toggleFavourite: (NoteEntry) -> Unit,
+    val toggleOnWatch: (NoteEntry) -> Unit,
     val rename: (NoteEntry) -> Unit,
     val moveToFolder: (NoteEntry) -> Unit,
     val history: (NoteEntry) -> Unit,
@@ -598,6 +600,10 @@ internal fun NoteMenuButton(note: NoteEntry, inTrash: Boolean, actions: NoteActi
                         icon = if (locked) Res.drawable.ic_lock_open else Res.drawable.ic_lock,
                     )
                 }
+                if (!actions.isLocked(note)) MenuRow(
+                    stringResource(Res.string.watch_show), act(actions.toggleOnWatch), Modifier.testTag(noteWatchTag(note.id)),
+                    icon = Res.drawable.ic_watch, trailing = if (note.onWatch) Res.drawable.ic_check else null,
+                )
                 actions.sync?.let { MenuRow(stringResource(Res.string.sync_this_note), act(it), icon = Res.drawable.ic_sync) }
                 MenuRow(stringResource(Res.string.history_title), act(actions.history), icon = Res.drawable.ic_history)
                 MenuRow(stringResource(Res.string.action_export), act(actions.export), icon = Res.drawable.ic_download)

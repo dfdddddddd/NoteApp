@@ -55,6 +55,7 @@ import com.example.noteapp.ui.note.tools.PASTE_INK_TAG
 import com.example.noteapp.ui.note.tools.SELECTION_MENU_TAG
 import com.example.noteapp.ui.note.tools.TOOLS_TAG
 import com.example.noteapp.ui.note.tools.noteActionTag
+import com.example.noteapp.ui.note.tools.noteMenuEntries
 import com.example.noteapp.ui.theme.NoteAppTheme
 import org.junit.After
 import org.junit.Rule
@@ -102,6 +103,23 @@ class EditorScreenTest {
     private fun choose(action: NoteAction) {
         compose.onNodeWithContentDescription("Note menu").performClick()
         compose.onNodeWithTag(noteActionTag(action)).performClick()
+    }
+
+    @Test
+    fun theOpenNoteIsChosenForTheWatchInItsMenu() {
+        open(pages = 1)
+        val id = editor.state.value.noteId!!
+        choose(NoteAction.WATCH)
+        waitFor { library.repository.note(id)!!.onWatch }
+        choose(NoteAction.WATCH)
+        waitFor { !library.repository.note(id)!!.onWatch }
+    }
+
+    @Test
+    fun aLockedNoteCannotBeChosenForTheWatch() {
+        fun offered(locked: Boolean?) = NoteAction.WATCH in noteMenuEntries(paged = true, pageCount = 1, locked = locked)
+        assertTrue(offered(null) && offered(false))
+        assertTrue(!offered(true))
     }
 
     /** The keyboard takes the lower half of a phone: what is typed stays above it, and a finger still moves the page. */

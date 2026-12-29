@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <application
+        android:name=".WatchApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:label="${appLabel}"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.NoteAppWatch">
+
+        <!-- Only a watch has it. A phone refuses this app, which has the id of the phone app and would take its place. -->
+        <uses-library android:name="com.google.android.wearable" android:required="true" />
+
+        <!-- Nothing comes onto the watch but from the phone app. -->
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
+
+        <activity android:name=".WatchActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Wakes the app when the phone has sent or removed something. Only Google Play services can reach this. -->
+        <service android:name=".WatchPostService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/notes" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

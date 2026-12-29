@@ -314,6 +314,21 @@ class LibraryScreenTest {
     }
 
     @Test
+    fun aNoteIsChosenForTheWatchInItsMenuAndTakenOffThere() {
+        val (one, two) = library.note(1, "Physics") to library.note(2, "Maths")
+        show()
+        fun choose() {
+            compose.onNodeWithTag(noteMenuTag(one)).performClick()
+            compose.onNodeWithTag(noteWatchTag(one)).performClick()
+        }
+        choose()
+        waitFor { library.repository.note(one)!!.onWatch && library.viewModel.state.value.notes.any { it.id == one && it.onWatch } }
+        assertTrue(!library.repository.note(two)!!.onWatch)
+        choose()
+        waitFor { !library.repository.note(one)!!.onWatch }
+    }
+
+    @Test
     fun withoutSyncTheMenusSayNothingOfIt() {
         val id = library.note(1, "Physics")
         show(DpSize(400.dp, 800.dp))

@@ -4,6 +4,7 @@ import com.example.noteapp.core.common.Clock
 import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.format.NoteSessions
 import com.example.noteapp.core.format.NoteStore
+import com.example.noteapp.core.library.LibraryRepository
 import com.example.noteapp.core.lock.LockState
 import com.example.noteapp.core.lock.NoteLocks
 import com.example.noteapp.core.lock.RecoveryWords
@@ -45,6 +46,7 @@ class NoteLocking(
     private val search: LibrarySearch,
     private val copies: NoteCopies,
     private val sync: SyncService,
+    private val repository: LibraryRepository,
     private val clock: Clock,
     private val scope: CoroutineScope,
 ) {
@@ -90,6 +92,7 @@ class NoteLocking(
         known = now
         for (id in now - before) {
             previews.forget(id)
+            repository.setOnWatch(id, false)
             told(id)
         }
         (before - now).forEach(::told)
@@ -168,6 +171,7 @@ class NoteLocking(
         // Before anything slow, so that no picture of it is left if this is cut short.
         sessions.withNote(id) { it.lockWith(key) }
         previews.forget(id)
+        repository.setOnWatch(id, false)
         settle(id, progress)
     }
 
