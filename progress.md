@@ -422,7 +422,9 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 **Tested, by automatic tests on a computer**
 
-- RESULTS3
+- 2,494 tests of the shared part: all passed.
+- 1,186 tests of the app: all passed.
+- The desktop version builds. The iPad version was not built.
 
 **Still to test**
 
