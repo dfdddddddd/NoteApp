@@ -21,15 +21,11 @@ on:
 permissions:
   contents: read
 
-# Never two at once.
-concurrency:
-  group: ipad-${{ github.sha }}
-
 jobs:
-  ipad:
-    runs-on: macos-26
-    # What hangs is stopped, so that it cannot use up the month.
-    timeout-minutes: 120
+  asked:
+    runs-on: ubuntu-latest
+    outputs:
+      what: ${{ steps.asked.outputs.what }}
     steps:
       - uses: actions/checkout@v4
       - name: What was asked for
@@ -39,6 +35,21 @@ jobs:
           if [ -z "$WHAT" ]; then WHAT=$(sed -n 's/^what: *//p' iosApp/BUILD-REQUEST); fi
           case "$WHAT" in app|tests|both) ;; *) echo "BUILD-REQUEST asks for '$WHAT'"; exit 1 ;; esac
           echo "what=$WHAT" >> "$GITHUB_OUTPUT"
+
+  # The finished app is worked through as a whole, and that does not fit into the 7 GB of the newer Macs. The ones
+  # with an Intel processor have 14 GB and cost as little.
+  app:
+    needs: asked
+    if: needs.asked.outputs.what != 'tests'
+    runs-on: macos-26-intel
+    # What hangs is stopped.
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        light: ["false", "true"]
+    steps:
+      - uses: actions/checkout@v4
       # First, because it takes seconds and a mistake in it stops everything.
       - name: The Xcode project
         run: xcodebuild -version && brew install --quiet xcodegen && cd iosApp && xcodegen
@@ -51,19 +62,75 @@ jobs:
             ~/.konan
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ipad-${{ github.run_id }}
-          restore-keys: ipad-
+          key: ipad-intel-${{ github.run_id }}
+          restore-keys: ipad-intel-
 
-      # The finished app is worked through as a whole, and by now that does not fit into the 4 GB that are
-      # enough elsewhere. One thing at a time, because the Mac has 7 GB in all.
       - name: More memory for the compiler
         run: |
           mkdir -p ~/.gradle
-          printf '%s\n' 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' 'noteapp.smallMac=true' >> ~/.gradle/gradle.properties
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx10g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' 'noteapp.smallMac=${{ matrix.light }}' >> ~/.gradle/gradle.properties
+
+      - name: The app for a real iPad, not signed
+        timeout-minutes: 210
+        run: |
+          cd iosApp && mkdir -p build/app/Payload
+          if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build/app.log 2>&1; then
+            grep -E '(error|e): |went wrong|Caused by' build/app.log | grep -v 'warning: ' | sort -u | head -80; tail -60 build/app.log; exit 1
+          fi
+          cp -R build/Build/Products/Release-iphoneos/NoteApp.app build/app/Payload/
+          cd build/app && zip -qry ../NoteApp-Release-unsigned.ipa Payload && ls -l ..
+
+      # A step that is out of time says nothing itself.
+      - name: How far it got
+        if: failure() || cancelled()
+        run: tail -30 iosApp/build/app.log | cut -c1-300 || true
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ipad-intel-${{ matrix.light }}-${{ github.run_id }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad-${{ matrix.light }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            iosApp/build/*.ipa
+            iosApp/build/*.log
+
+  tests:
+    needs: asked
+    if: needs.asked.outputs.what != 'app'
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      # First, because it takes seconds and a mistake in it stops everything.
+      - name: The Xcode project
+        run: xcodebuild -version && brew install --quiet xcodegen && cd iosApp && xcodegen
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      # Kept also when the build fails, so that the next one does not begin from nothing.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ipad-tests-${{ github.run_id }}
+          restore-keys: |
+            ipad-tests-
+            ipad-
 
       # First what matters most: an app that does not start is no use, however right its sums are.
       - name: Start the app in a simulator, write a line
-        if: steps.asked.outputs.what != 'app'
         timeout-minutes: 25
         run: |
           IPAD=$(xcrun simctl list devices available -j | python3 -c "
@@ -93,28 +160,9 @@ jobs:
           fi
 
       - name: Shared tests, on Apple's side
-        if: "!cancelled() && steps.asked.outputs.what != 'app'"
+        if: "!cancelled()"
         timeout-minutes: 25
         run: ./gradlew :core:iosSimulatorArm64Test :androidApp:iosSimulatorArm64Test -Pnoteapp.enableIosTargets=true --continue --console=plain
-
-      # Also when a test has failed: what is wrong there need not be wrong in the app.
-      - name: The app for a real iPad, not signed
-        if: "!cancelled() && steps.asked.outputs.what != 'tests'"
-        timeout-minutes: 85
-        run: |
-          cd iosApp && mkdir -p build/app/Payload
-          if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build/app.log 2>&1; then
-            grep -E '(error|e): |went wrong|Caused by' build/app.log | grep -v 'warning: ' | sort -u | head -80; tail -60 build/app.log; exit 1
-          fi
-          cp -R build/Build/Products/Release-iphoneos/NoteApp.app build/app/Payload/
-          cd build/app && zip -qry ../NoteApp-Release-unsigned.ipa Payload && ls -l ..
-          grep -E '^ *[0-9.]+ (ms|s|msec)|sec\b.*Phase|BUILD SUCCESSFUL' ../app.log | tail -20 || true
-
-      # A step that is out of time says nothing itself.
-      - name: How far it got
-        if: failure() || cancelled()
-        run: tail -30 iosApp/build/app.log | cut -c1-300 || true
 
       - uses: actions/cache/save@v4
         if: always()
@@ -123,16 +171,15 @@ jobs:
             ~/.konan
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ipad-${{ github.run_id }}
+          key: ipad-tests-${{ github.run_id }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ipad
+          name: ipad-tests
           retention-days: 7
           if-no-files-found: ignore
           path: |
-            iosApp/build/*.ipa
             iosApp/build/*.log
             iosApp/build/pictures
             iosApp/build/result.xcresult
