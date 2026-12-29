@@ -9,8 +9,8 @@ You need a computer with a browser. It costs nothing with Google. You do **not**
 code. Google and Microsoft rename their buttons now and then; if a name here does not match, look for
 the closest one.
 
-An Android tablet, a computer and an iPad are registered separately, in the same Google project. For Windows and
-Linux see [A computer](#a-computer-windows-or-linux), for the iPad [An iPad or iPhone](#an-ipad-or-iphone).
+With Google, an Android tablet, a computer and an iPad are registered separately, in the same project; with Microsoft
+one registration does for all. For Windows and Linux see [A computer](#a-computer-windows-or-linux), for the iPad [An iPad or iPhone](#an-ipad-or-iphone).
 
 For Android, what gets registered is the app *as it is signed*. These are the values for the builds made so far:
 
@@ -45,19 +45,43 @@ the box about files ticked. Your Drive gets a folder called `NoteApp`.
 
 ## OneDrive
 
-Registering an app with Microsoft needs a Microsoft **Azure** account, which can ask for a phone
-number and a payment card to check who you are. If Google Drive is enough, you can leave this out.
+One registration does for every device. If Google Drive is enough, you can leave this out.
 
-1. Open <https://entra.microsoft.com> or <https://portal.azure.com>, go to **App registrations** and press **New registration**.
-2. Name `NoteApp`. Under supported account types choose the one for **personal Microsoft accounts
-   only**. (Work and school accounts are not supported.) Register.
-3. Open **Authentication**, add a platform, and choose **Mobile and desktop applications** - not
-   *Android*, which is for Microsoft's own library. As the custom redirect URI enter
-   `com.example.noteapp.debug://oauth`.
-4. On the overview page, copy the **Application (client) ID**.
-5. In the project, copy `config/app-config.example.properties` to `config/app-config.properties` and
-   put the ID in it: `onedrive.clientId=...`. It is not a secret, but the file is not committed.
-6. Build the app again. **OneDrive appears in Settings ▸ Sync only in a build that has the ID.**
+**What Microsoft asks for first.** Since June 2024 an app can only be registered inside a *directory*, and a personal
+Microsoft account has none to begin with. A free **Azure** account makes one, called *Default Directory*. Signing up
+for it takes a phone number and a credit or debit card, not a prepaid one. Microsoft says that it only checks the
+card, perhaps with a hold of 1 dollar that it gives back, and charges nothing unless you move to *pay-as-you-go*.
+NoteApp needs nothing that is paid for, so do not move to it. After 30 days Microsoft switches the Azure
+*subscription* off. The registration belongs to the directory and not to the subscription, so it should go on
+working, but Microsoft does not promise that anywhere we could find.
+
+1. Open [App registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) and sign in
+   with your personal Microsoft account. Press **New registration**. If a form opens, go on with step 3.
+2. If it says that creating applications outside of a directory is deprecated, open
+   <https://azure.microsoft.com/pricing/purchase-options/azure-account>, press **Try Azure for free**, and sign up with the
+   same account. Then do step 1 again.
+3. Name `NoteApp`. Under **Supported account types** choose **Personal accounts only**. (Work and school accounts are
+   not supported.) Leave the redirect URI empty and press **Register**.
+4. On the **Overview** page, copy the **Application (client) ID**. It is not a secret. The app needs no client secret and
+   nothing under *API permissions*.
+5. Open **Authentication**, and on the tab **Redirect URI configuration** press **Add Redirect URI**. Choose **Mobile and
+   desktop applications** - not *Android* or *iOS / macOS*, which are for Microsoft's own library and ask for a signature
+   hash. Under **Custom redirect URIs** enter the address for each kind of device you use, and press **Configure**. If
+   there is room for one only, do this step once for each:
+
+   | Device | Redirect URI |
+   |---|---|
+   | Android tablet or phone | `com.example.noteapp.debug://oauth` |
+   | Windows or Linux | `http://localhost` |
+   | iPad or iPhone | `com.example.noteapp://oauth` |
+
+**On Android** the ID has to be built into the app:
+
+1. In the project, copy `config/app-config.example.properties` to `config/app-config.properties` and
+   put the ID in it: `onedrive.clientId=...`. Git ignores that file, so it is not committed.
+2. Build the app again and install it. **OneDrive appears in Settings ▸ Sync only in a build that has the ID.**
+
+A computer and an iPad need no new build: see below. In OneDrive the notes are in `Apps/NoteApp`, the only folder the app can open.
 
 ## A computer (Windows or Linux)
 
@@ -77,8 +101,8 @@ Nothing has to be built again. Each service ends with one file, which goes into 
 
 **OneDrive**
 
-1. Open the registration made for the tablet (or make one: steps 1 and 2 under *OneDrive*).
-2. **Authentication ▸ Mobile and desktop applications ▸ Add URI**: `http://localhost`. Save.
+1. Make the registration under *OneDrive* above, if there is none yet.
+2. See that `http://localhost` is among its redirect URIs (step 5 there).
 3. Make a text file called `onedrive.txt` with the **Application (client) ID** in it and put it into the folder.
 
 Then **Sign in**: the browser opens, you choose the account, leave the box about files ticked, and go back to the
@@ -101,8 +125,8 @@ that is there once the app has been started. Nothing has to be built again.
 
 **OneDrive**
 
-1. Open the registration made for the other devices (or make one: steps 1 and 2 under *OneDrive*).
-2. **Authentication ▸ Mobile and desktop applications ▸ Add URI**: `com.example.noteapp://oauth`. Save.
+1. Make the registration under *OneDrive* above, if there is none yet.
+2. See that `com.example.noteapp://oauth` is among its redirect URIs (step 5 there).
 3. Put a text file with the **Application (client) ID** in it into the folder.
 
 Whoever builds the app can put both into `config/app-config.properties` (`google.ios.clientId`, `onedrive.clientId`).
@@ -143,7 +167,8 @@ Whoever builds the app can put both into `config/app-config.properties` (`google
 | *Something answers there, but not WebDAV* | The port of the NAS's web page (such as 5000 or 5001) in place of the one for WebDAV. |
 | *The folder for the notes cannot be found on the NAS* | Its disk is not there, or the folder was renamed. NoteApp does not begin a new one by itself. |
 | *The NAS shows another certificate than before* | It made itself a new one, or this is another device. Sign in again and compare the fingerprint. |
-| The browser does not return to the app after signing in to OneDrive | The redirect URI in step 3. |
+| The browser does not return to the app after signing in to OneDrive | The redirect URI in step 5 of OneDrive. |
+| Microsoft says *The ability to create applications outside of a directory has been deprecated* | Your account has no directory yet: step 2 of OneDrive. |
 
 ## A NAS, or a server of your own
 
