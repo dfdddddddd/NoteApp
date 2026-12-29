@@ -495,6 +495,8 @@
     <string name="selection_cut">Cut selection</string>
     <string name="selection_delete">Delete selection</string>
     <string name="selection_more">More for the selection</string>
+    <string name="selection_group">Group: move together</string>
+    <string name="selection_ungroup">Ungroup</string>
     <string name="selection_duplicate">Duplicate</string>
     <string name="selection_straighten">Straighten</string>
     <string name="maths_read">Read maths</string>
@@ -1272,6 +1274,10 @@
     <plurals name="note_page_count">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="selection_objects">
+        <item quantity="one">%1$d object</item>
+        <item quantity="other">%1$d objects</item>
     </plurals>
     <plurals name="note_stroke_count">
         <item quantity="one">%1$d stroke</item>

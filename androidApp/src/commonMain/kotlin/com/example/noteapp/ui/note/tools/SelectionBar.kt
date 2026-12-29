@@ -58,6 +58,11 @@ fun SelectionBar(
     onSendToBack: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Pictures, boxes and the like among what is selected. Alone they have no colour and are not copied. */
+    objects: Int = 0,
+    /** Null where there is nothing to group, or no group. */
+    onGroup: (() -> Unit)? = null,
+    onUngroup: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     // An outline, as it is mostly over the paper now and is as white as that.
@@ -65,7 +70,10 @@ fun SelectionBar(
         // Scrolls where a phone, or large text, leaves too little room for all of it.
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = pluralStringResource(Res.plurals.note_stroke_count, count, count),
+                text = listOfNotNull(
+                    pluralStringResource(Res.plurals.note_stroke_count, count, count).takeIf { count > 0 || objects == 0 },
+                    pluralStringResource(Res.plurals.selection_objects, objects, objects).takeIf { objects > 0 },
+                ).joinToString(" + "),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp, end = 4.dp),
@@ -73,12 +81,15 @@ fun SelectionBar(
             val size = Modifier.size(44.dp)
             // A palette, not a pencil: this recolours what is selected, and a pencil is what the
             // user reaches for to draw.
-            IconAction(Res.drawable.ic_action_palette, stringResource(Res.string.selection_recolour), onRecolour, size)
-            IconAction(Res.drawable.ic_content_copy, stringResource(Res.string.selection_copy), onCopy, size)
-            IconAction(Res.drawable.ic_content_cut, stringResource(Res.string.selection_cut), onCut, size)
+            // In the bar and not under More: with pictures it is what the loop was drawn for.
+            if (onGroup != null) IconAction(Res.drawable.ic_ad_group, stringResource(Res.string.selection_group), onGroup, size.testTag(GROUP_TAG))
+            if (onUngroup != null) IconAction(Res.drawable.ic_ad_group_off, stringResource(Res.string.selection_ungroup), onUngroup, size.testTag(UNGROUP_TAG))
+            if (count > 0) IconAction(Res.drawable.ic_action_palette, stringResource(Res.string.selection_recolour), onRecolour, size)
+            if (count > 0) IconAction(Res.drawable.ic_content_copy, stringResource(Res.string.selection_copy), onCopy, size)
+            if (count > 0) IconAction(Res.drawable.ic_content_cut, stringResource(Res.string.selection_cut), onCut, size)
             if (onPaste != null) IconAction(Res.drawable.ic_content_paste, stringResource(Res.string.selection_paste), onPaste, size.testTag(PASTE_INK_TAG))
             IconAction(Res.drawable.ic_delete, stringResource(Res.string.selection_delete), onDelete, size, tint = MaterialTheme.colorScheme.error)
-            Box {
+            if (count > 0) Box {
                 IconAction(Res.drawable.ic_more_vert, stringResource(Res.string.selection_more), { more = true }, size)
                 AppMenu(more, { more = false }) {
                     fun act(action: () -> Unit): () -> Unit = { more = false; action() }
@@ -96,6 +107,8 @@ fun SelectionBar(
 }
 
 const val SELECTION_MENU_TAG = "selection-menu"
+const val GROUP_TAG = "group"
+const val UNGROUP_TAG = "ungroup"
 const val PASTE_INK_TAG = "paste-ink"
 const val READ_MATHS_TAG = "read-maths"
 const val ASK_ASSISTANT_TAG = "ask-assistant"

@@ -642,4 +642,27 @@ class EditorScreenTest {
         repeat(3) { editor.undo() }
         waitFor { editor.pictureOf(id)!!.transform == before }
     }
+
+    @Test
+    @Config(qualifiers = "w390dp-h800dp-mdpi")
+    fun aPictureAndADrawingAreGroupedAndLetGoFromTheSelectionsMenu() {
+        open(pages = 1)
+        val page = editor.state.value.pages.single().id
+        val png = java.io.ByteArrayOutputStream().also {
+            android.graphics.Bitmap.createBitmap(20, 10, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it)
+        }.toByteArray()
+        assertTrue(editor.insertImage(page, png))
+        val picture = editor.textController!!.selectedObjectId!!
+        val stroke = draw(page, 100f)
+        editor.selectLasso()
+        editor.selection!!.selectStrokes(page, listOf(stroke))
+        editor.selection!!.circle(page, listOf(picture))
+        waitFor { editor.state.value.canGroup }
+        compose.onNodeWithText("1 stroke + 1 object").assertExists()
+        compose.onNodeWithTag(com.example.noteapp.ui.note.tools.GROUP_TAG).performClick()
+        waitFor { editor.state.value.canUngroup && !editor.state.value.canGroup }
+        compose.onNodeWithTag(com.example.noteapp.ui.note.tools.GROUP_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(com.example.noteapp.ui.note.tools.UNGROUP_TAG).performClick()
+        waitFor { editor.state.value.canGroup }
+    }
 }

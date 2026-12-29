@@ -575,13 +575,19 @@ internal class LowLatencyCanvasRenderer(
             if (!frame.outer.intersects(pageVisible)) continue
             drawFrameOn(canvas, frame, state, pageVisible)
         }
+        val moving = selection.takeIf { it.pageId == page.id && !it.pendingTransform.isIdentity }?.movingObjects.orEmpty()
         for (id in ordered) {
+            val by = if (id in moving) selection.pendingTransform else null
+            if (by != null) { canvas.save(); canvas.translate(by.tx, by.ty) }
+            // What is dragged is grouped with the ink and drawn where it is by now.
+            val pageVisible = if (by == null) pageVisible else pageVisible.movedBy(-by.tx, -by.ty)
             tableById[id]?.let { table -> if (table.bounds.intersects(pageVisible)) drawTableOn(canvas, table, state) }
             boxById[id]?.let { frame -> if (frame.outer.intersects(pageVisible)) drawFrameOn(canvas, frame, state, pageVisible) }
             pictureById[id]?.let { picture -> state.images?.drawOne(canvas, picture, pageVisible, pxPerPoint) }
             pdfById[id]?.let { placed -> state.pdf?.drawPlaced(canvas, placed, pxPerPoint, pageVisible) }
             recordingById[id]?.let { recording -> state.recordings?.drawOne(canvas, recording, pageVisible) }
             graphById[id]?.let { graph -> state.graphs?.drawOne(canvas, graph, pageVisible) }
+            if (by != null) canvas.restore()
         }
     }
 
@@ -789,7 +795,7 @@ internal class LowLatencyCanvasRenderer(
                 canvas.scale(pageViewport.scale, pageViewport.scale)
             }
             toPagePoints()
-            val dragged = if (page.id == selection.pageId && !selection.pendingTransform.isIdentity) selection.selectedIds else emptySet()
+            val dragged = if (page.id == selection.pageId && !selection.pendingTransform.isIdentity) selection.movingStrokes else emptySet()
 
             // Typed text, inside the page's transform, and under the ink rather than over
             // it: handwriting across typed text has to stay visible. See CanvasPainter.
@@ -883,7 +889,7 @@ internal class LowLatencyCanvasRenderer(
         canvas.scale(viewport.scale, viewport.scale)
         canvas.concat(pending.toAndroidMatrix())
         for (stroke in controller.cache.strokesInDrawOrder(page.id)) {
-            if (stroke.id in selection.selectedIds) drawStroke(canvas, stroke, viewport.scale)
+            if (stroke.id in selection.movingStrokes) drawStroke(canvas, stroke, viewport.scale)
         }
         canvas.restore()
     }

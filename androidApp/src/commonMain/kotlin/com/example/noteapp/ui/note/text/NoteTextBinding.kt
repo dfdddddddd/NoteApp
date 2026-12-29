@@ -92,6 +92,10 @@ class NoteTextBinding(
     override fun takeErasableIn(pageId: ObjectId, loop: LassoPath): List<ObjectId> =
         controller.takeErasableIn(pageId, loop)
 
+    override fun objectsIn(pageId: ObjectId, loop: LassoPath): List<ObjectId> = controller.objectsIn(pageId, loop)
+
+    override fun objectsMoved() = objectsErased()
+
     override fun objectsErased() {
         controller.objectsErased()
         onChanged()

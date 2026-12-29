@@ -74,6 +74,66 @@ class SelectionSession(
 
     val isEmpty: Boolean get() = selected.isEmpty()
 
+    /** Pictures, boxes and the like the loop went right round. They are not ink, but can be made a group with it. */
+    private val circled = LinkedHashSet<ObjectId>()
+
+    /** What a drag moves: the ink, and what is grouped with it. Worked out when the selection changes, not as it is drawn. */
+    var movingStrokes: Set<ObjectId> = emptySet()
+        private set
+    var movingObjects: Set<ObjectId> = emptySet()
+        private set
+
+    /** Where something that is not ink is on its page. Set by whoever lays it out. */
+    var objectBounds: (page: ObjectId, id: ObjectId) -> RectPt? = { _, _ -> null }
+
+    /** How many things that are not ink are selected. */
+    val objectCount: Int get() = (circled + movingObjects).size
+
+    var canGroup: Boolean = false
+        private set
+    var canUngroup: Boolean = false
+        private set
+
+    /** Only ink can be turned and stretched. */
+    val canReshape: Boolean get() = movingObjects.isEmpty()
+
+    private val everything: List<ObjectId> get() = (selected + circled).toList()
+
+    /** Takes in the rest of the groups that are selected in part, and tells. */
+    private fun changed() {
+        val page = pageId
+        if (page == null || (selected.isEmpty() && circled.isEmpty())) {
+            movingStrokes = emptySet()
+            movingObjects = emptySet()
+            canGroup = false
+            canUngroup = false
+        } else {
+            canUngroup = committer.hasGroup(everything)
+            if (canUngroup) committer.wholeGroupsOf(everything).forEach { if (cache.get(page, it) != null) selected += it else if (it !in circled) circled += it }
+            // Without ink, what was gone round is moved itself. With ink, only what is grouped with it goes along.
+            val (strokes, objects) = committer.movedWith(selected.ifEmpty { circled })
+            movingStrokes = strokes
+            movingObjects = objects
+            canGroup = (selected.size + circled.size) >= 2 && committer.canGroup(page, everything)
+        }
+        onChanged()
+    }
+
+    /** After a loop: what is not ink and lies in it. One thing alone is no selection of several: it has handles of its own. */
+    fun circle(pageId: ObjectId, objects: Collection<ObjectId>) {
+        if (this.pageId != pageId) return
+        circled.clear()
+        if (selected.isNotEmpty() || objects.size > 1 || committer.hasGroup(objects)) circled += objects
+        changed()
+    }
+
+    fun group(): Boolean {
+        val page = pageId ?: return false
+        return committer.group(page, everything).also { changed() }
+    }
+
+    fun ungroup(): Boolean = committer.ungroup(everything).also { changed() }
+
     // ----------------------------------------------------------------- the loop being drawn
 
     private val lassoX = mutableListOf<Float>()
@@ -112,7 +172,7 @@ class SelectionSession(
         lassoStep = pointsPerPixel?.let { minOf(LASSO_STEP_POINTS, it * LASSO_STEP_PX) } ?: LASSO_STEP_POINTS
         minimumLoopArea = pointsPerPixel?.let { (it * TAP_SIZE_PX) * (it * TAP_SIZE_PX) } ?: LassoPath.MIN_AREA_POINTS
         // What was selected belongs to the page it was on; a loop on another starts from nothing.
-        if (this.pageId != pageId) selected.clear()
+        if (this.pageId != pageId) letGo()
         this.pageId = pageId
         drawingRectangle = false
         lassoX.clear()
@@ -122,9 +182,15 @@ class SelectionSession(
         onChanged()
     }
 
+    private fun letGo() {
+        selected.clear()
+        circled.clear()
+        changed()
+    }
+
     fun beginRectangle(pageId: ObjectId, x: Float, y: Float) {
         minimumLoopArea = LassoPath.MIN_AREA_POINTS
-        if (this.pageId != pageId) selected.clear()
+        if (this.pageId != pageId) letGo()
         this.pageId = pageId
         drawingRectangle = true
         rectangleFromX = x
@@ -180,8 +246,9 @@ class SelectionSession(
 
         val caught = LassoSelection.select(lasso, cache.strokesInDrawOrder(page), coverage)
         selected.clear()
+        circled.clear()
         selected += caught
-        onChanged()
+        changed()
         return caught.size
     }
 
@@ -207,8 +274,9 @@ class SelectionSession(
             return false
         }
         if (!add) selected.clear()
+        circled.clear()
         if (!selected.add(stroke.id)) selected -= stroke.id
-        onChanged()
+        changed()
         return true
     }
 
@@ -221,24 +289,27 @@ class SelectionSession(
     fun selectStrokes(pageId: ObjectId, ids: Collection<ObjectId>) {
         this.pageId = pageId
         selected.clear()
+        circled.clear()
         selected.addAll(ids)
-        onChanged()
+        changed()
     }
 
     fun selectAll(pageId: ObjectId): Int {
         this.pageId = pageId
         selected.clear()
+        circled.clear()
         selected += cache.strokesInDrawOrder(pageId).map { it.id }
-        onChanged()
+        changed()
         return selected.size
     }
 
     fun clear() {
-        if (selected.isEmpty() && pendingTransform.isIdentity) return
+        if (selected.isEmpty() && circled.isEmpty() && pendingTransform.isIdentity) return
         selected.clear()
+        circled.clear()
         pendingTransform = StrokeTransform.IDENTITY
         dragHandle = null
-        onChanged()
+        changed()
     }
 
     /**
@@ -249,8 +320,16 @@ class SelectionSession(
      */
     fun forgetErased(): Boolean {
         val page = pageId ?: return false
-        if (!selected.retainAll { cache.get(page, it) != null }) return false
-        if (selected.isEmpty()) cancelDrag() else onChanged()
+        // A group may have been dissolved, or something of it moved to another page, on another device or by an undo.
+        val grouped = circled.isNotEmpty() || canUngroup
+        val gone = selected.retainAll { cache.get(page, it) != null } or circled.retainAll { committer.isOn(page, it) }
+        if (!gone) {
+            if (grouped && !isDragging) changed()
+            return false
+        }
+        if (circled.size == 1 && selected.isEmpty() && !committer.hasGroup(circled)) circled.clear()
+        if (selected.isEmpty() && circled.isEmpty()) cancelDrag()
+        changed()
         return true
     }
 
@@ -270,6 +349,10 @@ class SelectionSession(
         for (strokeId in selected) {
             val stroke = cache.get(page, strokeId) ?: continue
             union = union?.union(stroke.bounds) ?: stroke.bounds
+        }
+        for (thing in movingObjects) {
+            val there = objectBounds(page, thing) ?: continue
+            union = union?.union(there) ?: there
         }
         return union
     }
@@ -349,7 +432,7 @@ class SelectionSession(
         dragBounds = null
         pendingTransform = StrokeTransform.IDENTITY
 
-        if (page == null || handle == null || transform.isIdentity || selected.isEmpty()) {
+        if (page == null || handle == null || transform.isIdentity || (movingStrokes.isEmpty() && movingObjects.isEmpty())) {
             onChanged()
             return false
         }
@@ -361,10 +444,13 @@ class SelectionSession(
         val lands = if (handle == SelectionHandle.MOVE) committedBounds()?.let { landing(page, transform.apply(it)) } else null
         val whole = if (lands == null) transform else transform.then(StrokeTransform.translate(lands.dx, lands.dy))
         if (lands == null || lands.page == page) {
-            committer.transformStrokes(page, selected.toList(), whole, label)
+            committer.transformStrokes(page, movingStrokes, whole, label, movingObjects)
             onChanged()
-        } else {
+        } else if (committer.mayChangePage(movingObjects)) {
             moveToPage(lands.page, whole)
+        } else {
+            onChanged()
+            return false
         }
         return true
     }
@@ -385,7 +471,7 @@ class SelectionSession(
             SelectionHandle.BOTTOM_RIGHT to (bounds.right to bounds.bottom),
             SelectionHandle.BOTTOM_LEFT to (bounds.left to bounds.bottom),
         )
-        for ((handle, position) in corners) {
+        if (canReshape) for ((handle, position) in corners) {
             val dx = x - position.first
             val dy = y - position.second
             if (dx * dx + dy * dy <= handleRadiusPoints * handleRadiusPoints) return handle
@@ -394,7 +480,7 @@ class SelectionSession(
         val rotateY = bounds.top - ROTATE_HANDLE_OFFSET_POINTS
         val rdx = x - rotateX
         val rdy = y - rotateY
-        if (rdx * rdx + rdy * rdy <= handleRadiusPoints * handleRadiusPoints) {
+        if (canReshape && rdx * rdx + rdy * rdy <= handleRadiusPoints * handleRadiusPoints) {
             return SelectionHandle.ROTATE
         }
         return if (bounds.inflate(handleRadiusPoints / 2f).contains(x, y)) {
@@ -406,7 +492,7 @@ class SelectionSession(
 
     /** Where the rotate handle sits, so the renderer and the hit test agree on it. */
     fun rotateHandlePosition(): Pair<Float, Float>? {
-        val bounds = bounds() ?: return null
+        val bounds = bounds()?.takeIf { canReshape } ?: return null
         return (bounds.left + bounds.right) / 2f to bounds.top - ROTATE_HANDLE_OFFSET_POINTS
     }
 
@@ -414,10 +500,11 @@ class SelectionSession(
 
     fun delete(): Boolean {
         val page = pageId ?: return false
-        if (selected.isEmpty()) return false
-        committer.eraseWholeStrokes(page, selected.toList())
+        if (movingStrokes.isEmpty() && movingObjects.isEmpty()) return false
+        committer.eraseWholeStrokes(page, movingStrokes, committer.deletable(movingObjects))
         selected.clear()
-        onChanged()
+        circled.clear()
+        changed()
         return true
     }
 
@@ -427,9 +514,7 @@ class SelectionSession(
         val copies = committer.duplicateStrokes(page, selected.toList())
         if (copies.isEmpty()) return false
         // Select the copies, so the next drag moves what was just made rather than the original.
-        selected.clear()
-        selected += copies
-        onChanged()
+        selectStrokes(page, copies)
         return true
     }
 
@@ -442,8 +527,12 @@ class SelectionSession(
     }
 
     fun cut(): Boolean {
+        val page = pageId ?: return false
         if (!copy()) return false
-        return delete()
+        // Only what was copied: a picture grouped with the ink is not on the clipboard.
+        committer.eraseWholeStrokes(page, selected.toList())
+        clear()
+        return true
     }
 
     /** Pastes with the content's top-left corner at a point, and selects what arrived. */
@@ -451,10 +540,7 @@ class SelectionSession(
         val content = clipboard.content ?: return false
         val created = committer.pasteStrokes(pageId, content, atX, atY)
         if (created.isEmpty()) return false
-        this.pageId = pageId
-        selected.clear()
-        selected += created
-        onChanged()
+        selectStrokes(pageId, created)
         return true
     }
 
@@ -501,10 +587,12 @@ class SelectionSession(
     /** Moves the selection to another page, keeping it selected there. */
     fun moveToPage(target: ObjectId, transform: StrokeTransform = StrokeTransform.IDENTITY): Boolean {
         val page = pageId ?: return false
-        if (selected.isEmpty() || page == target) return false
-        committer.moveStrokesToPage(selected.toList(), page, target, transform)
+        if ((movingStrokes.isEmpty() && movingObjects.isEmpty()) || page == target) return false
+        committer.moveStrokesToPage(movingStrokes, page, target, transform, movingObjects)
         pageId = target
-        onChanged()
+        // What was gone round but is in no group with the ink stayed behind.
+        circled.retainAll { committer.isOn(target, it) }
+        changed()
         return true
     }
 

@@ -14,6 +14,15 @@ import com.example.noteapp.core.oplog.FieldValue
 import com.example.noteapp.core.doc.attachedNoteOf
 import com.example.noteapp.core.doc.isLocked
 import com.example.noteapp.core.doc.inkAttachedTo
+import com.example.noteapp.core.doc.wholeGroupsOf
+import com.example.noteapp.core.doc.ungroup
+import com.example.noteapp.core.doc.stickyColorOf
+import com.example.noteapp.core.doc.isAnchoredToText
+import com.example.noteapp.core.doc.groupOf
+import com.example.noteapp.core.doc.group
+import com.example.noteapp.core.doc.carry
+import com.example.noteapp.core.doc.carriedWith
+import com.example.noteapp.core.doc.canGroup
 import com.example.noteapp.core.doc.InkAttachment
 import com.example.noteapp.core.doc.brushOf
 import com.example.noteapp.core.doc.audioMarkOf
@@ -158,10 +167,11 @@ class InkCommitter(
     }
 
     /** Tombstones whole strokes. Reversible in one step. */
-    fun eraseWholeStrokes(pageId: ObjectId, strokeIds: Collection<ObjectId>): EraseOutcome {
-        if (strokeIds.isEmpty()) return EraseOutcome.NOTHING
+    fun eraseWholeStrokes(pageId: ObjectId, strokeIds: Collection<ObjectId>, objects: Collection<ObjectId> = emptyList()): EraseOutcome {
+        if (strokeIds.isEmpty() && objects.isEmpty()) return EraseOutcome.NOTHING
         note.document.edit("Erase") {
             strokeIds.forEach { delete(it) }
+            objects.forEach { delete(it) }
         }
         cache.refresh(pageId)
         return EraseOutcome(strokesRemoved = strokeIds.size, fragmentsCreated = 0)
@@ -325,12 +335,14 @@ class InkCommitter(
                 for (split in splits) {
                     delete(split.original)
                     val attached = note.state.attachedNoteOf(split.original)
+                    val group = note.state.groupOf(split.original)
                     // ...and still ink that was written at that point in the recording.
                     val audio = note.state.audioMarkOf(split.original)
                     for (fragment in split.fragments) {
                         val fragmentId = create(type = ObjectTypes.STROKE, parent = pageId)
                         // What is left of ink on a sticky note is still on the note.
                         attached?.let { set(fragmentId, Fields.ATTACHED_TO, FieldValue.Ref(it)) }
+                        group?.let { set(fragmentId, Fields.GROUP, FieldValue.Ref(it)) }
                         audio?.let {
                             set(fragmentId, Fields.AUDIO_REF, FieldValue.Ref(it.track))
                             setLong(fragmentId, Fields.AUDIO_AT, it.atMillis)
@@ -372,10 +384,13 @@ class InkCommitter(
         strokeIds: Collection<ObjectId>,
         transform: StrokeTransform,
         label: String = "Move",
+        /** What is not ink and goes along, where [transform] only moves. */
+        objects: Set<ObjectId> = emptySet(),
     ): Int {
-        if (strokeIds.isEmpty() || transform.isIdentity) return 0
+        if ((strokeIds.isEmpty() && objects.isEmpty()) || transform.isIdentity) return 0
         val state = note.state
         note.document.edit(label) {
+            carry(objects, transform.tx, transform.ty, moved = strokeIds)
             for (strokeId in strokeIds) {
                 // Read before the transform is written. The cache reloads a stroke from the
                 // document, so once the new transform is in, its bounds are *already* moved, and
@@ -385,12 +400,13 @@ class InkCommitter(
                 setSpec(strokeId, Fields.TRANSFORM, existing.then(transform))
                 if (moved != null) {
                     setSpec(strokeId, Fields.BOUNDS, moved)
-                    reattach(strokeId, noteFor(pageId, moved))
+                    // A note that comes along keeps its ink; where it is now, [noteFor] does not know yet.
+                    if (state.attachedNoteOf(strokeId) !in objects) reattach(strokeId, noteFor(pageId, moved))
                 }
             }
         }
         cache.refresh(pageId)
-        return strokeIds.size
+        return strokeIds.size + objects.size
     }
 
     /** Recolours or re-sizes the pens of a selection. One transaction, one undo step. */
@@ -575,10 +591,12 @@ class InkCommitter(
         fromPage: ObjectId,
         toPage: ObjectId,
         transform: StrokeTransform = StrokeTransform.IDENTITY,
+        objects: Set<ObjectId> = emptySet(),
     ): Int {
-        if (strokeIds.isEmpty() || fromPage == toPage) return 0
+        if ((strokeIds.isEmpty() && objects.isEmpty()) || fromPage == toPage) return 0
         val state = note.state
         note.document.edit("Move to page") {
+            carry(objects, transform.tx, transform.ty, moved = strokeIds, page = toPage)
             for (strokeId in strokeIds) {
                 // Before anything is written, for the reason in [transformStrokes].
                 val moved = cache.get(fromPage, strokeId)?.bounds?.let { transform.apply(it) }
@@ -589,13 +607,44 @@ class InkCommitter(
                 }
                 // A note on the old page cannot carry ink that is now on another; the new page's
                 // notes may.
-                reattach(strokeId, moved?.let { noteFor(toPage, it) })
+                if (state.attachedNoteOf(strokeId) !in objects) reattach(strokeId, moved?.let { noteFor(toPage, it) })
             }
         }
         cache.refresh(fromPage)
         cache.refresh(toPage)
-        return strokeIds.size
+        return strokeIds.size + objects.size
     }
+
+    // ----------------------------------------------------------------- groups
+
+    /** What is selected together with [things]: the rest of their groups. */
+    fun wholeGroupsOf(things: Collection<ObjectId>): List<ObjectId> = note.withDocumentLock { note.state.wholeGroupsOf(things) }
+
+    /** Everything that is moved when [things] are, themselves included: strokes, then what is not ink. */
+    fun movedWith(things: Collection<ObjectId>): Pair<Set<ObjectId>, Set<ObjectId>> = note.withDocumentLock {
+        val state = note.state
+        val ink = things.filter { state.stickyColorOf(it) != null }.flatMap(state::inkAttachedTo)
+        val own = LinkedHashSet(things + ink)
+        val (strokes, objects) = (own + state.carriedWith(own)).partition { state.typeOf(it) == ObjectTypes.STROKE }
+        strokes.toSet() to objects.filterNot(state::isLocked).toSet()
+    }
+
+    /** Whether [objects] can leave their page. A picture anchored to the text of one cannot. */
+    fun mayChangePage(objects: Collection<ObjectId>): Boolean = objects.none(note.state::isAnchoredToText)
+
+    fun canGroup(pageId: ObjectId, things: Collection<ObjectId>): Boolean = note.withDocumentLock { note.state.canGroup(pageId, things) }
+
+    fun hasGroup(things: Collection<ObjectId>): Boolean = things.any { note.state.groupOf(it) != null }
+
+    fun group(pageId: ObjectId, things: Collection<ObjectId>): Boolean = note.document.group(pageId, things) != null
+
+    fun ungroup(things: Collection<ObjectId>): Boolean = note.document.ungroup(things)
+
+    /** Whether [thing] is still on [pageId]. */
+    fun isOn(pageId: ObjectId, thing: ObjectId): Boolean = note.state.parentOf(thing) == pageId && !note.state.isDeleted(thing)
+
+    /** Those of [objects] that a selection's Delete takes. A recording has a Delete of its own, as with the eraser. */
+    fun deletable(objects: Collection<ObjectId>): List<ObjectId> = objects.filter { note.state.typeOf(it) != ObjectTypes.AUDIO_TRACK }
 
     /** Clears a page. One transaction, so one undo brings it all back. */
     fun clearPage(pageId: ObjectId, includeLocked: Boolean = true): EraseOutcome {

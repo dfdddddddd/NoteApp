@@ -49,6 +49,9 @@ object ObjectTypes {
 
     /** A graph of an equation, with sliders. A build that does not know it keeps it and draws nothing. */
     const val GRAPH = "graph"
+
+    /** Things on a page that are moved as one. Holds nothing itself: see [groupOf]. */
+    const val GROUP = "group"
 }
 
 /**
@@ -92,6 +95,9 @@ object Fields {
      * ink drawn on the bare page. See [com.example.noteapp.core.doc.StickyInk].
      */
     const val ATTACHED_TO = "attachedTo"
+
+    /** The group this belongs to. Absent, or a group that is deleted, is none. See [groupOf]. */
+    const val GROUP = "group"
 
     /** Cached [RectPt] so hit-testing and tile indexing need not decode the points. */
     const val BOUNDS = "bounds"

@@ -493,6 +493,8 @@
     <string name="selection_cut">Vyjmout výběr</string>
     <string name="selection_delete">Smazat výběr</string>
     <string name="selection_more">Další možnosti výběru</string>
+    <string name="selection_group">Seskupit: přesouvat společně</string>
+    <string name="selection_ungroup">Zrušit seskupení</string>
     <string name="selection_duplicate">Duplikovat</string>
     <string name="selection_straighten">Narovnat</string>
     <string name="maths_read">Přečíst matematiku</string>
@@ -1280,6 +1282,12 @@
         <item quantity="few">%1$d stránky</item>
         <item quantity="many">%1$d stránek</item>
         <item quantity="other">%1$d stránek</item>
+    </plurals>
+    <plurals name="selection_objects">
+        <item quantity="one">%1$d objekt</item>
+        <item quantity="few">%1$d objekty</item>
+        <item quantity="many">%1$d objektu</item>
+        <item quantity="other">%1$d objektů</item>
     </plurals>
     <plurals name="note_stroke_count">
         <item quantity="one">%1$d tah</item>

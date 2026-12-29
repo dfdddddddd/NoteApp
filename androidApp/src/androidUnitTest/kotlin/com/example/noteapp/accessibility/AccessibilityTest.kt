@@ -247,6 +247,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         check("crop")
         show("describe") { com.example.noteapp.ui.note.image.DescribePictureDialog("", {}, {}) }
         show("sticky menu") { Column { TextObjectMenu(false, false, false, {}, {}, {}, {}, {}, stickyColor = recent[1]) } }
+        show("group") { SelectionBar(3, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, objects = 2, onGroup = {}, onUngroup = {}) }
         show("clear page") { ClearPageDialog(2, {}, {}, {}) }
         val track = AudioTrack(ObjectId("trackAAAAAAAAAAA"), "a".repeat(64) + ".ogg", 125_000, 0)
         show("player") { Box { AudioBar(AudioUiState(tracks = listOf(track, track.copy(id = ObjectId("trackBBBBBBBBBBB"))), selected = track.id, durationMillis = 125_000), AudioActions()) } }
@@ -271,7 +272,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("written together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
         show("maths") { MathsSheetContent(MathsState(ink, MathReading("2+x", signs), busy = false, corrected = 1), { _, _ -> }, {}, {}, {}) }
         tap(mathsSignTag(2)); check("maths: a sign")
-        allIsWell(atLeast = 32)
+        allIsWell(atLeast = 33)
     }
 
     @Test
