@@ -754,8 +754,8 @@ invisibly.
   the low-latency surface notes have, so the line may trail the pen a little more than in a note.
 * **Signs are drawn with the device's own serif letters.** On a device whose fonts lack one (∮ or ⋂, say)
   it would show as an empty box. It was looked at only with the fonts of the test environment.
-* **An integral over two variables** (`\iint x\,dx\,dy`) takes the first d as its own, and the second
-  as a product beside it. It is shown nearly right (the second d slanted), but the checker in milestone 14 will need it put right.
+* **An integral over a region that only has a name** (`\iint_D x\,dx\,dy`) is read and shown, but not solved or checked: the app does not
+  know what D is. Write the bounds, or a range such as `[0,1] \times [0,2]`.
 
 ## Limitations of what is built
 
@@ -1381,8 +1381,9 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
   the sheet says so. `2(x + 1) - 6 =` is simplified instead. Write the `= 0` if you want it solved.
 - **Not every integral can be solved.** The app knows the ways taught at school and in a first university course. For one
   with bounds it then gives a decimal number and says so; for one without it says that it cannot. It can still check your steps.
-- **Some ways of writing calculus are *not certain***: a substitution the other way round (`x = sin t`), `d/dx` before a
-  sum without brackets, double integrals, partial derivatives, `dy/y = 2 dx` without the equation it comes from.
+- **Some ways of writing calculus are *not certain***: `d/dx` before a sum without brackets, polar coordinates in a double integral,
+  `dy/y = 2 dx` without the equation it comes from.
+- **Lowest and highest points of a function of two letters** are not looked for; only its slopes are given.
 - **A solution may look different from the one in the book**: `ln|x| - ln|x + 1|` where the book has one logarithm. Both are right,
   and the checker accepts either.
 - **What is found by trying numbers may miss a solution** that is very far from zero (beyond 100,000) or very

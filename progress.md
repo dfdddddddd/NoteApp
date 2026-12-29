@@ -66,3 +66,25 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 
 - Two curves where no letter can stand alone without a root, such as `x² + y² = 25, x² - y² = 7`.
 - Lines of a system with no solution are "not certain".
+
+#### 2. Calculus (branch `claude/maths-calculus`)
+
+**Done**
+
+- Integrals with `x = sin t` and its relatives, such as `∫ √(1 - x²) dx`. Your own `x = sin t`, `x = t²` or `x = eᵗ` is checked too.
+- Slopes of a function of several letters, first and second, solved and checked.
+- Double and triple integrals, also with bounds that hold the other letter.
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the maths part: 284 passed. New among them are 72 made-up problems whose every shown line goes through the checker.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: whether `∬` and `∂` are read well.
+
+**Not working, or not there**
+
+- A double integral over a region that only has a name, and polar coordinates.
+- Lowest and highest points of a function of two letters.

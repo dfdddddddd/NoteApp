@@ -129,6 +129,10 @@ class MathParserTest {
         val inner = Integral(Integral.Sign.ONE, null, null, times(x, y), d("x"))
         check(Integral(Integral.Sign.ONE, null, null, inner, d("y")), "\\int\\int xy\\,dx\\,dy")
         check(Integral(Integral.Sign.ONE, null, null, FunctionCall("sin", x), d("x")), "\\int\\sin x\\,dx")
+        // As many ds as there are signs, and the one after that is of the integral outside.
+        val double = Integral(Integral.Sign.TWO, null, null, x, d("x"), listOf(d("y")))
+        check(double, "\\iint x\\,dx\\,dy")
+        check(Integral(Integral.Sign.ONE, null, null, double, d("z")), "\\int\\iint x\\,dx\\,dy\\,dz")
     }
 
     @Test

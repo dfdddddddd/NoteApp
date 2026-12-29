@@ -381,8 +381,28 @@ internal object MoreTasks {
 
     // --------------------------------------------------------------------------- functions
 
+    /** `f(x, y) = x^2 y`: its slopes along each letter, and the slopes of those. */
+    private fun field(problem: MathExpr): List<SolvedStep>? {
+        val (name, letters) = Meaning.field(problem) ?: return null
+        val body = (problem as MathExpr.Relation).links.singleOrNull()?.body ?: return null
+        val form = try { Form.of(Meaning.reading(isRadian = true).of(body)) } catch (_: Unclear) { return null }
+        if (form.isZero || letters.size > MOST_UNKNOWNS || letters.none { form.has(it) }) return null
+        fun d(of: MathExpr?, order: Int = 1) = MathExpr.Differential(of, if (order == 1) null else number(order), partial = true)
+        val steps = arrayListOf(SolvedStep(Step.GIVEN, problem))
+        val function = MathExpr.Symbol(name)
+        val slopes = letters.map { letter -> letter to form.slope(letter) }
+        for ((letter, slope) in slopes) steps += SolvedStep(Step.PARTIAL, MathSolver.relation(MathExpr.Fraction(d(function), d(MathSolver.name(letter))), Sign.EQUAL, slope.written()), MathSolver.name(letter))
+        // The order makes no difference, so each pair of letters once.
+        for ((i, one) in slopes.withIndex()) for (other in letters.drop(i)) {
+            val under = if (other == one.first) MathExpr.Power(d(MathSolver.name(other)), number(2)) else MathExpr.Product(listOf(Factor(Times.NOTHING, d(MathSolver.name(one.first))), Factor(Times.NOTHING, d(MathSolver.name(other)))))
+            steps += SolvedStep(Step.PARTIAL, MathSolver.relation(MathExpr.Fraction(d(function, 2), under), Sign.EQUAL, one.second.slope(other).written()), MathSolver.name(other))
+        }
+        return steps
+    }
+
     /** `f(x) = x^3 - 3x`: where it is zero, how it rises and falls, its highest and lowest points and where it bends the other way. */
     fun function(problem: MathExpr): List<SolvedStep>? {
+        field(problem)?.let { return it }
         val relation = (problem as? MathExpr.Relation)?.takeIf { it.links.size == 1 && it.links[0].sign == Sign.EQUAL } ?: return null
         val first = relation.first
         val call = (first as? MathExpr.Product)?.factors?.takeIf { it.size == 2 && it[1].times == Times.NOTHING }

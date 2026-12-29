@@ -214,6 +214,12 @@ enum class Step {
     INFLECTION,
     /** Those of all the turns that are between the two numbers that were given. */
     IN_RANGE,
+    /** `\\iint` as one integral in another. */
+    ONE_BY_ONE,
+    /** The inner integral, with the other letters as if they were numbers. */
+    INNER,
+    /** The slope along one letter, with the others as if they were numbers. */
+    PARTIAL,
 }
 
 /** One line of a solution, and [by] what was multiplied, divided or raised, or which unknown went. */

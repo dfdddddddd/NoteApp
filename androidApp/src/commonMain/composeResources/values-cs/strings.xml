@@ -663,6 +663,9 @@
     <string name="maths_step_minimum">Lokální minimum</string>
     <string name="maths_step_inflection">Inflexní bod</string>
     <string name="maths_step_in_range">Jen to, co leží v zadaném intervalu</string>
+    <string name="maths_step_one_by_one">Jako jeden integrál uvnitř druhého</string>
+    <string name="maths_step_inner">Nejdřív vnitřní integrál; ostatní písmena jsou jako čísla</string>
+    <string name="maths_step_partial">Ostatní písmena jsou jako čísla; derivujte podle</string>
     <string name="angles_elsewhere">Úhly v matematice</string>
     <string name="angles_in_calculus">Úhly v derivacích a integrálech</string>
     <string name="angles_automatic">Automaticky</string>

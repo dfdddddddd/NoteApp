@@ -344,4 +344,7 @@ private fun text(step: Step): StringResource = when (step) {
     Step.MINIMUM -> Res.string.maths_step_minimum
     Step.INFLECTION -> Res.string.maths_step_inflection
     Step.IN_RANGE -> Res.string.maths_step_in_range
+    Step.ONE_BY_ONE -> Res.string.maths_step_one_by_one
+    Step.INNER -> Res.string.maths_step_inner
+    Step.PARTIAL -> Res.string.maths_step_partial
 }

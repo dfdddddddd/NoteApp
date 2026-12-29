@@ -114,6 +114,7 @@ internal class Form private constructor(val terms: List<Term>) {
                 "sinh" -> one("cosh")
                 "cosh" -> one("sinh")
                 "tanh" -> one("cosh", -2)
+                "coth" -> -one("sinh", -2)
                 "ln" -> u.power(Rational.of(-1))
                 "abs" -> u / one("abs")
                 "arcsin" -> under(ONE - u * u)

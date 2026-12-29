@@ -268,10 +268,18 @@ and L'Hôpital; for sums adding up and the usual formulas. **Every line of a sol
 another way, before it is shown. If the last one does not pass, the app says it cannot solve it. Where no exact way is found, an
 integral with bounds is given as a decimal number, and it is said that it is one.
 
+**The other way round.** A root of `a² - x²`, `x² + a²` or `x² - a²` goes with `x = a sin t`, `a sinh t` or `a cosh t`, and a power of
+`x² + a²` under a line with `x = a tan t`. `x = sin t`, `x = t²` or `x = eᵗ` in somebody's own working is turned round and then checked as any other.
+
+**Several letters.** `f(x, y) = x²y + y³` gets its first and second slopes along each letter. They are read as `∂f/∂x`, `∂²f/∂x∂y`
+and `f_x`, also at a point: `f_x(1, 2)`. An integral inside another is solved from the inside out, also where the inner bounds hold the outer letter.
+`∬` over `[0, 1] × [0, 2]` is first written as one integral in another, the ranges going to the letters in their alphabetical order.
+
 **Hints** go on from the last line that is right.
 
 **How it was tested**: over 200 workings with each line's verdict gone through by hand (`CalculusWorkingsTest`), known limits,
-integrals and sums (`NumericsTest`), and solutions of over 200 made-up problems put through the checker (`CalculusSolverTest`).
+integrals and sums (`NumericsTest`), and solutions of over 200 made-up problems put through the checker (`CalculusSolverTest`),
+and 72 more with several letters or `x = sin t` (`SeveralLettersTest`).
 
 ### 8.6 Degrees, radians and unfinished equations
 
@@ -435,7 +443,7 @@ One mistake that was there before: `|x| = x` was answered with single large numb
 
 ### 8.15 Not built
 
-Within calculus: `x = sin t` (a substitution the other way round), double integrals and partial derivatives are *not certain*. Within
+Within calculus: a double integral over a region that only has a name (`∬_D`), and changing to polar coordinates, are *not certain*. Within
 stages 1 and 2: a system with a curve is solved only where a letter can be got to stand alone without a root (`x² + y² = 25, x² - y² = 7`
 is not), and its lines are *not certain* where the app cannot solve it or it has no solution. An inequality with a sine is solved where the
 equation is. More than 24 solutions between two numbers are not written down.

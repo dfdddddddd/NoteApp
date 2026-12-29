@@ -665,6 +665,9 @@
     <string name="maths_step_minimum">Lowest point nearby (local minimum)</string>
     <string name="maths_step_inflection">Point of inflection, where it bends the other way</string>
     <string name="maths_step_in_range">Only what lies in the given range</string>
+    <string name="maths_step_one_by_one">As one integral inside another</string>
+    <string name="maths_step_inner">The inner integral first; the other letters count as numbers</string>
+    <string name="maths_step_partial">The other letters count as numbers; differentiate by</string>
     <string name="angles_elsewhere">Angles in maths</string>
     <string name="angles_in_calculus">Angles in calculus</string>
     <string name="angles_automatic">Automatic</string>

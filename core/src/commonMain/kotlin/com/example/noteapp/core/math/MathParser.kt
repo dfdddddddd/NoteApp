@@ -285,15 +285,19 @@ class MathParser(private val decimalComma: Boolean = false) {
             if (closed) awaited++
             val body = if (startsFactor() || closed && SUMS[peek()]?.canLead == true) (if (closed) sum() else product()) else null
             val variable = if (closed) { awaited--; if (!differentialAt(at) || isMultiplied(at)) fail(MathParse.Problem.UNEXPECTED); differential() } else null
+            // `\iint x dx dy` ends in as many as it has signs.
+            val more = ArrayList<MathExpr.Differential>()
+            while (variable != null && more.size + 1 < sign.count && differentialAt(at) && startsVariable(tokens.getOrNull(at + 1)?.text)) more += differential()
             insideIntegral = outer
             depth--
-            return MathExpr.Integral(sign, lower, upper, body, variable).from(start)
+            return MathExpr.Integral(sign, lower, upper, body, variable, more).from(start)
         }
 
         /** Whether a dx comes for the integral that has just begun, before whatever it stands in ends. */
         private fun isClosedByDifferential(): Boolean {
             var nested = 0
-            var open = 1
+            // Those that are open, each with how many d it may have.
+            val open = arrayListOf(1)
             var i = at
             while (i < tokens.size) {
                 val text = tokens[i].text
@@ -302,11 +306,15 @@ class MathParser(private val decimalComma: Boolean = false) {
                     tokens[i].side == Side.RIGHT || text == "}" || text in BRACKETS.values || text.startsWith("\\end") -> if (--nested < 0) return false
                     nested > 0 -> Unit
                     text in RELATIONS || text == "," || text == ";" || text == "&" || text == "\\\\" -> return false
-                    text in INTEGRALS -> open++
+                    text in INTEGRALS -> open += INTEGRALS.getValue(text).count
                     differentialAt(i, integral = true) -> {
-                        if (!isMultiplied(i) && --open == 0) return true
                         // The d has been counted. What it is of may be a letter d as well.
-                        if (isVariable(tokens.getOrNull(i + 1)?.text)) i++
+                        fun skip() { if (isVariable(tokens.getOrNull(i + 1)?.text)) i++ }
+                        if (!isMultiplied(i)) {
+                            if (open.size == 1) return true
+                            skip()
+                            repeat(open.removeAt(open.lastIndex) - 1) { if (differentialAt(i + 1, integral = true)) { i++; skip() } }
+                        } else skip()
                     }
                 }
                 i++

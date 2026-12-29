@@ -63,7 +63,7 @@ object MathText {
             argument?.let { append(if (it is MathExpr.Group) it.write() else if (it.level() >= POWER) " ${it.write()}" else "(${it.write()})") }
         }
         is MathExpr.Large -> shown("\\${sign.command}") + limits(lower, upper) + body?.let { " ${it.at(PRODUCT)}" }.orEmpty()
-        is MathExpr.Integral -> shown("\\${sign.command}") + limits(lower, upper) + body?.let { " ${it.at(PRODUCT)}" }.orEmpty() + variable?.let { " ${it.write()}" }.orEmpty()
+        is MathExpr.Integral -> shown("\\${sign.command}") + limits(lower, upper) + body?.let { " ${it.at(PRODUCT)}" }.orEmpty() + listOfNotNull(variable).plus(more).joinToString("") { " ${it.write()}" }
         is MathExpr.Differential -> (if (partial) "∂" else "d") + order?.let { "^${it.at(ATOM)}" }.orEmpty() + of?.at(ATOM).orEmpty()
         is MathExpr.Matrix -> rows.joinToString("; ", "[", "]") { row -> row.joinToString(", ") { it.write() } }
         is MathExpr.Relation -> links.fold(first?.at(if (joinsStatements) LOOSE else SUM).orEmpty()) { text, link ->

@@ -160,7 +160,7 @@ r :: \int \sin x \cos x dx = \frac{\sin^2 x}{2} + C
 r :: \int \sin x \cos x dx = -\frac{\cos 2x}{4} + C
 r :: \int \sqrt{x} dx = \int x^{\frac{1}{2}} dx = \frac{2}{3} x^{\frac{3}{2}} + C
 r :: \int \frac{1}{\sqrt{1-x^2}} dx = \arcsin x + C
-ssuuu :: \int \sqrt{1-x^2} dx \\ x = \sin t \\ dx = \cos t dt \\ = \int \cos^2 t dt \\ = \frac{t}{2} + \frac{\sin 2t}{4} + C
+ssrrr :: \int \sqrt{1-x^2} dx \\ x = \sin t \\ dx = \cos t dt \\ = \int \cos^2 t dt \\ = \frac{t}{2} + \frac{\sin 2t}{4} + C
 ssrrr :: \int e^{3x} dx \\ u = 3x \\ du = 3 dx \\ dx = \frac{du}{3} \\ = \frac{1}{3} \int e^u du = \frac{1}{3} e^u + C = \frac{1}{3} e^{3x} + C
 srr :: \int e^{3x} dx \\ u = 3x, du = 3dx \\ = \frac{1}{3} \int e^u du = \frac{1}{3} e^u + C = \frac{1}{3} e^{3x} + C
 u :: \int \frac{x}{x^2+1} dx = \left| t = x^2 + 1 \right| = \frac{1}{2} \int \frac{dt}{t}

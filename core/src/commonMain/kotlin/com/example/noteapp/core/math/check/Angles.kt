@@ -95,7 +95,7 @@ internal class Degrees(private val lines: List<MathExpr?>) {
         expr is MathExpr.Integral -> {
             val isAngle = expr.variable?.of?.let(::letters).orEmpty().any { it in angles }
             fun bound(of: MathExpr?) = of?.let { read(if (isAngle) plain(it) else it) }
-            MathExpr.Integral(expr.sign, bound(expr.lower), bound(expr.upper), expr.body?.let(::read), expr.variable).also { it.tokens = expr.tokens }
+            MathExpr.Integral(expr.sign, bound(expr.lower), bound(expr.upper), expr.body?.let(::read), expr.variable, expr.more).also { it.tokens = expr.tokens }
         }
         expr is MathExpr.Large -> MathExpr.Large(expr.sign, expr.lower?.let(::read), expr.upper?.let(::read), expr.body?.let(::read)).also { it.tokens = expr.tokens }
         // `[-cos x]_0^pi`
@@ -174,7 +174,7 @@ internal class Degrees(private val lines: List<MathExpr?>) {
     }
 
     private fun large(expr: MathExpr): MathExpr = when (expr) {
-        is MathExpr.Integral -> MathExpr.Integral(expr.sign, expr.lower?.let(::written), expr.upper?.let(::written), expr.body?.let(::written), expr.variable)
+        is MathExpr.Integral -> MathExpr.Integral(expr.sign, expr.lower?.let(::written), expr.upper?.let(::written), expr.body?.let(::written), expr.variable, expr.more)
         is MathExpr.Large -> MathExpr.Large(expr.sign, expr.lower?.let(::written), expr.upper?.let(::written), expr.body?.let(::written))
         else -> expr
     }
@@ -206,7 +206,7 @@ internal class Degrees(private val lines: List<MathExpr?>) {
 
     private fun inRadians(expr: MathExpr): MathExpr = when {
         isDegree(expr) && letters(expr).isNotEmpty() -> try { Form.of(Meaning.reading(isRadian = true).of(expr)).written().let { if (it is MathExpr.Sum) MathExpr.Group(Bracket.ROUND, it, Bracket.ROUND) else it } } catch (_: Unclear) { expr } catch (_: OutOfReach) { expr }
-        expr is MathExpr.Integral -> MathExpr.Integral(expr.sign, expr.lower, expr.upper, expr.body?.let(::inRadians), expr.variable)
+        expr is MathExpr.Integral -> MathExpr.Integral(expr.sign, expr.lower, expr.upper, expr.body?.let(::inRadians), expr.variable, expr.more)
         expr is MathExpr.Large -> MathExpr.Large(expr.sign, expr.lower, expr.upper, expr.body?.let(::inRadians))
         else -> expr.rebuilt(::inRadians)
     }

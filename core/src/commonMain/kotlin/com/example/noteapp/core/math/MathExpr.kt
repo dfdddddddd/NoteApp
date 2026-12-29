@@ -93,8 +93,8 @@ sealed class MathExpr {
     }
 
     /** [variable] is null when no `dx` closes it, as in the integral of `dx / x`. */
-    data class Integral(val sign: Sign, val lower: MathExpr?, val upper: MathExpr?, val body: MathExpr?, val variable: Differential?) : MathExpr() {
-        enum class Sign(val command: String) { ONE("int"), TWO("iint"), THREE("iiint"), CLOSED("oint") }
+    data class Integral(val sign: Sign, val lower: MathExpr?, val upper: MathExpr?, val body: MathExpr?, val variable: Differential?, /** The `dy` after the `dx` of an integral with several signs. */ val more: List<Differential> = emptyList()) : MathExpr() {
+        enum class Sign(val command: String, val count: Int = 1) { ONE("int"), TWO("iint", 2), THREE("iiint", 3), CLOSED("oint") }
         init { require(variable == null || variable.of != null && variable.order == null) { "an integral ends in dx" } }
     }
 
@@ -149,7 +149,7 @@ sealed class MathExpr {
             is Product -> factors.map { it.body }
             is FunctionCall -> listOfNotNull(lower, power, argument)
             is Large -> listOfNotNull(lower, upper, body)
-            is Integral -> listOfNotNull(lower, upper, body, variable)
+            is Integral -> listOfNotNull(lower, upper, body, variable) + more
             is Differential -> listOfNotNull(order, of)
             is Binomial -> listOf(over, under)
             is Matrix -> rows.flatten()

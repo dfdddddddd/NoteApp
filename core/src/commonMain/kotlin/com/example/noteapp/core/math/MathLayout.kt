@@ -121,7 +121,7 @@ class MathLayout(private val glyphs: MathGlyphs) {
             val lowered = raised(sign, axis(size) - (sign.ascent - sign.descent) / 2)
             row(
                 scripts(lowered, expr.lower, expr.upper, size, apart = true), space(size * 0.12f), expr.body?.let { set(it, size) },
-                expr.variable?.let { space(size * 0.18f) }, expr.variable?.let { set(it, size) },
+                *listOfNotNull(expr.variable).plus(expr.more).flatMap { listOf(space(size * 0.18f), set(it, size)) }.toTypedArray(),
             )
         }
         is MathExpr.Differential -> row(scripts(text(if (expr.partial) "∂" else "d", size), null, expr.order, size), expr.of?.let { set(it, size) })

@@ -88,7 +88,7 @@ object MathPrinter {
         is MathExpr.Integral -> {
             // A dx in the body that is not in braces would be taken for the one that ends it.
             val inside = body?.let { it.braced(it.level() < (if (variable == null) PRODUCT else SUM) || it.isLeftOpen() || it.loose().any { part -> part is MathExpr.Differential }) }
-            joined("\\${sign.command}" + limits(lower, upper), inside.orEmpty(), variable?.write().orEmpty())
+            joined("\\${sign.command}" + limits(lower, upper), inside.orEmpty(), more.fold(variable?.write().orEmpty()) { all, it -> join(all, it.write()) })
         }
         is MathExpr.Differential -> {
             val sign = (if (partial) "\\partial" else "\\mathrm{d}") + order?.let { "^{${it.write()}}" }.orEmpty()
@@ -157,7 +157,7 @@ object MathPrinter {
     }
 
     /** Whether a dx further on would be taken for that of an integral in it that has none. */
-    private fun MathExpr.isLeftOpen() = loose().any { it is MathExpr.Integral && it.variable == null }
+    private fun MathExpr.isLeftOpen() = loose().any { it is MathExpr.Integral && (it.variable == null || it.more.size + 1 < it.sign.count) }
 
     /** The parts that are written side by side with it, not inside something. */
     private fun MathExpr.loose(): Sequence<MathExpr> = sequence {
