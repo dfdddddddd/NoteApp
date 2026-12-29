@@ -79,8 +79,8 @@ Each ends with passing tests and can be used by itself.
    put to sleep, a large picture. This has never been done, and everything below depends on it.
 1. **Android hosts**, with the invitation copied as text. Passwords are kept per server. **Built.**
 2. **QR code**, showing and scanning. **Built.** An iPad reads it with its own camera, and shows none yet.
-3. **Remembered devices**, and the short code.
-4. **Looking through each other's notes**, with the settings for a device and for a note.
+3. **Remembered devices**, and the short code. **Built.**
+4. **Looking through each other's notes**, with the settings for a device and for a note. **Built.**
 5. **Try it for real:** home Wi-Fi, a hotspot, a school's Wi-Fi, the host leaving, an hour's battery. Then decide about the
    notification. The steps are in [WRITE-TOGETHER.md](../WRITE-TOGETHER.md#trying-it-between-two-devices).
 6. **An iPad hosts.** Last, because it is the most work. Until then an iPad can join.

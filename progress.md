@@ -535,3 +535,32 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 
 - An iPad and a computer cannot host this way. A computer can still be the server.
 - The host has to keep NoteApp on the screen.
+
+### Stages 3 and 4: remembered devices, and looking through each other's notes
+
+**Done**
+
+- Devices that met once are remembered on both sides and can be invited into a note by name. The other side is always asked first. *Forget* ends it.
+- A code of twelve letters to type, for five minutes and one use, where there is no camera.
+- For each remembered device: nothing, read, or read and edit. It begins with nothing.
+- The library shows who is looking, and which note they have open. *Stop* ends it.
+- For each note: editing from other devices by nobody, by chosen devices, or by all.
+- Changes that could not be sent are kept and sent later. Nothing else stays with the visitor.
+- English and Czech.
+
+**Tested, by automatic tests on a computer**
+
+- Between copies of the app over real connections: both settings in every combination, a setting changed while somebody looks, a changed app that
+  sends edits anyway, locked and deleted notes, a connection lost with changes on their way and the app restarted in between.
+- The new screens in both languages, with large text, in the dark and on a phone.
+- TESTRESULTS
+
+**Still to test**
+
+- Everything between two real devices, above all that they find each other on a real Wi-Fi. The steps are in
+  [WRITE-TOGETHER.md](docs/WRITE-TOGETHER.md#trying-it-between-two-devices).
+
+**Not working, or not there**
+
+- One of the two has to be an Android device. An iPad or a computer can look and be invited.
+- In a note of another device the pens of the others are not shown while they move.

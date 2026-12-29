@@ -19,6 +19,29 @@ For Android tablets and phones. Everyone has to be on the same Wi-Fi, or on the 
   devices from reaching each other; a hotspot does not.
 * The first scan on a device needs the internet, because Google Play services fetch their reader for it. Do one at home.
 
+## Remembered devices
+
+Two devices that have met once can invite each other by name, with no code. They are in *Settings, Sync, Remembered devices*.
+
+* **To pair two devices**, press *Add a device* on one and scan the code with the other (*Join with an invitation*). Scanning the QR code
+  of a note does the same on the way, unless *Remember the devices I write with* is off.
+* **No camera?** *Show a code to type* gives twelve letters, for five minutes and one use. They are typed where an invitation is pasted.
+* **To invite**, open *Write together…* in the note and press *Invite* beside the name. The other device asks first; nothing opens without
+  a yes. NoteApp has to be open on both, on the same network. If the other one is not there yet, it is asked as soon as it is.
+* Being remembered lets nobody see a note. *Forget* takes the device off both lists, and only a new code brings it back.
+
+### Looking through each other's notes
+
+* The owner chooses, for each remembered device, what it may do with their notes: *Nothing* (as it begins), *Read*, or *Read and edit*.
+* The other device then has *Notes of …* in the menu of its library. NoteApp has to be on the owner's screen meanwhile.
+* While somebody looks, the owner's library shows it, and a tap says who it is and which note they have open. *Stop* ends it at once.
+* In a note's menu, *Editing from other devices…* says who may edit that note: *Nobody*, *Chosen devices* or *All* (as it begins). The stricter
+  of the two settings counts, and it is the owner's device that sees to it. It stops editing, not reading.
+* Those you **invite** into a note can edit it whatever that setting says; the app reminds you. Your own devices that sync are not affected.
+* **Locked notes are never shown**, not even by name.
+* **Nothing stays on the other device** once the note is closed there, except changes that have not reached the owner. They are sent as soon as
+  both are there again, or can be discarded. Whoever may read can of course copy what they see. *Forget* discards such changes too.
+
 ## The computer that is the server
 
 Any computer that stays on while you write. There are two ways, and they do the same.
@@ -68,7 +91,14 @@ themselves. What was written without the others is caught up on when they meet a
 5. On the host, go to another app for half a minute and come back. The guest should be there again within a minute.
 6. Stop hosting, write on both, and host on the *other* device. After a scan both should have everything.
 7. The same once more on a hotspot, with the Wi-Fi off, and once at school.
-8. Let it run for an hour, and note how much battery the host has used.
+8. Close the note on both. In *Settings, Sync*, each should have the other under *Remembered devices*. Invite it by name into another note.
+9. *Forget* it, and pair again with *Show a code to type*.
+10. On one, set the other to *Read*. There, open *Notes of …* in the menu of the library, and a note. The owner should see who is looking
+    and at what; writing should not be possible.
+11. Set it to *Read and edit* and write on both. Then set *Editing from other devices…* of that note to *Nobody*: the other one should
+    say so, and only be able to read.
+12. While editing, switch Wi-Fi off on the visitor, write a line, close the note, and switch Wi-Fi on. The owner should soon have the line.
+13. Let two devices write together for an hour, and note how much battery the host has used.
 
 ## Meeting from different places
 

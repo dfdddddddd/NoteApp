@@ -1,5 +1,9 @@
 package com.example.noteapp.accessibility
 
+import kotlinx.coroutines.runBlocking
+import com.example.noteapp.core.live.NoteRule
+import com.example.noteapp.core.live.NoteAccess
+import com.example.noteapp.core.live.DeviceMessage
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -271,16 +275,45 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("join") { com.example.noteapp.ui.together.JoinDialog(library.together, onDone = {}) }
         library.together.begin(note, "pc", "Anna", "")
         val devices: com.example.noteapp.together.DeviceService = library.koin.get()
-        library.together.book.update { it.copy(devices = listOf(com.example.noteapp.core.live.KnownDevice("ben-tablet", "Ben", "a".repeat(26)))) }
+        library.together.book.update { it.copy(devices = listOf(com.example.noteapp.core.live.KnownDevice("bentablet00000001", "Ben", "a".repeat(26)))) }
         fun withDevices(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = show(name) {
             androidx.compose.runtime.CompositionLocalProvider(com.example.noteapp.ui.together.LocalDevices provides devices, com.example.noteapp.ui.together.LocalTogether provides library.together, content = content)
         }
         withDevices("written together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
         withDevices("devices") { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { com.example.noteapp.ui.together.TogetherSettings() } }
         withDevices("add a device") { com.example.noteapp.ui.together.AddDeviceDialog(library.together, devices) {} }
+        // Ben's tablet is here and looks round, and lets this device look round there.
+        val lending: com.example.noteapp.together.LendingService = library.koin.get()
+        val borrowing: com.example.noteapp.together.BorrowingService = library.koin.get()
+        val ben = object : com.example.noteapp.together.DeviceTalk {
+            override val deviceId = "bentablet00000001"
+            override val server = "127.0.0.1:9"
+            override suspend fun say(message: DeviceMessage) = Unit
+        }
+        devices.allow(ben.deviceId, NoteAccess.EDIT)
+        runBlocking {
+            lending.met(ben); lending.said(ben, DeviceMessage.Look); borrowing.met(ben)
+            borrowing.said(ben, DeviceMessage.Access(NoteAccess.READ))
+        }
+        fun withNotes(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = withDevices(name) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.noteapp.ui.together.LocalLending provides lending, com.example.noteapp.ui.together.LocalBorrowing provides borrowing, content = content,
+            )
+        }
+        withNotes("devices: near") { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { com.example.noteapp.ui.together.TogetherSettings() } }
+        withNotes("visitors") { com.example.noteapp.ui.together.VisitorsButton() }
+        tap(com.example.noteapp.ui.together.VISITORS_BUTTON_TAG); check("visitors: open")
+        library.together.book.setRule(note, NoteRule(NoteRule.Who.CHOSEN))
+        withNotes("who may edit") { com.example.noteapp.ui.together.RuleDialog(library.together, note) {} }
+        borrowing.lookAt(ben.deviceId)
+        runBlocking {
+            borrowing.said(ben, DeviceMessage.Shelf(listOf(DeviceMessage.Shelf.Folder("f1", "Physics", null)), listOf(DeviceMessage.Shelf.Note("benote000001", "Optics", null, 1L, true), DeviceMessage.Shelf.Note("benote000002", "Waves", null, 1L, false))))
+        }
+        withNotes("browse") { com.example.noteapp.ui.together.BrowseScreen(borrowing, ben.deviceId) { error("not here yet") } }
+        tap(com.example.noteapp.ui.together.BROWSE_NOTE_TAG + "Waves"); assertTrue(has(com.example.noteapp.ui.together.BROWSE_STATE_TAG)); check("browse: a note")
         show("maths") { MathsSheetContent(MathsState(ink, MathReading("2+x", signs), busy = false, corrected = 1), { _, _ -> }, {}, {}, {}) }
         tap(mathsSignTag(2)); check("maths: a sign")
-        allIsWell(atLeast = 35)
+        allIsWell(atLeast = 41)
     }
 
     @Test
