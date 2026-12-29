@@ -78,7 +78,6 @@ What remains open:
 
 | Missing | Arrives in |
 |---|---|
-| Grouping a selection (needs a group object type in the format) | not yet scheduled; it was listed for 6 and is not in it |
 | A new note from a PDF; scanning several pages into one note | not yet scheduled |
 | Converting handwriting to typed text | not yet scheduled |
 | A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
@@ -159,6 +158,14 @@ small as the keyboard leaves it, not with a real keyboard.
 Only typed text can be replaced: what is found in handwriting and PDFs stays as it is, and is passed over by *Replace all*. A phrase
 that goes over from one page to the next is not found, and so not replaced. Capitals are not carried over: `Law` becomes `rule`.
 Tested in the editor on a computer, not on a device.
+
+### Groups are moved, not turned or resized
+
+A group of ink alone can be turned and resized like any selection. One with a picture, a box or a table in it can only be
+moved. Copy, Cut, Duplicate and the colour act on the ink of a group; a picture in it stays. There are no groups in groups:
+grouping a group with something else makes one group of all. Something locked is not grouped, and stays where it is when its
+group is moved. A group with a picture anchored to the text cannot be dragged to another page. Tested on a computer, not on
+a device.
 
 ### Writing together has not been between two real devices
 

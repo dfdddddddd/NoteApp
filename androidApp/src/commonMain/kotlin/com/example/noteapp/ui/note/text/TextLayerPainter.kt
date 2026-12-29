@@ -51,6 +51,8 @@ fun DrawScope.drawTextLayer(
      * file, where the typed text is carried as text.
      */
     includeTyped: Boolean = true,
+    /** A selection on this page that is being dragged: what is grouped with its ink is drawn where it is by now. */
+    dragged: com.example.noteapp.core.ink.SelectionSession? = null,
 ) {
     val tables = if (includeTyped) cache.tablesOn(page.id) else emptyList()
     val frames = if (includeTyped) cache.framesOn(page.id) else emptyList()
@@ -79,7 +81,7 @@ fun DrawScope.drawTextLayer(
             drawFrame(frame, metrics, activeFrame, selection, composing, caretVisible, selectionColor, visiblePage)
         }
         // Then boxes, tables and pictures in one stacking order, so any of them can be in front.
-        for (id in ordered) {
+        val draw: DrawScope.(ObjectId, RectPt) -> Unit = { id, visiblePage ->
             tableById[id]?.let { table ->
                 if (table.bounds.intersects(visiblePage)) {
                     drawTable(table, metrics, activeFrame, selection, composing, caretVisible, selectionColor)
@@ -113,6 +115,12 @@ fun DrawScope.drawTextLayer(
             graphById[id]?.let { graph ->
                 drawIntoCanvas { graphs?.drawOne(it.nativeCanvas, graph, visiblePage) }
             }
+        }
+        val moving = dragged?.movingObjects.orEmpty()
+        for (id in ordered) {
+            if (id !in moving) { draw(id, visiblePage); continue }
+            val by = dragged!!.pendingTransform
+            withTransform({ translate(by.tx, by.ty) }) { draw(id, visiblePage.movedBy(-by.tx, -by.ty)) }
         }
     }
 }

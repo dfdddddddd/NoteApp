@@ -55,7 +55,7 @@ class InkController(
      */
     fun setAside(page: ObjectId, activePageId: ObjectId?, selection: SelectionSession?): Set<ObjectId> {
         val erasing = if (page == activePageId) session.touchedByEraser else emptySet()
-        val dragged = selection?.takeIf { it.pageId == page && !it.pendingTransform.isIdentity }?.selectedIds.orEmpty()
+        val dragged = selection?.takeIf { it.pageId == page && !it.pendingTransform.isIdentity }?.movingStrokes.orEmpty()
         val lifted = session.tapes.lifted
         if (hiddenStrokes.isEmpty() && erasing.isEmpty() && dragged.isEmpty() && lifted.isEmpty()) return emptySet()
         return hiddenStrokes + erasing + dragged + lifted

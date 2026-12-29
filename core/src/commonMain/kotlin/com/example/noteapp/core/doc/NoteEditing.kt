@@ -188,7 +188,7 @@ fun NoteDocument.duplicatePage(page: ObjectId): ObjectId = edit("Duplicate page"
 
 /** The fields that point at something else on the page, as opposed to at a parent or a recording. */
 private val REFERENCES_WITHIN_A_PAGE =
-    listOf(Fields.ATTACHED_TO, Fields.TEXT_ANCHOR, Fields.CONTINUES_FROM)
+    listOf(Fields.ATTACHED_TO, Fields.TEXT_ANCHOR, Fields.CONTINUES_FROM, Fields.GROUP)
 
 /** Every field except the structural ones, which say where an object is rather than what it is. */
 private fun NoteDocument.Editor.copyFields(from: ObjectId, to: ObjectId) {
@@ -297,7 +297,7 @@ fun NoteDocument.clearPage(page: ObjectId, includeLocked: Boolean = true) = edit
 
 /** What [clearPage] takes away. */
 fun DocumentState.clearableOn(page: ObjectId, includeLocked: Boolean = true): List<ObjectId> {
-    val content = contentOf(page).filter { typeOf(it) != ObjectTypes.PDF_PAGE }
+    val content = contentOf(page).filter { typeOf(it) != ObjectTypes.PDF_PAGE && typeOf(it) != ObjectTypes.GROUP }
     if (includeLocked) return content
     // Ink drawn on a locked sticky note is part of the note, so it stays with it.
     return content.filterNot { isLocked(it) || attachedNoteOf(it)?.let(::isLocked) == true }

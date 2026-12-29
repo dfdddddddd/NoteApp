@@ -125,6 +125,7 @@ fun DrawScope.drawCanvas(
                     pdf = state.pdf,
                     recordings = state.recordings,
                     graphs = state.graphs,
+                    dragged = dragged?.takeIf { it.pageId == page.id },
                 )
             }
 
@@ -148,7 +149,7 @@ fun DrawScope.drawCanvas(
                 cache = controller.pathCache,
                 viewport = pageViewport,
                 visiblePage = visiblePage,
-                dragged = if (page.id == dragged?.pageId) dragged.selectedIds else emptySet(),
+                dragged = if (page.id == dragged?.pageId) dragged.movingStrokes else emptySet(),
                 simplifyDistantInk = simplifyDistantInk,
                 tapes = controller.session.tapes,
             )
@@ -176,7 +177,7 @@ fun DrawScope.drawCanvas(
 
     dragged?.pageId?.let(layout::page)?.let { page ->
         drawDraggedInk(
-            strokes = controller.cache.strokesInDrawOrder(page.id).filter { it.id in dragged.selectedIds },
+            strokes = controller.cache.strokesInDrawOrder(page.id).filter { it.id in dragged.movingStrokes },
             transform = dragged.pendingTransform,
             session = controller.session,
             cache = controller.pathCache,
@@ -289,7 +290,7 @@ fun DrawScope.drawSelectionOverlay(
         style = Stroke(width = 1.5f, pathEffect = dashes()),
     )
 
-    for (corner in corners(screen)) {
+    if (selection.canReshape) for (corner in corners(screen)) {
         drawCircle(color = Color.White, radius = HANDLE_RADIUS_PX, center = corner)
         drawCircle(
             color = accent,
