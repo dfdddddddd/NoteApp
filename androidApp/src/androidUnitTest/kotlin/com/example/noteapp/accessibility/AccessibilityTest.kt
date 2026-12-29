@@ -268,7 +268,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("angles in maths") { MathsSheetContent(MathsState(ink, MathReading("2+x", signs), busy = false, angleUse = com.example.noteapp.core.math.check.AngleUse.ELSEWHERE), { _, _ -> }, {}, {}, {}) }
         val note = library.note(90, "Together")
         show("write together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
-        show("join") { com.example.noteapp.ui.together.JoinDialog(library.together) {} }
+        show("join") { com.example.noteapp.ui.together.JoinDialog(library.together, onDone = {}) }
         library.together.begin(note, "pc", "Anna", "")
         show("written together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
         show("maths") { MathsSheetContent(MathsState(ink, MathReading("2+x", signs), busy = false, corrected = 1), { _, _ -> }, {}, {}, {}) }

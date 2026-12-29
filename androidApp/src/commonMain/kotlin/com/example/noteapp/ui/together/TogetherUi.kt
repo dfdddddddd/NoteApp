@@ -1,10 +1,13 @@
 package com.example.noteapp.ui.together
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -24,14 +27,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.live.LiveStatus
 import com.example.noteapp.language.appText
+import com.example.noteapp.platform.QrRead
+import com.example.noteapp.platform.QrSquares
 import com.example.noteapp.platform.copyText
+import com.example.noteapp.platform.qrCodeOf
+import com.example.noteapp.platform.rememberQrReader
 import com.example.noteapp.resources.*
 import com.example.noteapp.resources.Res
 import com.example.noteapp.together.Hosting
@@ -67,6 +83,8 @@ const val TOGETHER_END_TAG: String = "together-end"
 const val TOGETHER_AGAIN_TAG: String = "together-again"
 const val TOGETHER_JOIN_FIELD_TAG: String = "together-join-field"
 const val TOGETHER_JOIN_TAG: String = "together-join"
+const val TOGETHER_CODE_TAG: String = "together-code"
+const val TOGETHER_SCAN_TAG: String = "together-scan"
 const val TOGETHER_HOST_TAG: String = "together-host"
 const val TOGETHER_HOST_STOP_TAG: String = "together-host-stop"
 const val TOGETHER_USE_SERVER_TAG: String = "together-use-server"
@@ -194,6 +212,11 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
             if (hosting != null) Said(hosting.words())
             Text(stringResource(Res.string.together_invitation), style = MaterialTheme.typography.titleSmall)
             Said(stringResource(Res.string.together_invitation_about))
+            val code = remember(invite) { qrCodeOf(invite.text()) }
+            if (code != null) {
+                QrPicture(code, Modifier.align(Alignment.CenterHorizontally))
+                Said(stringResource(Res.string.together_code_about))
+            }
             SelectionContainer { Said(invite.text(), modifier = Modifier.testTag(TOGETHER_INVITE_TAG)) }
             MenuRow(stringResource(Res.string.together_copy), { copyText(appText(Res.string.together_invitation), invite.text(), secret = true) }, icon = Res.drawable.ic_content_copy)
             if (hosting != null) {
@@ -221,21 +244,55 @@ private fun EndRow(together: TogetherService, noteId: NoteId, onDismiss: () -> U
     Said(stringResource(Res.string.together_end_about))
 }
 
-/** For the invitation that somebody was sent. Stays until the note is here. */
+/** Black on white in a dark theme too: not every camera reads it the other way round. */
 @Composable
-fun JoinDialog(together: TogetherService, onDone: () -> Unit) {
-    var text by remember { mutableStateOf("") }
+private fun QrPicture(code: QrSquares, modifier: Modifier) {
+    val words = stringResource(Res.string.together_code)
+    Canvas(modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).testTag(TOGETHER_CODE_TAG).semantics { contentDescription = words; role = Role.Image }) { drawCode(code) }
+}
+
+internal fun DrawScope.drawCode(code: QrSquares) {
+    drawRect(Color.White)
+    // Four squares of white all round belong to it.
+    val side = size.width / (code.size + 8)
+    for (y in 0 until code.size) for (x in 0 until code.size) {
+        // A hair larger, or thin white lines show between them.
+        if (code.dark(x, y)) drawRect(Color.Black, Offset((x + 4) * side, (y + 4) * side), Size(side + 0.5f, side + 0.5f))
+    }
+}
+
+/**
+ * For the invitation that somebody was sent, which is [given] if it was opened outside the app. Stays until the note
+ * is here. One that was scanned here is joined at once; one from outside only when the person says so.
+ */
+@Composable
+fun JoinDialog(together: TogetherService, given: String = "", onDone: () -> Unit) {
+    var text by remember { mutableStateOf(given) }
+    var isUnread by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(together.book.content.value.name) }
     var joining by remember { mutableStateOf<Joining?>(null) }
     val waiting = (joining as? Joining.Waiting)?.id
     LaunchedEffect(waiting) { if (waiting != null) together.arrivals.collect { if (it == waiting) onDone() } }
     val cancel = { waiting?.let(together::end); onDone() }
+    val join = { joining = together.join(text, name); if (joining is Joining.Here) onDone() }
+    val scan = rememberQrReader { read ->
+        isUnread = read == QrRead.Unavailable
+        if (read is QrRead.Text) {
+            text = read.text
+            joining = null
+            if (name.isNotBlank()) join()
+        }
+    }
     AppDialog(
         onDismissRequest = cancel,
         title = { Text(stringResource(Res.string.together_join)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (waiting == null) {
+                    if (scan != null) {
+                        Button(scan, Modifier.testTag(TOGETHER_SCAN_TAG)) { Text(stringResource(Res.string.together_scan)) }
+                        if (isUnread) Said(stringResource(Res.string.together_scan_failed), isTrouble = true)
+                    }
                     Field(text, stringResource(Res.string.together_join_field), TOGETHER_JOIN_FIELD_TAG, { text = it; joining = null }, singleLine = false, type = KeyboardType.Uri)
                     Field(name, stringResource(Res.string.together_name), TOGETHER_NAME_TAG, { name = it })
                     if (joining == Joining.NotAnInvitation) Said(stringResource(Res.string.together_not_invitation), isTrouble = true)
@@ -249,7 +306,7 @@ fun JoinDialog(together: TogetherService, onDone: () -> Unit) {
         },
         confirmButton = {
             if (waiting == null) {
-                TextButton({ joining = together.join(text, name); if (joining is Joining.Here) onDone() }, Modifier.testTag(TOGETHER_JOIN_TAG), enabled = text.isNotBlank() && name.isNotBlank()) {
+                TextButton({ join() }, Modifier.testTag(TOGETHER_JOIN_TAG), enabled = text.isNotBlank() && name.isNotBlank()) {
                     Text(stringResource(Res.string.together_join_button))
                 }
             }

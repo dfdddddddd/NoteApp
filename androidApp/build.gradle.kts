@@ -189,7 +189,11 @@ kotlin {
         // What Android and the desktop have alike, for both run on Java.
         val jvmSharedMain by creating {
             dependsOn(commonMain.get())
-            dependencies { implementation(libs.ktor.client.okhttp) }
+            dependencies {
+                implementation(libs.ktor.client.okhttp)
+                // Makes the QR code of an invitation.
+                implementation(libs.zxing.core)
+            }
         }
         androidMain.get().dependsOn(jvmSharedMain)
         androidMain.dependencies {
@@ -208,6 +212,7 @@ kotlin {
             // The meeting place for writing together, on this device.
             implementation(project(":server"))
             implementation(libs.play.services.wearable)
+            implementation(libs.play.services.code.scanner)
             // Only to lay a note's marks over the original pages of an annotated PDF it was made from. Its
             // BouncyCastle dependency (about 11 MB) exists to open *encrypted* PDFs, which this app cannot
             // open to begin with - Android's PdfRenderer refuses them, so one never reaches a note.

@@ -23,6 +23,6 @@ final class NotesScene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { open(contexts) }
 
     private func open(_ contexts: Set<UIOpenURLContext>) {
-        if let url = contexts.first(where: { $0.url.isFileURL })?.url { NoteAppMain.app.open(url: url) }
+        if let url = contexts.first(where: { $0.url.isFileURL || $0.url.scheme == "noteapp-live" })?.url { NoteAppMain.app.open(url: url) }
     }
 }

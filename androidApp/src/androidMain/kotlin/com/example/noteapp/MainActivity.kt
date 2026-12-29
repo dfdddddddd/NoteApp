@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.example.noteapp.core.live.LiveInvite
 import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.di.inject
 import com.example.noteapp.storage.LibraryLocation
@@ -39,6 +40,10 @@ class MainActivity : ComponentActivity() {
      * store; the root composable passes it on to the view model that owns those.
      */
     private val pendingImport = mutableStateOf<Uri?>(null)
+
+    /** An invitation to write together that was tapped or scanned outside the app. */
+    private val pendingInvite = mutableStateOf<String?>(null)
+    private fun isInvitation(uri: Uri) = LiveInvite.SCHEME.startsWith("${uri.scheme}:")
 
     // A note on a tablet that is put down is not time spent on it: sessions end when the app leaves
     // the foreground and begin again when it returns.
@@ -70,9 +75,14 @@ class MainActivity : ComponentActivity() {
         // The intent outlives the activity: one that is recreated is handed the same intent, and
         // must not import the same file a second time.
         pendingImport.value = if (savedInstanceState == null) {
-            intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
+            intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.takeUnless(::isInvitation)
         } else {
             savedInstanceState.getString(KEY_PENDING_IMPORT)?.let(Uri::parse)
+        }
+        pendingInvite.value = if (savedInstanceState == null) {
+            intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.takeIf(::isInvitation)?.toString()
+        } else {
+            savedInstanceState.getString(KEY_PENDING_INVITE)
         }
 
         setContent {
@@ -119,6 +129,8 @@ class MainActivity : ComponentActivity() {
                 AppRoot(
                     pendingImport = pendingImport.value,
                     onImportHandled = { pendingImport.value = null },
+                    pendingInvite = pendingInvite.value,
+                    onInviteHandled = { pendingInvite.value = null },
                 )
             }
         }
@@ -172,15 +184,18 @@ class MainActivity : ComponentActivity() {
     /** `singleTask` means a second tapped file arrives here rather than in a new activity. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_VIEW) pendingImport.value = intent.data
+        val data = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
+        if (isInvitation(data)) pendingInvite.value = data.toString() else pendingImport.value = data
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingImport.value?.let { outState.putString(KEY_PENDING_IMPORT, it.toString()) }
+        pendingInvite.value?.let { outState.putString(KEY_PENDING_INVITE, it) }
     }
 
     private companion object {
         const val KEY_PENDING_IMPORT = "pendingImport"
+        const val KEY_PENDING_INVITE = "pendingInvite"
     }
 }

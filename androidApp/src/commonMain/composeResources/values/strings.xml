@@ -1534,6 +1534,10 @@
     <string name="together_host_again">Host again</string>
     <string name="together_host_stop">Stop hosting</string>
     <string name="together_host_address">If the others cannot get here, choose another address and invite them again:</string>
+    <string name="together_code">QR code of the invitation</string>
+    <string name="together_code_about">The others choose Join with an invitation in the menu of their library and scan this. An iPad reads it with its Camera app.</string>
+    <string name="together_scan">Scan the QR code</string>
+    <string name="together_scan_failed">The code could not be read here. The first time, this needs the internet and Google Play services. Paste the invitation instead.</string>
     <string name="words_together">collaboration real time share live server invite other people</string>
 
     <!-- Asking a language model -->

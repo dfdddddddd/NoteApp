@@ -1,5 +1,12 @@
 package com.example.noteapp.ui.together
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,12 +27,17 @@ import com.example.noteapp.core.live.LiveTrouble
 import com.example.noteapp.core.platform.JavaCrypto
 import com.example.noteapp.core.settings.ThemeMode
 import com.example.noteapp.di.AppTeardownScope
+import com.example.noteapp.platform.qrCodeOf
 import com.example.noteapp.together.DeviceHost
 import com.example.noteapp.together.Hosting
 import com.example.noteapp.together.Joining
 import com.example.noteapp.together.TogetherService
 import com.example.noteapp.ui.library.LibraryFixture
 import com.example.noteapp.ui.theme.NoteAppTheme
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import java.net.ServerSocket
@@ -218,6 +230,7 @@ class HostingTest {
         waitFor { anna.status(id)?.connected == true }
         compose.onNodeWithText("This device is hosting", substring = true).assertExists()
         compose.onNodeWithTag(TOGETHER_INVITE_TAG).assertExists()
+        compose.onNodeWithTag(TOGETHER_CODE_TAG).performScrollTo().assertExists()
         compose.onNodeWithTag(TOGETHER_ADDRESS_TAG + "127.0.0.1:${anna.port}").performScrollTo().assertIsSelected()
         compose.onNodeWithTag(TOGETHER_HOST_STOP_TAG).performScrollTo().performClick()
         waitFor { !anna.host.state.value.isOn }
@@ -227,6 +240,32 @@ class HostingTest {
         compose.onNodeWithTag(TOGETHER_END_TAG).performScrollTo().performClick()
         waitFor { !anna.host.state.value.isOn }
         assertFalse(anna.together.isShared(id))
+    }
+
+    @Test
+    fun theCodeOnTheScreenIsTheInvitation() {
+        val invite = LiveInvite.new("192.168.100.200:54321", NoteId("note" + "0".repeat(22)), JavaCrypto)
+        val image = ImageBitmap(280, 280)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(280f, 280f)) { drawCode(assertNotNull(qrCodeOf(invite.text()))) }
+        val picture = image.asAndroidBitmap()
+        val pixels = IntArray(picture.width * picture.height).also { picture.getPixels(it, 0, picture.width, 0, 0, picture.width, picture.height) }
+        val read = QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(picture.width, picture.height, pixels))))
+        assertEquals(invite.text(), read.text)
+    }
+
+    @Test
+    fun anInvitationOpenedOutsideTheAppIsAskedAboutFirst() {
+        val id = anna.library.note(1, "Kinematics")
+        anna.hosts(id)
+        ben.together.book.update { it.copy(name = "Ben") }
+        var isDone = false
+        compose.setContent { NoteAppTheme(ThemeMode.LIGHT, dynamicColor = false) { JoinDialog(ben.together, anna.invite(id).text()) { isDone = true } } }
+        compose.waitForIdle()
+        assertFalse(ben.together.isShared(id))
+        compose.onNodeWithTag(TOGETHER_SCAN_TAG).assertExists()
+        compose.onNodeWithTag(TOGETHER_JOIN_TAG).performClick()
+        compose.waitUntil(20_000) { anna.library.idle(); isDone }
+        assertTrue(ben.library.store.exists(id))
     }
 
     @Test

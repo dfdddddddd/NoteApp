@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,9 @@ import kotlinx.coroutines.launch
 fun AppRoot(
     pendingImport: FileRef? = null,
     onImportHandled: () -> Unit = {},
+    /** An invitation to write together that was opened outside the app. */
+    pendingInvite: String? = null,
+    onInviteHandled: () -> Unit = {},
 ) {
     val lock: LockViewModel = viewModel(
         factory = remember { viewModelFactory { initializer { LockViewModel(inject(), injectOrNull()) } } },
@@ -78,6 +82,9 @@ fun AppRoot(
         LocalMeetingPlace provides remember { injectOrNull<MeetingPlace>() },
     ) {
         AppScreens(pendingImport, onImportHandled)
+        if (pendingInvite != null) {
+            key(pendingInvite) { LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, pendingInvite, onInviteHandled) } }
+        }
         LockDialogs(lock)
     }
 }

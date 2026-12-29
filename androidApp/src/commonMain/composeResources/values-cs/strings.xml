@@ -1586,6 +1586,10 @@
     <string name="together_host_again">Hostit znovu</string>
     <string name="together_host_stop">Přestat hostit</string>
     <string name="together_host_address">Pokud se sem ostatní nedostanou, zvolte jinou adresu a pozvěte je znovu:</string>
+    <string name="together_code">QR kód pozvánky</string>
+    <string name="together_code_about">Ostatní zvolí v nabídce knihovny Připojit se pozvánkou a kód naskenují. iPad ho přečte aplikací Fotoaparát.</string>
+    <string name="together_scan">Naskenovat QR kód</string>
+    <string name="together_scan_failed">Kód se tu nepodařilo přečíst. Poprvé je k tomu potřeba internet a služby Google Play. Vložte raději pozvánku.</string>
     <string name="words_together">spolupráce naživo sdílení server pozvánka ostatní lidé společně</string>
 
     <!-- Asking a language model -->

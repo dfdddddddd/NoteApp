@@ -189,7 +189,7 @@ class WriteTogetherTest {
         val invite = assertNotNull(anna.together.begin(id, "pc", "Anna", ""))
         var isDone by mutableStateOf(false)
         compose.setContent {
-            NoteAppTheme(ThemeMode.LIGHT, dynamicColor = false) { if (!isDone) JoinDialog(ben.together) { isDone = true } }
+            NoteAppTheme(ThemeMode.LIGHT, dynamicColor = false) { if (!isDone) JoinDialog(ben.together, onDone = { isDone = true }) }
         }
         compose.onNodeWithTag(TOGETHER_NAME_TAG).performTextReplacement("Ben")
         compose.onNodeWithTag(TOGETHER_JOIN_FIELD_TAG).performTextReplacement("hello")

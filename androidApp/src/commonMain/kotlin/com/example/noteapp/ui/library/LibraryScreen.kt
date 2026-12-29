@@ -931,7 +931,7 @@ private fun LibraryQuestion(
             onFromPdf = { done(); onFromPdf() },
         )
 
-        Asking.Join -> LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, done) }
+        Asking.Join -> LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, onDone = done) }
 
         is Asking.NewFolder -> TextPromptDialog(
             title = when {
