@@ -438,7 +438,7 @@ class TextEditorTest {
     /**
      * Bold on, type, bold off, type: the second word is not bold.
      *
-     * Reported from a device as "I cannot turn bold off". At a caret there is nothing to rewrite,
+     * Reported from a device: bold stayed on after it was switched off. At a caret there is nothing to rewrite,
      * so the toggle stores an override on what comes next - and "off" was stored as null, meaning
      * inherit. What it inherited from was the bold word just typed, so the button went dark and
      * the next letter came out bold regardless. The fix is that "off" against text that is on has

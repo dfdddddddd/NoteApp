@@ -320,8 +320,7 @@ Three things, two of them bugs in gestures that had tests passing for the wrong 
 
 ### 10.1 A snapped shape reverted while the pen was still down
 
-Reported as: *the shape-snapping tool only creates the shape while I am holding it, and then turns
-it back into the drawing.*
+The report: a snapped shape lasted only as long as the pen was held, then became the drawn line again.
 
 Hold-to-snap had one radius doing two jobs. `SNAP_STILL_RADIUS_POINTS` decided both *has the pen
 settled* (so a hold can be timed) and *has the pen moved on* (so the shape is dropped and the
@@ -363,8 +362,7 @@ needs four centimetres of drag zoomed in and four millimetres zoomed out is two 
 
 ### 10.3 The page setup sheet showed stale values
 
-Reported as: *when I change the page setup, the menu of that does not update until I go back to the
-page and open the menu again.*
+The report: after a change in the page setup, its menu kept the old values until it was closed and opened again.
 
 Exactly what the code said. The sheet's state was `PageInfo?` - the page *as a value*, copied when
 the menu item was tapped - so changing the size or the background updated the document, the layout

@@ -7,9 +7,8 @@
 
 ## 1. What was asked
 
-> *A function for maths and physics. A button that reads an equation - or an equation written in
-> words - and solves it, then checks your answers and highlights what is wrong, when there is just a
-> mistake in a plus or minus or in your algebra.*
+Help with maths and physics: the app reads a problem, given as an equation or in words, solves it, and
+checks a written working, marking small slips such as a wrong sign or a mistake in the algebra.
 
 Three things, in the order a person would use them:
 

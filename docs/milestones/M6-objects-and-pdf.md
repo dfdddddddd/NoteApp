@@ -192,12 +192,7 @@ crop-corner rules and the cache bounds have not.
 
 ## 8. The second round
 
-> *Instead of the plus adding a page, make it a button for adding image, PDF, table, etc.; put add
-> page with delete page. Let a picture be resized without keeping its proportions, so pulling a side
-> widens it. An option to turn drawing with a finger on and off. The left bar on paged notes does
-> not show what is on the pages. PDF import does not work in endless scroll or the infinite canvas -
-> put it after the last drawing or text, or where I am looking. For pictures: copy and paste, lock to
-> text and back to free moving, move backward and forward, and reset to the default size.*
+What was asked for is in the left column of the table below.
 
 Three of these could each mean two quite different things, so I asked first. Your answers: lock to
 text (since renamed **Anchor to text**, so it is not confused with the padlock) means **move with its paragraph** (not laid out inside the text); stretching uses **side
@@ -226,7 +221,7 @@ long thumbnails take on a real tablet.
 
 ## 9. The page finder, rewritten
 
-> *Take a look at the scan from photo and camera, it doesn't recognise paper well.*
+The report: paper was often not found, in photos and with the camera.
 
 There are no real photos in this environment, so the first step was to make the test photographs
 harder and *measure*: 25 scenes (six kinds of desk, perspective, rotation, falloff, glare, noise,
@@ -266,8 +261,8 @@ what is expected to beat it. A photo that fools it is the most useful thing to s
 
 ## 10. Ink on a sticky note belongs to the note; "lock to text" became "anchor to text"
 
-> *Change the sticky note so anything I draw on it is locked to it. Change the lock to text into
-> anchor to text.*
+Two asks: ink drawn on a sticky note should stay with the note, and the picture setting "lock to text"
+should get a name that is not about locking.
 
 **Anchor to text.** A rename, in the picture's More menu (*Anchor to text* / *Free moving*), the
 undo labels, the messages, the code (`anchorToText`, `isAnchoredToText`, `TextAnchor`) and these

@@ -13,12 +13,12 @@ import kotlin.test.assertTrue
 /**
  * What the ink path cache keeps when it is full.
  *
- * This is part of the "infinite canvas gets laggy as it grows" report, reduced to the decision
+ * This is part of the report that a large infinite canvas slows down, reduced to the decision
  * behind it. The cache held one pool of 4 096 entries for every level of detail. Zoomed out on an
  * infinite canvas every stroke in the note is legitimately on screen, drawn as a hairline or a
  * dot - so past about four thousand strokes the frame's own working set no longer fitted in the
  * cache, and from then on every frame rebuilt every path on screen. That is a cliff at a stroke
- * count, not a gradual slowdown, which is what "it gets laggy when it gets bigger" sounds like
+ * count, not a gradual slowdown, which is what the report sounded like
  * from the outside.
  *
  * The pools are now separate and sized for their populations. Eviction is least-recently-used

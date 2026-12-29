@@ -433,8 +433,7 @@ class NoteTextController(
      *
      * The thing that was missing. Before this, handles existed only while a frame was being
      * *edited*, so tapping away from a table took its handles with it and the only way back was
-     * to choose the text tool - "make the table an editable object even after I click off it",
-     * as the report put it. A selection is a separate idea from a caret: it survives the caret
+     * to choose the text tool. A selection is a separate idea from a caret: it survives the caret
      * leaving, a lasso can make one, and it is what the handles and the style sheet act on.
      */
     var selectedObjectId: ObjectId? = null

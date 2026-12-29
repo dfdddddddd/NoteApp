@@ -32,8 +32,7 @@ import kotlin.test.assertTrue
  *
  * ## Why this exists
  *
- * "With ballpoint pen if i hold the pen in one place or quickly change direction there are white
- * spots" - reported from a device. The fault was in the silhouette's winding, so it is pinned
+ * Reported from a device: the ballpoint left gaps in the ink where the pen rested or turned sharply. The fault was in the silhouette's winding, so it is pinned
  * where it lives, in [com.example.noteapp.core.ink.StrokeOutlineTest]. This is the other end of
  * the same question: a real stylus gesture, through the real input handler, the real smoother and
  * the real path builder, rasterised by real Skia - and then counted, pixel by pixel. A white spot
@@ -180,7 +179,7 @@ class InkDrawTest {
      *
      * The quad at the turn used to be built from an averaged direction that collapses there, so it
      * self-intersected and its second lobe subtracted the first - a white notch at the fold, which
-     * is the "quickly change direction" half of the report.
+     * is the sharp-turn half of the report.
      */
     @Test
     fun aHairpinIsSolidAtTheFold() {
@@ -224,7 +223,7 @@ class InkDrawTest {
     }
 
     /**
-     * Zigzag writing: the shape a reported "white spots" gesture actually has.
+     * Zigzag writing: the shape a gesture reported to leave gaps actually has.
      *
      * Every one of these folds is a turn the averaged offset could not represent, and this is the
      * cheapest way to ask the whole stack about all of them at once.

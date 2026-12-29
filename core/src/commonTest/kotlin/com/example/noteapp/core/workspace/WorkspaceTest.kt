@@ -564,7 +564,7 @@ class WorkspaceTest {
         assertFalse(back.showsLibrary)
     }
 
-    /** "when i open some other tab to add it to the tab bar": at the end, not over anything. */
+    /** Another note opened as a tab goes at the end, not over anything. */
     @Test
     fun aNoteOpenedFromTheLibraryJoinsTheEndOfTheStrip() {
         val library = workspace().open(1).open(2).showLibrary(policy = policy)

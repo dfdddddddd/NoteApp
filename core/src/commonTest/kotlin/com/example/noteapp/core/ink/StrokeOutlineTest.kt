@@ -370,7 +370,7 @@ class StrokeOutlineTest {
     }
 
     /**
-     * The reported fault, first half: "if i quickly change direction there are white spots".
+     * The reported fault, first half: gaps in the ink where the pen turns sharply.
      *
      * The quad at the turn was built from an averaged neighbour direction, which at a reversal
      * collapses - so the offset that should lie across the line lay along it, the quad became a
@@ -418,7 +418,7 @@ class StrokeOutlineTest {
     }
 
     /**
-     * The reported fault, second half: "if i hold the pen in one place there are white spots".
+     * The reported fault, second half: gaps in the ink where the pen rests.
      */
     @Test
     fun aPenHeldStillLeavesNoPaperShowing() {

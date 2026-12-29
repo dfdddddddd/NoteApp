@@ -243,7 +243,7 @@ class TablePngRendererTest {
     }
 
     /**
-     * The report: *export the table with the keyboard text and also my drawings in it.*
+     * The report: an exported table should hold the typed text and the handwriting on it.
      *
      * Handwriting drawn across the table is in the picture, in its own colour, alongside the text.
      */

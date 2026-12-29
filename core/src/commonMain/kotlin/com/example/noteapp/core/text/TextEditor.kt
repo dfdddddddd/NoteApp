@@ -432,7 +432,7 @@ class TextEditor(
             // what comes next - and "off" has to be *explicit* whenever the text the caret sits
             // against is already on.
             //
-            // This is the bug reported from a device as "I cannot turn bold off". Turn bold on,
+            // Reported from a device: bold stayed on after it was switched off. Turn bold on,
             // type a word, press bold again: the override was cleared to null, null means inherit,
             // and what it inherited from was the bold word just typed. So the button went dark and
             // the next letter came out bold anyway. Nothing was wrong with the button or with the
