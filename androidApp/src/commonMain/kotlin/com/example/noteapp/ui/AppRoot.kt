@@ -230,7 +230,7 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
             },
         )
         BackHandler(enabled = true) { showSettings = false }
-        SettingsScreen(viewModel = settingsViewModel, onBack = { showSettings = false }, onOpenStats = { showSettings = false; showStats = true }, onOpenMathSamples = { showMathSamples = true }, onOpenPerformance = { showPerformance = true })
+        SettingsScreen(viewModel = settingsViewModel, onBack = { showSettings = false }, onOpenStats = { showStats = true }, onOpenMathSamples = { showMathSamples = true }, onOpenPerformance = { showPerformance = true })
         return
     }
 

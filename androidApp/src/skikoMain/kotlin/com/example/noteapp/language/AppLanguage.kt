@@ -63,13 +63,22 @@ actual fun rememberLanguageChoice(): LanguageChoice? = remember(AppLanguage.chos
 }
 
 /**
+ * What is kept is found again by its place in the app, and the hash of a key is part of that place. With
+ * the language itself as the key nothing was found: the settings closed when a language was chosen in them.
+ */
+private class Spoken(val tag: String?) {
+    override fun equals(other: Any?) = other is Spoken && other.tag == tag
+    override fun hashCode() = 1
+}
+
+/**
  * Draws [app] anew when another language is chosen: some of its texts were asked for once and kept. What
  * was open stays open, as when Android starts an activity again.
  */
 @Composable
 fun InChosenLanguage(app: @Composable () -> Unit) {
     var kept by remember { mutableStateOf<Map<String, List<Any?>>?>(null) }
-    key(AppLanguage.chosen) {
+    key(Spoken(AppLanguage.chosen)) {
         val registry = remember { SaveableStateRegistry(kept) { true } }
         DisposableEffect(registry) {
             AppLanguage.beforeChange = { kept = registry.performSave() }

@@ -18,7 +18,7 @@ final class SettingsTour: Tour {
             tryAll("settings \(section)", in: page, except: ["Čeština", "English", "Same as the device", "Back", "settings-open"], pushes: 5)
         }
         step("search the settings") {
-            try type("dark", into: "settings-search"); pause(1); look(); try tap("Clear search"); try type("zzz", into: "settings-search"); _ = try see("No setting like that"); try tap("Clear search")
+            try type("dark", into: "settings-search"); pause(1); look(); try tap("Clear search"); try type("zzz", into: "settings-search"); _ = try see("No setting like that"); try tap("Clear search"); app.typeText("\n"); pause(1)
         }
         step("tap the version seven times") { try settings("ABOUT"); look(); for _ in 0..<7 { touch(try see("settings-version").middle) }; _ = try see("settings-section-ABOUT") }
         step("storage") { try settings("STORAGE"); look() }
@@ -56,7 +56,7 @@ final class SettingsTour: Tour {
             try tap("nas-connect"); _ = try see("nas-trouble", within: 40); look(); try tap("Cancel")
         }
         tryAll("settings SYNC", in: page, except: ["Google", "OneDrive", "Use your own", "Scan or", "Add a device"], pushes: 3)
-        step("join a device") { try settings("SYNC"); try tap("device-join", scrolling: page); look(); try type("ABCD-EFGH-JKLM", into: "together-join-field"); look(); try tap("together-join"); pause(4); look(); clear() }
+        step("join a device") { try settings("SYNC"); try tap("device-join", scrolling: page); look(); try type("ABCD-EFGH-JKLM", into: "together-join-field"); if let field = find("together-name"), field.value.isEmpty { try type("Tester", into: "together-name") }; look(); try tap("together-join"); pause(4); look(); clear() }
         step("locked notes") { try settings("LOCK"); look() }
     }
 
@@ -94,6 +94,7 @@ final class SettingsTour: Tour {
         }
         step("move the line between the panes") {
             guard let line = spots().last(where: { $0.label == "Line between the two panes" }) else { throw Wrong(description: "there is no line between the panes") }
+            say("COUNT", "the line between the panes", "\(line.frame)")
             try changes(CGRect(x: 0, y: 200, width: screen.width, height: 800)) { try draw([line.middle, CGPoint(x: line.frame.midX + 130, y: line.frame.midY)], seconds: 0.8) }; look()
         }
         step("move a tab to the other pane") { guard let tab = spots().first(where: { $0.label.hasPrefix("Tab") && $0.frame.minY < 120 }) else { throw Wrong(description: "no tabs") }; try draw([tab.middle, tab.middle], seconds: 0.1, hold: 1.2); look(); if isThere("Move to pane") { try tap("Move to pane") } else { clear() }; look() }
@@ -106,10 +107,14 @@ final class SettingsTour: Tour {
 
     func test5DarkCzechSideways() throws {
         start()
-        step("dark") { try settings("LOOK"); try tap("Dark"); look(); try library(); look(); try newNote("In the dark", ["Lined"]); try changes { try draw(wave(from: at(0.3, 0.3), to: at(0.6, 0.3))) }; look() }
-        step("paper stays light when it is asked to") { try settings("LOOK"); try tap("Darken paper in dark theme"); try tap("Back"); try tap("tab-library"); try tap("In the dark"); pause(1.5); look(); try settings("LOOK"); try tap("Darken paper in dark theme"); try tap("Light") }
+        step("dark") { try settings("LOOK"); try tap("Dark"); look(); try library(); look(); try newNote("In the dark", ["Lined"]); try draw(wave(from: at(0.3, 0.3), to: at(0.6, 0.3))); look()
+            // Colours stay as they were drawn, so the first pen, a black one, does not show on dark paper. Any other does.
+            guard let red = spots().filter({ $0.label == "Ballpoint pen, red" }).first else { throw Wrong(description: "there is no red pen") }
+            touch(red.middle); try changes { try draw(wave(from: at(0.3, 0.5), to: at(0.6, 0.5))) }; look()
+        }
+        step("paper stays light when it is asked to") { try settings("LOOK"); try tap("Darken paper in dark theme"); try tap("Back"); try tap("tab-library"); try tap("In the dark"); pause(1.5); look(); let paper = lightness(CGRect(x: 100, y: 700, width: 300, height: 200)); try settings("LOOK"); try tap("Darken paper in dark theme"); try tap("Light"); try check(paper > 0.7, "the paper is dark (\(paper))") }
         step("compact") { try settings("LOOK"); try tap("Compact layout"); look(); try tap("Compact layout") }
-        step("Czech, chosen in the app") { try settings("LOOK"); try tap("Čeština"); pause(2); look(); try tap("settings-section-SYNC"); look("Czech sync"); try tap("settings-section-LOOK"); try tap("English"); pause(1.5); _ = try see("Settings") }
+        step("Czech, chosen in the app") { try settings("LOOK"); try tap("Čeština"); pause(2); look(); _ = try see("Nastavení"); try tap("settings-section-SYNC"); look("Czech sync"); try tap("settings-section-LOOK"); try tap("English"); pause(1.5); _ = try see("Settings") }
         step("on its side") {
             try library()
             XCUIDevice.shared.orientation = .landscapeLeft; pause(3); look("library on its side")

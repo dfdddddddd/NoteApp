@@ -562,8 +562,6 @@ class NoteEditorViewModel(
                         onStylusCommand = ::handleStylusCommand
                         session.onSnapped = { if (stylusSettings.vibrates) PenFeel.shapeSnapped() }
                     }
-                    // Changed in Settings while the note is open in its tab.
-                    viewModelScope.launch { settings.settings.collect { inkController?.stylusSettings = it.stylus } }
                     _state.value = UiState(
                         noteId = noteId,
                         loading = false,
@@ -580,6 +578,13 @@ class NoteEditorViewModel(
                         repairedJournalBytes = opened.repairedJournalBytes,
                         documentRevision = opened.document.revision.value,
                     )
+                    // Changed in Settings while the note is open in its tab.
+                    viewModelScope.launch {
+                        settings.settings.collect { now ->
+                            inkController?.stylusSettings = now.stylus
+                            _state.update { it.copy(invertPaperInDarkTheme = now.invertPaperInDarkTheme, lowLatencyInk = now.lowLatencyInk) }
+                        }
+                    }
                     refreshPages()
                     observeDocument(opened)
                     // As it is before anything is changed: it may have come from another device, or

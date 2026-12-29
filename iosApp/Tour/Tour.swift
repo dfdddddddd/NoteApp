@@ -46,7 +46,8 @@ class Tour: XCTestCase {
     }
 
     func start(_ language: String = "en", clean: Bool = false) {
-        app.launchArguments = ["-AppleLanguages", "(\(language))"]
+        // Given with the start, a language wins over the one chosen in the app. The simulator speaks English by itself.
+        app.launchArguments = language == "en" ? [] : ["-AppleLanguages", "(\(language))"]
         app.launch()
         _ = app.wait(for: .runningForeground, timeout: 60)
         screen = app.windows.firstMatch.frame
@@ -373,6 +374,14 @@ class Tour: XCTestCase {
         return dots
     }
 
+    /// How light a part of the screen is, from 0 to 1.
+    func lightness(_ rect: CGRect) -> Double {
+        let all = dots(rect)
+        var sum = 0
+        for i in stride(from: 0, to: all.count - 3, by: 4) { sum += Int(all[i]) + Int(all[i + 1]) + Int(all[i + 2]) }
+        return all.isEmpty ? 0 : Double(sum) / Double(all.count / 4 * 765)
+    }
+
     /// How many dots are different now from what they were.
     func different(_ before: [UInt8], _ after: [UInt8]) -> Int {
         guard before.count == after.count else { return Int.max }
@@ -487,9 +496,11 @@ class Tour: XCTestCase {
                 if [.switch, .toggle, .checkBox].contains(spot.kind), done.insert(key).inserted, spot.enabled {
                     step("\(where_): switch “\(spot.label.prefix(60))”") {
                         say("PRESSED", "\(spot.kind.rawValue) | \(spot.id) | \(spot.label)", doing)
-                        touch(spot.middle)
+                        // A choice tried before can have moved it: a larger preview takes more room.
+                        guard let here = spots().first(where: { $0.id == spot.id && $0.label.prefix(24) == spot.label.prefix(24) && $0.kind == spot.kind }) else { say("COUNT", "went away", spot.label); return }
+                        touch(here.middle)
                         let now = spots().first { $0.id == spot.id && $0.label.prefix(24) == spot.label.prefix(24) && $0.kind == spot.kind }
-                        try check(now == nil || now!.value != spot.value || now!.on != spot.on, "the switch stayed at “\(spot.value)”")
+                        try check(now == nil || now!.value != here.value || now!.on != here.on, "the switch stayed at “\(spot.value)”")
                         look()
                         if let now { touch(now.middle) }
                     }
