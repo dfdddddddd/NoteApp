@@ -111,3 +111,24 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 - Letters inside a table that is turned row by row.
 - Eigenvectors of three rows and more when the eigenvalues have roots in them.
 - Circles, spheres and conics.
+
+#### 4. Complex numbers (branch `claude/maths-complex`)
+
+**Done**
+
+- All roots of `z^n = w`, and equations of the third and fourth degree that come apart into factors.
+- Powers by de Moivre, `e^z`, ln, sin and cos of complex numbers, `e^z = w`, and functions `f(z)` with a number put in.
+- Sets of points: circles, discs, rings, lines and half planes.
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the maths part: 302 passed. Over 115 made-up problems go through the checker line by line.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: `Re`, `Im`, the bar over z, and bars around a length.
+
+**Not working, or not there**
+
+- Ellipses are checked but not solved. No integrals along a path.

@@ -686,6 +686,19 @@
     <string name="maths_step_intersection">What they have in common</string>
     <string name="maths_step_distance">Put the numbers into the formula for the distance</string>
     <string name="maths_step_angle">Put the numbers into the formula for the angle</string>
+    <string name="maths_step_all_roots">Take the root of the length; the angles are a full turn apart before they are divided (k = 0, 1, 2, …)</string>
+    <string name="maths_step_moivre">By de Moivre: the length to that power, the angle times the exponent</string>
+    <string name="maths_step_euler">By Euler: e to an imaginary number is a turn by that angle</string>
+    <string name="maths_step_complex_logarithm">The logarithm of the length, and i times the angle (the main value)</string>
+    <string name="maths_step_complex_wave">By the formula for the sine or cosine of a complex number</string>
+    <string name="maths_step_x_and_y">Write z as x + iy, and sort what is real and what goes with i</string>
+    <string name="maths_step_squared_lengths">Square both sides: the square of a length is the sum of both squares</string>
+    <string name="maths_step_circle">A circle, with its centre S and its radius r</string>
+    <string name="maths_step_disc">The inside of a circle, with its centre S and its radius r (with the circle where the sign is ≤ or ≥)</string>
+    <string name="maths_step_outside_circle">All that is outside a circle, with its centre S and its radius r (with the circle where the sign is ≤ or ≥)</string>
+    <string name="maths_step_ring">What lies between two circles with the same centre</string>
+    <string name="maths_step_straight_line">A straight line</string>
+    <string name="maths_step_half_plane">All that is on one side of a straight line</string>
     <string name="angles_elsewhere">Angles in maths</string>
     <string name="angles_in_calculus">Angles in calculus</string>
     <string name="angles_automatic">Automatic</string>

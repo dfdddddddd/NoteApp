@@ -365,4 +365,17 @@ private fun text(step: Step): StringResource = when (step) {
     Step.INTERSECTION -> Res.string.maths_step_intersection
     Step.DISTANCE -> Res.string.maths_step_distance
     Step.ANGLE -> Res.string.maths_step_angle
+    Step.ALL_ROOTS -> Res.string.maths_step_all_roots
+    Step.MOIVRE -> Res.string.maths_step_moivre
+    Step.EULER -> Res.string.maths_step_euler
+    Step.COMPLEX_LOGARITHM -> Res.string.maths_step_complex_logarithm
+    Step.COMPLEX_WAVE -> Res.string.maths_step_complex_wave
+    Step.X_AND_Y -> Res.string.maths_step_x_and_y
+    Step.SQUARED_LENGTHS -> Res.string.maths_step_squared_lengths
+    Step.CIRCLE -> Res.string.maths_step_circle
+    Step.DISC -> Res.string.maths_step_disc
+    Step.OUTSIDE_CIRCLE -> Res.string.maths_step_outside_circle
+    Step.RING -> Res.string.maths_step_ring
+    Step.STRAIGHT_LINE -> Res.string.maths_step_straight_line
+    Step.HALF_PLANE -> Res.string.maths_step_half_plane
 }

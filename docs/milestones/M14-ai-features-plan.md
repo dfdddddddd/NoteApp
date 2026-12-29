@@ -374,7 +374,11 @@ by it, something is given to it (`i = 2`), or it is an index.
 * **Solved:** one operation a line, exactly, with fractions; a quotient by way of the conjugate; powers by squares; `z = 3 + 4i` into its
   length and angle; equations of the first and second degree, with `i` in the coefficients too when the root of D comes out. An equation
   for an unknown called `z` is solved in complex numbers, one for `x` is not.
-* **Not built:** `z^n = w` for n above 2, sets of points in the plane, functions of complex numbers.
+* **All n roots** of `z^n = w` by length and angle, and cubic or quartic equations with real numbers that come apart into factors.
+* **Powers and functions:** de Moivre, `e^(a + bi)`, ln, sin, cos of a complex number, `e^z = w` with its endless solutions, `f(z) = …` with a number put in.
+* **Sets of points:** `|z - a| = r`, discs, rings, `|z - a| = |z - b|`, `Re` and `Im` become a circle, a line or a half plane in x and y. The checker
+  compares two descriptions of a set by where their borders lie, so any way of writing it counts.
+* **Not built:** ellipses (`|z - a| + |z - b| = r`), sets in polar form, residues and integrals along a path.
 
 ### 8.11 Differential equations
 

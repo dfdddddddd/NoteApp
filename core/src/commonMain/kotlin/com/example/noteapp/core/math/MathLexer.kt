@@ -37,7 +37,7 @@ object MathLexer {
                             end = argument.last + 2
                             val inside = latex.substring(argument.first, argument.last + 1)
                             val kind = if (name == "begin" || name == "end") name else if (name.startsWith("text")) "text" else "mathrm"
-                            put("\\$kind{${inside.removeSuffix("*")}}", end)
+                            put(if (kind == "mathrm" && (inside == "Re" || inside == "Im")) "\\$inside" else "\\$kind{${inside.removeSuffix("*")}}", end)
                         }
                     }
                     else -> put(ALIASES[command] ?: command, end)
@@ -50,6 +50,11 @@ object MathLexer {
                 // Typed by hand, "sin" is meant as the sine. A recogniser puts spaces between letters.
                 while (end < latex.length && latex[end].isAsciiLetter()) end++
                 val run = latex.substring(at, end)
+                if (run == "Re" || run == "Im") {
+                    put("\\$run", end)
+                    at = end
+                    continue
+                }
                 if (run in MathSigns.FUNCTIONS) {
                     put(if (run in MathSigns.LATEX_FUNCTIONS) "\\$run" else "\\mathrm{$run}", end)
                     at = end

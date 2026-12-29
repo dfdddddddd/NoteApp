@@ -684,6 +684,19 @@
     <string name="maths_step_intersection">Co mají společného</string>
     <string name="maths_step_distance">Dosaďte do vzorce pro vzdálenost</string>
     <string name="maths_step_angle">Dosaďte do vzorce pro úhel</string>
+    <string name="maths_step_all_roots">Odmocněte velikost; úhly se před dělením liší o celou otáčku (k = 0, 1, 2, …)</string>
+    <string name="maths_step_moivre">Podle Moivreovy věty: velikost umocněte, úhel vynásobte exponentem</string>
+    <string name="maths_step_euler">Podle Eulerova vzorce: e na ryze imaginární číslo je otočení o tento úhel</string>
+    <string name="maths_step_complex_logarithm">Logaritmus velikosti plus i krát úhel (hlavní hodnota)</string>
+    <string name="maths_step_complex_wave">Podle vzorce pro sinus nebo kosinus komplexního čísla</string>
+    <string name="maths_step_x_and_y">Za z dosaďte x + iy a oddělte reálnou a imaginární část</string>
+    <string name="maths_step_squared_lengths">Umocněte obě strany: druhá mocnina velikosti je součet druhých mocnin</string>
+    <string name="maths_step_circle">Kružnice se středem S a poloměrem r</string>
+    <string name="maths_step_disc">Vnitřek kružnice se středem S a poloměrem r (i s kružnicí, je-li znaménko ≤ nebo ≥)</string>
+    <string name="maths_step_outside_circle">Vše vně kružnice se středem S a poloměrem r (i s kružnicí, je-li znaménko ≤ nebo ≥)</string>
+    <string name="maths_step_ring">Mezikruží: vše mezi dvěma kružnicemi se stejným středem</string>
+    <string name="maths_step_straight_line">Přímka</string>
+    <string name="maths_step_half_plane">Polorovina: vše na jedné straně přímky</string>
     <string name="angles_elsewhere">Úhly v matematice</string>
     <string name="angles_in_calculus">Úhly v derivacích a integrálech</string>
     <string name="angles_automatic">Automaticky</string>

@@ -250,6 +250,26 @@ enum class Step {
     INTERSECTION,
     DISTANCE,
     ANGLE,
+    /** Every n-th root of a complex number: the root of its length, and its angle and all turns by n. */
+    ALL_ROOTS,
+    /** `r^n (cos n phi + i sin n phi)` */
+    MOIVRE,
+    /** `e^(a + bi) = e^a (cos b + i sin b)` */
+    EULER,
+    /** `ln z = ln |z| + i phi` */
+    COMPLEX_LOGARITHM,
+    /** `sin(a + bi) = sin a cosh b + i cos a sinh b` and its like. */
+    COMPLEX_WAVE,
+    /** x + iy for z. */
+    X_AND_Y,
+    /** The square of a length is that of both parts together. */
+    SQUARED_LENGTHS,
+    CIRCLE,
+    DISC,
+    OUTSIDE_CIRCLE,
+    RING,
+    STRAIGHT_LINE,
+    HALF_PLANE,
 }
 
 /** One line of a solution, and [by] what was multiplied, divided or raised, or which unknown went. */

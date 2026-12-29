@@ -66,7 +66,7 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
         private val matrices = if (geometry != null || lines.any { it != null && MatrixMeaning.isAbout(it) }) Matrices(meaning) { left, a, sign, right -> wrongPart(left, a, sign, right) } else null
         private val rows = if (lines.any { line -> line != null && line.has { it is MathExpr.Matrix && it.bar != null } }) RowsWorking(lines, meaning) else null
         private val quantities = lines.filterNotNull().let { all -> if (QuantityMeaning.isAbout(all)) Quantities(meaning, all) else null }
-        private val complex = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && ComplexMeaning.isAbout(all)) ComplexWorking(isUnitKnown) else null }
+        private val complex = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && ComplexMeaning.isAbout(all)) ComplexWorking(isUnitKnown || all.any { ComplexFunctions.isWaved(it) }) else null }
         private val slopes = if (matrices == null && quantities == null) Slopes.find(lines.filterNotNull())?.let { DifferentialEquations(it, isUnitKnown) } else null
         private val statistics = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && complex == null && slopes == null && StatisticsMeaning.isAbout(all)) try { Statistics(all) } catch (_: Unclear) { null } else null }
         /** What the next line has to follow from. */

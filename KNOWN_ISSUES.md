@@ -1358,8 +1358,8 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
   - `20 °C` counts as 20 steps of a kelvin, which is right for differences only. For a gas write kelvins.
   - A handwritten `s` that looks like a 5 is put right in `m/s`, but not right behind a number: `9.8 s` may be read as 9.85. Tap the sign.
   - An angle that is looked for (`cos α = ...`) is checked, but not solved.
-- **Complex numbers:** `z^n = w` is solved up to n = 2, and a root that does not come out in whole numbers or fractions is not taken from a
-  number with `i`. An `i` that is a current is taken for the root of -1 unless something is given to it (`i = 2`).
+- **Complex numbers:** a root or an angle that does not come out is rounded. Ellipses (`|z - a| + |z - b| = r`) are checked, but not solved.
+  `Re` and `Im` in handwriting may be read as two letters; tap the sign or type them. An `i` that is a current is taken for the root of -1 unless something is given to it (`i = 2`).
 - **Differential equations:** solved where they can be separated, of the first order with y to the first power, and of the second with numbers
   before y. Others are checked as far as a solution can be put in. A solution that is one of many is marked for its missing constant, not as wrong.
 - **Probability:** the app cannot know that two events do not depend on each other. Write `P(A ∩ B) = P(A) P(B)` and it goes on from there.
