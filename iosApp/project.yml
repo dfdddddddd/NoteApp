@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.12.4"
-    CURRENT_PROJECT_VERSION: "35"
+    MARKETING_VERSION: "0.13.0"
+    CURRENT_PROJECT_VERSION: "36"
     TARGETED_DEVICE_FAMILY: "1,2"
     # Gradle makes the shared part, and it reads files all over the repository.
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"

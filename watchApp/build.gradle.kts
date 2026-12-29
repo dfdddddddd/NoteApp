@@ -22,8 +22,8 @@ android {
         // From 36 on the system does the swipe back by itself, over a page that is being dragged. Not tried yet.
         targetSdk = 35
         // Google Play takes no number twice for one id, so the watch counts from a million.
-        versionCode = 1_000_001
-        versionName = "0.12.4-m14"
+        versionCode = 1_000_002
+        versionName = "0.13.0-m14"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
