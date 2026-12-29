@@ -14,7 +14,7 @@ import com.example.noteapp.platform.systemColours
 /**
  * Spacing and target sizes that change with the density preference.
  *
- * A Galaxy Tab S and a Z Flip are both first-class targets, and a toolbar sized for one is wrong
+ * A large tablet and a small folding phone are both first-class targets, and a toolbar sized for one is wrong
  * on the other. Routing the few numbers that matter through a composition local keeps the choice
  * in one place instead of scattering `if (compact)` through the UI.
  */

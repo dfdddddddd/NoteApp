@@ -7,20 +7,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PageViewTest {
-    /** The screen of a Galaxy Watch Ultra, and an A4 page as the phone draws it. */
+    /** A round screen of 480 pixels, and an A4 page as the phone draws it. */
     private val screen = 480f
     private val a4 = WatchPage("p", "m", 1428, 2020, 2.4f)
-    private val ultra = PageView.whole(screen, true, a4)
+    private val fitted = PageView.whole(screen, true, a4)
 
     private fun PageView.corners() = listOf(0f, page.widthPx.toFloat()).flatMap { x -> listOf(0f, page.heightPx.toFloat()).map { y -> toScreenX(x) to toScreenY(y) } }
     private fun fromMiddle(at: Pair<Float, Float>) = hypot(at.first - screen / 2, at.second - screen / 2)
 
     @Test
     fun aPageOpensWholeWithNoCornerCutOffByTheRoundScreen() {
-        assertTrue(ultra.isWhole)
-        for (corner in ultra.corners()) assertTrue(fromMiddle(corner) <= screen / 2 + 0.1f, "$corner")
+        assertTrue(fitted.isWhole)
+        for (corner in fitted.corners()) assertTrue(fromMiddle(corner) <= screen / 2 + 0.1f, "$corner")
         // And not smaller than it has to be.
-        assertTrue(ultra.corners().all { fromMiddle(it) > screen / 2 * 0.95f })
+        assertTrue(fitted.corners().all { fromMiddle(it) > screen / 2 * 0.95f })
     }
 
     @Test
@@ -33,7 +33,7 @@ class PageViewTest {
     @Test
     fun whatIsTappedIsInTheMiddleAndLargeEnoughToRead() {
         val x = 700f; val y = 900f
-        val zoomed = ultra.zoomedTo(ultra.toScreenX(x), ultra.toScreenY(y))
+        val zoomed = fitted.zoomedTo(fitted.toScreenX(x), fitted.toScreenY(y))
         assertFalse(zoomed.isWhole)
         assertEquals(x, zoomed.centerX, 1f)
         assertEquals(y, zoomed.centerY, 1f)
@@ -46,7 +46,7 @@ class PageViewTest {
     @Test
     fun aLargerSheetIsZoomedInToTheSameSizeOfWriting() {
         val a3 = PageView.whole(screen, true, WatchPage("p", "m", 2020, 2857, 2.4f)).zoomedTo(240f, 240f)
-        assertEquals(ultra.zoomedTo(240f, 240f).scale, a3.scale, 0.001f)
+        assertEquals(fitted.zoomedTo(240f, 240f).scale, a3.scale, 0.001f)
     }
 
     @Test
@@ -65,7 +65,7 @@ class PageViewTest {
 
     @Test
     fun thePageFollowsTheFinger() {
-        val zoomed = ultra.zoomedTo(240f, 240f)
+        val zoomed = fitted.zoomedTo(240f, 240f)
         val moved = zoomed.moved(-30f, 50f)
         assertEquals(zoomed.toScreenX(700f) - 30f, moved.toScreenX(700f), 0.5f)
         assertEquals(zoomed.toScreenY(900f) + 50f, moved.toScreenY(900f), 0.5f)
@@ -74,7 +74,7 @@ class PageViewTest {
     /** It stops where the corner of the page touches the round edge: so everything can be seen, and the page not lost. */
     @Test
     fun theCornerOfThePageCanBeDraggedIntoSightAndNoFurther() {
-        val zoomed = ultra.zoomedTo(240f, 240f).moved(10_000f, 10_000f)
+        val zoomed = fitted.zoomedTo(240f, 240f).moved(10_000f, 10_000f)
         val corner = zoomed.toScreenX(0f) to zoomed.toScreenY(0f)
         assertEquals(screen / 2, fromMiddle(corner), 2f)
         val opposite = zoomed.moved(-50_000f, -50_000f)
@@ -84,15 +84,15 @@ class PageViewTest {
 
     @Test
     fun aTapBesideThePageZoomsInToItsNearestPart() {
-        val zoomed = ultra.zoomedTo(0f, 240f)
+        val zoomed = fitted.zoomedTo(0f, 240f)
         assertEquals(zoomed, zoomed.moved(0f, 0f))
         assertTrue(zoomed.toScreenX(0f) in 0f..screen / 2)
     }
 
     @Test
     fun aWholePageDoesNotMoveAndComesBackAfterZooming() {
-        assertEquals(ultra, ultra.moved(40f, 40f))
-        assertEquals(ultra, ultra.zoomedTo(100f, 200f).moved(5f, 9f).whole())
+        assertEquals(fitted, fitted.moved(40f, 40f))
+        assertEquals(fitted, fitted.zoomedTo(100f, 200f).moved(5f, 9f).whole())
     }
 
     /** A strip two pages wide and eighty long: it opens as a thread, and can be read all the same. */
@@ -107,7 +107,7 @@ class PageViewTest {
 
     @Test
     fun whatIsSeenIsAlwaysInThePartThatIsRead() {
-        var view = ultra.zoomedTo(0f, 0f)
+        var view = fitted.zoomedTo(0f, 0f)
         val seenBefore = HashSet<PageView.Region>()
         repeat(200) {
             view = view.moved(-13f, -17f)

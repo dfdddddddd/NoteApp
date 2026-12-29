@@ -1,7 +1,7 @@
 # NoteApp on a Galaxy Watch
 
-Looking at chosen notes on the wrist. For a Galaxy Watch 4 or newer, or any other watch with Wear OS 3 or later. Made first of all for the
-screen of a Galaxy Watch Ultra.
+Looking at chosen notes on the wrist. For a Galaxy Watch 4 or newer, or any other watch with Wear OS 3 or later. Made first of all for a
+round screen of 480 pixels.
 
 ## Using it
 
@@ -17,7 +17,7 @@ screen of a Galaxy Watch Ultra.
 | Swipe up or down on a whole page | The next page or the one before, also with the touch bezel switched off |
 | Swipe to the right on a whole page, or the Back button | Back to the list |
 
-The Galaxy Watch Ultra has neither a crown nor a ring that turns, only the touch bezel. If nothing happens on it, look in the watch's own settings
+Some watches have neither a crown nor a ring that turns, only the touch bezel. If nothing happens on it, look in the watch's own settings
 whether it is switched on.
 
 The notes stay on the watch and can be read with the phone away. What is switched off, thrown away or locked goes from the watch when the phone next reaches it.
