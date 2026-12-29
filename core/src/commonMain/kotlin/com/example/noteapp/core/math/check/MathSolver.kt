@@ -193,6 +193,25 @@ enum class Step {
     EACH_CASE,
     /** So often it happens in n tries. */
     BINOMIAL,
+    /** The formula of another distribution. */
+    DISTRIBUTION,
+    /** So many standard deviations from the mean, which is what the table is for. */
+    STANDARDIZE,
+    COUNT_ALL,
+    /** `S_xy`: how x and y are away from their means at once. */
+    SPREAD_TOGETHER,
+    SPREAD_OF_ONE,
+    CORRELATION,
+    SLOPE_OF_LINE,
+    START_OF_LINE,
+    LINE_OF_BEST_FIT,
+    TEST_VALUE,
+    /** Out of the table. */
+    CRITICAL_VALUE,
+    REJECTED,
+    NOT_REJECTED,
+    /** Where the mean lies. */
+    INTERVAL,
     /** Each way it can be so, as an equation by itself. */
     CASES,
     /** Two powers of the same number are equal when what stands over them is. */

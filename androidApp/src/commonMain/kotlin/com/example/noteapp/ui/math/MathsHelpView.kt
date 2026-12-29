@@ -333,6 +333,20 @@ private fun text(step: Step): StringResource = when (step) {
     Step.GIVEN_THAT -> Res.string.maths_step_given_that
     Step.EACH_CASE -> Res.string.maths_step_each_case
     Step.BINOMIAL -> Res.string.maths_step_binomial
+    Step.DISTRIBUTION -> Res.string.maths_step_distribution
+    Step.STANDARDIZE -> Res.string.maths_step_standardize
+    Step.COUNT_ALL -> Res.string.maths_step_count_all
+    Step.SPREAD_TOGETHER -> Res.string.maths_step_spread_together
+    Step.SPREAD_OF_ONE -> Res.string.maths_step_spread_of_one
+    Step.CORRELATION -> Res.string.maths_step_correlation
+    Step.SLOPE_OF_LINE -> Res.string.maths_step_slope_of_line
+    Step.START_OF_LINE -> Res.string.maths_step_start_of_line
+    Step.LINE_OF_BEST_FIT -> Res.string.maths_step_line_of_best_fit
+    Step.TEST_VALUE -> Res.string.maths_step_test_value
+    Step.CRITICAL_VALUE -> Res.string.maths_step_critical_value
+    Step.REJECTED -> Res.string.maths_step_rejected
+    Step.NOT_REJECTED -> Res.string.maths_step_not_rejected
+    Step.INTERVAL -> Res.string.maths_step_interval
     Step.CASES -> Res.string.maths_step_cases
     Step.COMPARE_EXPONENTS -> Res.string.maths_step_compare_exponents
     Step.LOG_RULES -> Res.string.maths_step_log_rules

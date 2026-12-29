@@ -652,6 +652,20 @@
     <string name="maths_step_given_that">Podmíněná pravděpodobnost: oba zároveň děleno podmínkou</string>
     <string name="maths_step_each_case">Sečtěte všechny možnosti, jak může nastat</string>
     <string name="maths_step_binomial">Binomické rozdělení</string>
+    <string name="maths_step_distribution">Použijte vzorec tohoto rozdělení</string>
+    <string name="maths_step_standardize">Kolik směrodatných odchylek je to od průměru. Φ najdete v tabulce</string>
+    <string name="maths_step_count_all">Kolik jich je dohromady</string>
+    <string name="maths_step_spread_together">U každé dvojice vynásobte odchylky x a y od průměrů a sečtěte</string>
+    <string name="maths_step_spread_of_one">Umocněte odchylky od průměru na druhou a sečtěte</string>
+    <string name="maths_step_correlation">Korelační koeficient: blízko 1 nebo −1 leží body téměř na přímce</string>
+    <string name="maths_step_slope_of_line">Směrnice přímky y = ax + b, která body vystihuje nejlépe</string>
+    <string name="maths_step_start_of_line">Přímka prochází bodem obou průměrů</string>
+    <string name="maths_step_line_of_best_fit">Přímka, která body vystihuje nejlépe</string>
+    <string name="maths_step_test_value">Testová statistika</string>
+    <string name="maths_step_critical_value">Kritická hodnota z tabulky</string>
+    <string name="maths_step_rejected">Přesahuje kritickou hodnotu: hypotézu na této hladině zamítáme</string>
+    <string name="maths_step_not_rejected">Nepřesahuje kritickou hodnotu: hypotézu na této hladině nezamítáme</string>
+    <string name="maths_step_interval">Interval spolehlivosti pro střední hodnotu</string>
     <string name="maths_step_cases">Vyřešte každý případ zvlášť</string>
     <string name="maths_step_compare_exponents">Základy jsou stejné, takže se musí rovnat exponenty</string>
     <string name="maths_step_log_rules">Spojte logaritmy do jednoho</string>

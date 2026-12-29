@@ -654,6 +654,20 @@
     <string name="maths_step_given_that">Conditional probability: both at once, divided by the condition</string>
     <string name="maths_step_each_case">Add up all the ways it can happen</string>
     <string name="maths_step_binomial">The binomial distribution</string>
+    <string name="maths_step_distribution">Use the formula of this distribution</string>
+    <string name="maths_step_standardize">How many standard deviations from the mean it is. Φ is in the table</string>
+    <string name="maths_step_count_all">How many there are altogether</string>
+    <string name="maths_step_spread_together">For each pair multiply how far x and y are from their means, and add up</string>
+    <string name="maths_step_spread_of_one">Square how far each is from the mean, and add up</string>
+    <string name="maths_step_correlation">The correlation coefficient: near 1 or −1 the points lie close to a line</string>
+    <string name="maths_step_slope_of_line">The slope of the line y = ax + b that fits best</string>
+    <string name="maths_step_start_of_line">The line goes through the point of both means</string>
+    <string name="maths_step_line_of_best_fit">The line that fits the points best</string>
+    <string name="maths_step_test_value">The test statistic</string>
+    <string name="maths_step_critical_value">The critical value from the table</string>
+    <string name="maths_step_rejected">It is beyond the critical value: the hypothesis is rejected at this level</string>
+    <string name="maths_step_not_rejected">It is within the critical value: the hypothesis is not rejected at this level</string>
+    <string name="maths_step_interval">The confidence interval for the mean</string>
     <string name="maths_step_cases">Look at each case by itself</string>
     <string name="maths_step_compare_exponents">The bases are the same, so the exponents must be equal</string>
     <string name="maths_step_log_rules">Put the logarithms together into one</string>

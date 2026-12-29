@@ -1364,7 +1364,9 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
   does not solve it; write numbers. It has to be written with a derivative: `(x + y) dx = x dy` alone is not taken for one. Two equations that hold
   together need numbers before the functions. A solution that is one of many is marked for its missing constant, not as wrong.
 - **Probability:** the app cannot know that two events do not depend on each other. Write `P(A ∩ B) = P(A) P(B)` and it goes on from there.
-  Of the distributions it knows the binomial one, written `X ~ Bi(n, p)`. No tables of frequencies, no normal distribution.
+  Distributions are written `Bi(n, p)`, `N(μ, σ²)`, `Po(λ)`, `Hg(N, K, n)`, `Exp(λ)` and `U(a, b)`. The second number of N is the variance: `N(100, 15^2)`.
+- **Tables and tests:** the two rows have to be the first two lines, `x = 1, 2, 3` and `n = 4, 5, 6` (or `p`, or `y`), three numbers or more. Tests are
+  two-sided. The app does not check whether a test may be used at all.
 - **Rows of numbers:** the first line has to be the numbers with commas, three or more. `s` is divided by n - 1 and `σ` by n when the app solves;
   when it checks, both are right for either.
 - **`n` over `k` looks like a vector** and is taken for one only beside others that are clearly vectors.

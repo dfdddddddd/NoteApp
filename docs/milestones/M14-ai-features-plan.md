@@ -420,7 +420,14 @@ In `Statistics.kt` (checking) and `StatisticsSolver.kt` (solving).
   numbers in a bracket that only add up as vectors are *not certain*.
 * **Rows of numbers.** A first line `2, 4, 4, 6` is data, and `x` with a bar, a wave or a hat is its mean, median or mode, `s` and `σ` its
   standard deviation. Dividing by n or by n - 1 is both accepted, and has to be kept to. The solver divides by n for σ and by n - 1 for s.
-* **Not built:** tables of frequencies, the normal distribution and other ones, tests of hypotheses, regression.
+* **Other distributions** (`Distributions.kt`). `X ~ N(100, 15²)` with the variance behind the mean, `Po(3)`, `Hg(N, K, n)`, `Exp(λ)`, `U(a, b)`. `Φ` and the
+  quantiles `t_{0.975}`, `z_{0.975}`, `χ²_{0.95}` are worked out, not looked up. An edge rounded to two places, as for a table, is accepted.
+  `P(X < k) = 0.9` is solved for k.
+* **Two rows.** `x = 1, 2, 3` with `n = 4, 5, 6` is how often each is there, with `p = 0.2, 0.5, 0.3` how likely, with `y = …` pairs for the line of best
+  fit and the correlation. Either letter may be the slope of the line.
+* **Tests.** `x̄ = 52, s = 4, n = 16` (or the numbers themselves) with `μ_0 = 50` gives t, or z when σ is given; with `α = 0.05` the critical value of a
+  two-sided test and what follows from it. Without `μ_0` it is the confidence interval. Rows `O` and `E` give χ².
+* **Not built:** one-sided tests, tests of two samples or of a variance, classes such as 10–20, curves other than a line.
 
 ### 8.13 Inequalities and conditions
 

@@ -156,3 +156,25 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 
 - Damping with letters only (`x'' + 2δ x' + ω² x = 0`), because the app cannot know which letter is greater. With numbers it works.
 - Equations written with dx and dy from the start, three or more functions, the Laplace transform.
+
+#### 6. Statistics (branch `claude/maths-statistics`)
+
+**Done**
+
+- Normal, Poisson, hypergeometric, exponential and uniform distributions, and `P(X < k) = 0.9` solved for k.
+- Tables of how often or how likely each number is.
+- The line that fits points best, and the correlation.
+- Tests of a mean (t and z), confidence intervals, and the χ² test.
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the maths part: 316 passed. Over 135 made-up problems go through the checker line by line.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: `~`, `Φ`, `χ²`, `Po`, `Exp`, and rows of numbers with commas.
+
+**Not working, or not there**
+
+- One-sided tests, tests of two samples, classes such as 10–20, curves other than a line.
