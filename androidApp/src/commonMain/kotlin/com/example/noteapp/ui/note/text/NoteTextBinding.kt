@@ -132,7 +132,8 @@ class NoteTextBinding(
                 controller.frames.tablesOn(page.id).isNotEmpty() ||
                 controller.images.hasImagesOn(page.id) ||
                 controller.pdf.hasPdfOn(page.id) ||
-                controller.recordingsOn(page.id).isNotEmpty()
+                controller.recordingsOn(page.id).isNotEmpty() ||
+                controller.graphsOn(page.id).isNotEmpty()
         }
         if (!hasAny) return null
         val editor = controller.editor
@@ -147,6 +148,7 @@ class NoteTextBinding(
             images = controller.images,
             pdf = controller.pdf,
             recordings = controller.recordings,
+            graphs = controller.graphs,
             floatingOrder = controller::floatingOrder,
         )
     }
