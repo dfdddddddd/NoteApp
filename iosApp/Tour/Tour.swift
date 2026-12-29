@@ -22,7 +22,7 @@ class Tour: XCTestCase {
     private var seen = Set<String>()
     private(set) var screen = CGRect.zero
 
-    var part: String { String(describing: type(of: self)) }
+    var part: String { String(describing: Swift.type(of: self)) }
 
     override func setUp() { continueAfterFailure = true }
 
