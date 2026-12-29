@@ -22,6 +22,7 @@ enum class InsertAction(val label: StringResource, val icon: DrawableResource, v
     TEXT_BOX(Res.string.insert_text_box, Res.drawable.ic_title, InsertGroup.WRITE),
     STICKY_NOTE(Res.string.insert_sticky_note, Res.drawable.ic_sticky_note_2, InsertGroup.WRITE),
     TABLE(Res.string.table, Res.drawable.ic_table, InsertGroup.WRITE),
+    GRAPH(Res.string.graph, Res.drawable.ic_graph, InsertGroup.WRITE),
     IMAGE(Res.string.picture, Res.drawable.ic_image, InsertGroup.BRING_IN),
     PDF(Res.string.insert_pdf, Res.drawable.ic_picture_as_pdf, InsertGroup.BRING_IN),
     SCAN_CAMERA(Res.string.insert_scan_camera, Res.drawable.ic_document_scanner, InsertGroup.BRING_IN),

@@ -403,6 +403,26 @@
     <string name="insert_text_box">Textové pole</string>
     <string name="insert_sticky_note">Lepicí lístek</string>
     <string name="table">Tabulka</string>
+    <string name="graph">Graf</string>
+    <string name="graph_new">Přidat graf</string>
+    <string name="graph_edit">Upravit graf</string>
+    <string name="graph_equation">Rovnice</string>
+    <string name="graph_equation_hint">Třeba y = ax + b, y = sin(x) nebo x^2 + y^2 = 9. Písmena jiná než x a y dostanou posuvník. Úhly jsou v radiánech.</string>
+    <string name="graph_add">Přidat graf</string>
+    <string name="graph_as_picture">Přidat jako obrázek</string>
+    <string name="graph_of">Graf %1$s</string>
+    <string name="graph_from">%1$s od</string>
+    <string name="graph_to">%1$s do</string>
+    <string name="graph_slider_named">Posuvník pro %1$s v %2$s</string>
+    <string name="graph_copied">Graf zkopírován</string>
+    <string name="graph_deleted">Graf smazán</string>
+    <string name="graph_range_wrong">Každý rozsah potřebuje dvě čísla, menší z nich první.</string>
+    <string name="graph_problem_empty">Napište rovnici.</string>
+    <string name="graph_problem_unreadable">Tohle se nedá přečíst jako rovnice, nebo to může znamenat dvě věci. Mohou pomoci závorky.</string>
+    <string name="graph_problem_not_one">Nakreslit jde jen jedna rovnice s jedním =.</string>
+    <string name="graph_problem_no_axis">Není v ní x ani y, takže není co kreslit.</string>
+    <string name="graph_problem_letters">Je v ní příliš mnoho písmen. Graf může mít šest posuvníků.</string>
+    <string name="graph_problem_cannot">Takovou rovnici NoteApp zatím nakreslit neumí.</string>
     <string name="insert_pdf">PDF</string>
     <string name="insert_scan_camera">Skenovat fotoaparátem</string>
     <string name="insert_scan_photo">Skenovat z fotky</string>

@@ -15,7 +15,7 @@ import com.example.noteapp.core.oplog.DocumentState
  * picture on top of that note", and a picture that could only ever go above other pictures would
  * answer a different question.
  */
-private val FLOATING_TYPES = setOf(ObjectTypes.TEXT_BOX, ObjectTypes.TABLE, ObjectTypes.IMAGE, ObjectTypes.AUDIO_TRACK)
+private val FLOATING_TYPES = setOf(ObjectTypes.TEXT_BOX, ObjectTypes.TABLE, ObjectTypes.IMAGE, ObjectTypes.GRAPH, ObjectTypes.AUDIO_TRACK)
 
 /** True for a PDF marker that has its own placement, rather than being the whole page. */
 fun DocumentState.isPlacedPdf(target: ObjectId): Boolean =

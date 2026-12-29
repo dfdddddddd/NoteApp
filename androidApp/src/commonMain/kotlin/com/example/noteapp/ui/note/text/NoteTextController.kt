@@ -13,6 +13,10 @@ import com.example.noteapp.core.doc.TableConfinement
 import com.example.noteapp.core.ink.PickableObject
 import com.example.noteapp.core.doc.addStickyNote
 import com.example.noteapp.core.doc.deleteImage
+import com.example.noteapp.core.doc.GraphContent
+import com.example.noteapp.core.doc.deleteGraph
+import com.example.noteapp.core.doc.graphContent
+import com.example.noteapp.core.doc.graphsOn
 import com.example.noteapp.core.doc.imageContent
 import com.example.noteapp.core.doc.floatingObjectsOn
 import com.example.noteapp.core.doc.pdfPageOf
@@ -185,10 +189,37 @@ class NoteTextController(
         images.imagesOn(page).forEach { add(it.transform.bounds) }
         if (pdf) this@NoteTextController.pdf.placedOn(page).forEach { add(it.transform.bounds) }
         recordingsOn(page).forEach { recording -> recording.placement?.let { add(it.transform.bounds) } }
+        graphsOn(page).forEach { add(it.transform.bounds) }
     }
 
     /** The recordings put on this note's pages. Moved, locked and stacked by the same code as pictures. */
     val recordings = com.example.noteapp.ui.note.audio.RecordingLayer(::recordingsOn)
+
+    /** The graphs of equations on this note's pages. Moved, locked and stacked by the same code as pictures. */
+    val graphs = com.example.noteapp.ui.note.graph.GraphLayer(::graphsOn)
+
+    /** The graphs on [page], bottom first, each where the text it is anchored to has carried it. */
+    fun graphsOn(page: ObjectId): List<GraphContent> {
+        val revision = note.revision.value
+        val stored = graphsByPage[page]?.takeIf { it.first == revision }?.second
+            ?: note.withDocumentLock { note.state.graphsOn(page) }.also { graphsByPage[page] = revision to it }
+        return stored.map { if (note.state.isAnchoredToText(it.id)) it.copy(transform = placementOf(it.id)) else it }
+    }
+
+    // As for the recordings below: asked for every frame, and read from JSON.
+    private val graphsByPage = SharedMap<ObjectId, Pair<Int, List<GraphContent>>>()
+
+    /** The graphs whose sliders can be moved: not a locked one's, and none that something lies over. */
+    fun reachableGraphsOn(page: ObjectId): List<com.example.noteapp.ui.note.graph.ReachableGraph> = graphsOn(page).filterNot { it.locked }.mapNotNull { graph ->
+        val worked = graphs.workedOut(graph)
+        val rows = com.example.noteapp.core.doc.GraphLayout(graph.transform.bounds, worked.letters.size).rows
+        if (rows.isEmpty()) return@mapNotNull null
+        val sliders = RectPt(rows.first().left, rows.first().top, rows.last().right, rows.last().bottom)
+        val order = floatingOrder(page)
+        val at = order.indexOf(graph.id)
+        val isCovered = pickableOn(page).any { it.id != graph.id && order.indexOf(it.id) > at && it.bounds.intersects(sliders) }
+        if (isCovered) null else com.example.noteapp.ui.note.graph.ReachableGraph(page, graph, worked)
+    }
 
     // The drawing asks for these every frame, and finding them means looking at every stroke on the
     // page - so they are kept until the document next changes.
@@ -424,7 +455,7 @@ class NoteTextController(
     fun selectObject(id: ObjectId): Boolean {
         val type = note.state.typeOf(id)
         val floats = type == ObjectTypes.TEXT_BOX || type == ObjectTypes.TABLE || type == ObjectTypes.IMAGE ||
-            type == ObjectTypes.AUDIO_TRACK || note.state.isPlacedPdf(id)
+            type == ObjectTypes.AUDIO_TRACK || type == ObjectTypes.GRAPH || note.state.isPlacedPdf(id)
         if (!floats) return false
         selectedObjectId = id
         onChanged()
@@ -644,6 +675,7 @@ class NoteTextController(
         if (selectedObjectId == id) selectedObjectId = null
         when (type) {
             ObjectTypes.IMAGE -> note.deleteImage(id)
+            ObjectTypes.GRAPH -> note.deleteGraph(id)
             ObjectTypes.PDF_PAGE -> note.deleteTextObject(id, "Delete PDF page")
             ObjectTypes.AUDIO_TRACK -> note.deleteTextObject(id, "Delete recording")
             ObjectTypes.TABLE -> note.deleteTextObject(id, "Delete table")
@@ -762,6 +794,7 @@ class NoteTextController(
             recordingsOn(pageId).mapNotNull { recording ->
                 recording.placement?.let { PickableObject(recording.id, it.transform.bounds) }
             } +
+            graphsOn(pageId).map { PickableObject(it.id, it.transform.bounds) } +
             images.imagesOn(pageId).map {
                 PickableObject(
                     it.id,
@@ -814,7 +847,8 @@ class NoteTextController(
             )
         }
         val recording = note.state.audioTrackOf(id)
-        if (note.state.typeOf(id) == ObjectTypes.IMAGE || recording != null) {
+        val isGraph = note.state.graphContent(id) != null
+        if (note.state.typeOf(id) == ObjectTypes.IMAGE || recording != null || isGraph) {
             val transform = placementOf(id)
             return EditedTextObject(
                 id = id,
@@ -829,6 +863,7 @@ class NoteTextController(
                 anchoredToText = note.state.isAnchoredToText(id),
                 canAnchorToText = paragraphTopsOn(pageId).isNotEmpty(),
                 isRecording = recording != null,
+                isGraph = isGraph,
                 stickyColor = recording?.let { it.color ?: AudioColors.DEFAULT },
             )
         }
@@ -1176,6 +1211,8 @@ class EditedTextObject(
     val isPdfPage: Boolean = false,
     /** A recording: a picture in every way but what it shows, plus a colour and its sound. */
     val isRecording: Boolean = false,
+    /** A graph of an equation: a picture, and its Edit changes the equation. */
+    val isGraph: Boolean = false,
 ) {
     val isTable: Boolean get() = spec != null
 

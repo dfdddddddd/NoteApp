@@ -41,6 +41,13 @@ import com.example.noteapp.core.doc.deleteTableColumn
 import com.example.noteapp.core.doc.deleteTableRow
 import com.example.noteapp.core.doc.dropOtherText
 import com.example.noteapp.core.doc.duplicatePage
+import com.example.noteapp.core.doc.GraphPlacement
+import com.example.noteapp.core.doc.GraphSpec
+import com.example.noteapp.core.doc.addGraph
+import com.example.noteapp.core.doc.setGraph
+import com.example.noteapp.ui.note.graph.GraphPainter
+import com.example.noteapp.ui.note.graph.WorkedGraph
+import com.example.noteapp.core.doc.graphContent
 import com.example.noteapp.core.doc.imageContent
 import com.example.noteapp.core.doc.insertTableRow
 import com.example.noteapp.core.doc.isLocked
@@ -1626,6 +1633,56 @@ class NoteEditorViewModel(
         refreshAfterTextStructureChange()
     }
 
+    // ------------------------------------------------------- graphs of equations
+
+    /** What the graph [id] is of, or null when it is no graph, or there no longer. */
+    fun graphOf(id: ObjectId): GraphSpec? = open?.state?.graphContent(id)?.spec
+
+    /** Puts a graph on [page] with its sliders, selected as a new picture would be. */
+    fun addGraphAt(page: ObjectId, x: Float, y: Float, spec: GraphSpec) {
+        val opened = open ?: return
+        val graph = opened.document.addGraph(page, spec, newGraphPlace(page, x, y, spec))
+        textController?.selectObject(graph)
+        refreshAfterTextStructureChange()
+    }
+
+    /** Puts a picture of a graph on [page]: an ordinary one, which any version shows. False if none could be made. */
+    fun addGraphPicture(page: ObjectId, x: Float, y: Float, spec: GraphSpec): Boolean {
+        val opened = open ?: return false
+        val bytes = GraphPainter.picture(spec) ?: return false
+        val picture = opened.document.addImage(page, opened.writeAsset(bytes, "png"), newGraphPlace(page, x, y, spec).bounds, altText = spec.equation)
+        textController?.selectObject(picture)
+        refreshAfterTextStructureChange()
+        return true
+    }
+
+    private fun newGraphPlace(page: ObjectId, x: Float, y: Float, spec: GraphSpec): Transform {
+        val size = _state.value.pages.firstOrNull { it.id == page }?.size
+        return GraphPlacement.at(
+            x, y, WorkedGraph(spec).letters.size,
+            maxWidth = ((size?.widthPoints ?: _state.value.scrollWidthPoints) - x * 2f).coerceAtLeast(MIN_IMAGE_EXTENT_POINTS),
+            maxHeight = ((size?.heightPoints ?: UNBOUNDED_IMAGE_HEIGHT_POINTS) - y * 2f).coerceAtLeast(MIN_IMAGE_EXTENT_POINTS),
+        )
+    }
+
+    /** Edit: another equation or other ranges. It gets taller or shorter with the number of its sliders. */
+    fun changeGraph(id: ObjectId, spec: GraphSpec) {
+        val opened = open ?: return
+        val current = opened.state.graphContent(id) ?: return
+        val (before, after) = WorkedGraph(current.spec).letters.size to WorkedGraph(spec).letters.size
+        val place = GraphPlacement.withSliders(current.transform, before, after, pageOfObject(id)?.let(::pageBoundsOf))
+        opened.document.setGraph(id, spec, place.takeIf { it != current.transform })
+        refreshAfterTextStructureChange()
+    }
+
+    /** A slider was moved. A whole drag has one [dragKey], see [beginObjectDrag], and is one step to undo. */
+    fun setGraphValue(id: ObjectId, letter: String, value: Double, dragKey: String) {
+        val opened = open ?: return
+        val current = opened.state.graphContent(id) ?: return
+        opened.document.setGraph(id, current.spec.withValue(letter, value), coalesceKey = dragKey)
+        refreshAfterTextStructureChange()
+    }
+
     // ------------------------------------------------------- pictures: copy, paste, arrange
 
     /** True while there is a picture copied in this app to paste. */
@@ -1639,6 +1696,14 @@ class NoteEditorViewModel(
     fun copyPicture(id: ObjectId): com.example.noteapp.core.doc.PictureClipboard.Entry? {
         val opened = open ?: return null
         opened.state.audioTrackOf(id)?.let { return copyRecording(opened, it) }
+        opened.state.graphContent(id)?.let { graph ->
+            // Other apps get a picture of it, and this one the graph itself.
+            val picture = GraphPainter.picture(graph.spec) ?: return null
+            val entry = com.example.noteapp.core.doc.PictureClipboard.Entry(picture, "png", graph.transform, graph = graph.spec)
+            pictureClipboard.copy(entry)
+            _state.update { now -> now.copy(message = appText(Res.string.graph_copied)) }
+            return entry
+        }
         val content = opened.state.imageContent(id) ?: return null
         val bytes = runCatching { opened.readAsset(content.asset) }.getOrNull() ?: return null
         val entry = com.example.noteapp.core.doc.PictureClipboard.Entry(
@@ -1701,7 +1766,7 @@ class NoteEditorViewModel(
         val entry = pictureClipboard.entry ?: return
         pictureClipboard.copy(
             com.example.noteapp.core.doc.PictureClipboard.Entry(
-                entry.bytes, entry.extension, entry.transform, token, entry.recording,
+                entry.bytes, entry.extension, entry.transform, token, entry.recording, entry.graph,
             ),
         )
     }
@@ -1713,8 +1778,13 @@ class NoteEditorViewModel(
     fun pasteCopiedPicture(page: ObjectId): Boolean {
         val opened = open ?: return false
         val entry = pictureClipboard.entry ?: return false
-        val asset = opened.writeAsset(entry.bytes, entry.extension)
         val at = com.example.noteapp.core.doc.PictureClipboard.placementFor(entry.transform, pageBoundsOf(page))
+        entry.graph?.let { spec ->
+            textController?.selectObject(opened.document.addGraph(page, spec, at))
+            refreshAfterTextStructureChange()
+            return true
+        }
+        val asset = opened.writeAsset(entry.bytes, entry.extension)
         val image = entry.recording?.let { opened.document.pasteRecording(page, asset, it, at) }
             ?: opened.document.pastePicture(page, asset, at)
         textController?.selectObject(image)
@@ -1763,6 +1833,12 @@ class NoteEditorViewModel(
                     height = com.example.noteapp.core.doc.RecordingShape.HEIGHT_POINTS,
                 ),
             )
+            refreshAfterTextStructureChange()
+            return
+        }
+        opened.state.graphContent(id)?.let { graph ->
+            val usual = newGraphPlace(pageOfObject(id) ?: return, com.example.noteapp.ui.note.text.TextFrameCache.BODY_MARGIN_POINTS, com.example.noteapp.ui.note.text.TextFrameCache.BODY_MARGIN_POINTS, graph.spec)
+            opened.document.setObjectTransform(id, graph.transform.copy(width = usual.width, height = usual.height))
             refreshAfterTextStructureChange()
             return
         }
@@ -1967,6 +2043,7 @@ class NoteEditorViewModel(
             message = when (type) {
                 ObjectTypes.TABLE -> appText(Res.string.table_deleted)
                 ObjectTypes.IMAGE -> appText(Res.string.picture_deleted)
+                ObjectTypes.GRAPH -> appText(Res.string.graph_deleted)
                 ObjectTypes.PDF_PAGE -> appText(Res.string.pdf_page_deleted)
                 ObjectTypes.AUDIO_TRACK -> appText(Res.string.audio_deleted)
                 else -> appText(Res.string.text_box_deleted)

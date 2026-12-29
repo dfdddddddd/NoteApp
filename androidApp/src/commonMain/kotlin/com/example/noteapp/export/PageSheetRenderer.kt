@@ -141,6 +141,7 @@ class PageSheetRenderer(
                         images = if (layers.drawing) controller.images else null,
                         floatingOrder = controller.floatingOrder(page.id),
                         pdf = if (layers.drawing) controller.pdf else null,
+                        graphs = if (layers.drawing) controller.graphs else null,
                         includeTyped = layers.typed,
                     )
                 }

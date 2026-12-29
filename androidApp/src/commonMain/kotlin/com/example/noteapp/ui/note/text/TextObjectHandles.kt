@@ -231,6 +231,7 @@ fun TextObjectHandles(
                 onResetSize = { actions.resetSize(target.id) },
                 isPdfPage = target.isPdfPage,
                 isRecording = target.isRecording,
+                isGraph = target.isGraph,
                 onTakeOffPage = { actions.takeOffPage(target.id) },
                 anchoredToText = target.anchoredToText,
                 canAnchorToText = target.canAnchorToText,
@@ -614,6 +615,8 @@ fun TextObjectMenu(
     isPdfPage: Boolean = false,
     /** A recording has a picture's menu, a colour, and a way off the page that keeps it. */
     isRecording: Boolean = false,
+    /** A graph has a picture's menu, and Edit for its equation. */
+    isGraph: Boolean = false,
     onTakeOffPage: () -> Unit = {},
 ) {
     var exportOpen by remember { mutableStateOf(false) }
@@ -687,7 +690,7 @@ fun TextObjectMenu(
         MenuPill {
             // A toggle. While typing is on it is a tick, and lit, so the mode is never a secret: the
             // only other sign is a caret that blinks, which an empty cell hides.
-            if (!isImage) {
+            if (!isImage || isGraph) {
                 MenuItem(
                     label = if (editing) stringResource(Res.string.action_done) else stringResource(Res.string.action_edit),
                     icon = if (editing) Res.drawable.ic_check else Res.drawable.ic_edit,

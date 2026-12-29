@@ -8,11 +8,15 @@ import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.doc.BrushSpec
 import com.example.noteapp.core.doc.CanvasMode
 import com.example.noteapp.core.doc.RectPt
+import com.example.noteapp.core.doc.GraphSpec
+import com.example.noteapp.core.doc.Transform
+import com.example.noteapp.core.doc.addGraph
 import com.example.noteapp.core.doc.addImage
 import com.example.noteapp.core.doc.addPage
 import com.example.noteapp.core.doc.addStroke
 import com.example.noteapp.core.doc.deletePage
 import com.example.noteapp.core.doc.pages
+import com.example.noteapp.core.doc.setGraph
 import com.example.noteapp.core.doc.setTitle
 import com.example.noteapp.core.format.NoteSessions
 import com.example.noteapp.core.format.NoteStore
@@ -124,6 +128,22 @@ class WatchSenderTest {
         val scale = note.pages[0].pxPerPoint
         assertTrue(picture(id).isDarkNear((140 * scale).toInt(), (140 * scale).toInt()))
         assertFalse(picture(id, page = 1).isDarkNear((140 * scale).toInt(), (140 * scale).toInt()))
+    }
+
+    @Test
+    fun aGraphIsInThePictureAndAMovedSliderSendsItAgain() {
+        val id = chosen(1, "Parabola")
+        run(); line.news()
+        fun darkInGraph() = picture(id).let { map -> (260 until 340).sumOf { x -> (260 until 340).count { y ->
+            val at = map.getPixel((x * 2.4f).toInt(), (y * 2.4f).toInt()); Color.red(at) + Color.green(at) + Color.blue(at) < 600 } } }
+        assertEquals(0, darkInGraph())
+        edit(id) { document.addGraph(state.pages()[0], GraphSpec("y = x^2"), Transform(200f, 200f, 200f, 200f)) }
+        run()
+        assertTrue("page" in line.news())
+        assertTrue(darkInGraph() > 20, "${darkInGraph()}")
+        edit(id) { document.setGraph(state.children(state.pages()[0]).last { state.typeOf(it) == com.example.noteapp.core.doc.ObjectTypes.GRAPH }, GraphSpec("y = 2x^2")) }
+        run()
+        assertTrue("page" in line.news())
     }
 
     @Test
