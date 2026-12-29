@@ -570,8 +570,8 @@ class SelectionSession(
 
     private fun reorder(toFront: Boolean): Boolean {
         val page = pageId ?: return false
-        if (selected.isEmpty()) return false
-        val moved = committer.reorderStrokes(page, selected.toList(), toFront)
+        if (movingStrokes.isEmpty() && movingObjects.isEmpty()) return false
+        val moved = committer.reorderStrokes(page, movingStrokes, toFront, movingObjects)
         onChanged()
         return moved > 0
     }

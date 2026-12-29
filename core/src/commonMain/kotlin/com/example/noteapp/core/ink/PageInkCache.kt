@@ -8,6 +8,8 @@ import com.example.noteapp.core.doc.RectPt
 import com.example.noteapp.core.doc.StrokeTransform
 import com.example.noteapp.core.doc.boundsOf
 import com.example.noteapp.core.doc.brushOf
+import com.example.noteapp.core.doc.floatingObjectsOn
+import com.example.noteapp.core.doc.isStacked
 import com.example.noteapp.core.doc.strokeDataIdOf
 import com.example.noteapp.core.doc.strokesOn
 import com.example.noteapp.core.doc.transformOf
@@ -34,6 +36,8 @@ class LoadedStroke(
     /** The brush exactly as the document stores it. */
     val storedBrush: BrushSpec,
     val transform: StrokeTransform = StrokeTransform.IDENTITY,
+    /** Whether it lies among the pictures and boxes, and not over them. See [PageInkCache.stackedInk]. */
+    val isStacked: Boolean = false,
 ) {
     /** The brush as drawn: the stored brush, thickened or thinned by the transform. */
     val brush: BrushSpec =
@@ -48,6 +52,22 @@ class LoadedStroke(
 
     /** True when this stroke composites below the ink layer. */
     val drawsBeneathInk: Boolean get() = brush.drawsBeneathInk
+}
+
+/**
+ * The ink of a page that was sent to the back, by where it lies among what floats there. Nearly always empty.
+ */
+class StackedInk(
+    /** Under everything that floats, and under the page's own text. */
+    val lowest: List<LoadedStroke>,
+    /** Over at least one floating object, by the one it lies directly over. */
+    val over: Map<ObjectId, List<LoadedStroke>>,
+) {
+    val isEmpty: Boolean get() = lowest.isEmpty() && over.isEmpty()
+
+    companion object {
+        val NONE = StackedInk(emptyList(), emptyMap())
+    }
 }
 
 /**
@@ -90,6 +110,14 @@ class PageInkCache(
         var index = PageStrokeIndex()
         var orderedCache: List<LoadedStroke>? = null
 
+        /** What was sent to the back, bottom first; it is not in [orderedCache]. */
+        var stacked: List<LoadedStroke> = emptyList()
+        /** [stacked] and [orderedCache] in one, once somebody has asked for it. */
+        var allCache: List<LoadedStroke>? = null
+        /** Where [stacked] lies, which what else is on the page decides, as it was at [placedAt] operations. */
+        var placed: StackedInk = StackedInk.NONE
+        var placedAt: Long = -1L
+
         /** How many in [orderedCache] are beneath the ink, and how many over it. */
         var beneath = 0
         var tapes = 0
@@ -118,23 +146,56 @@ class PageInkCache(
      * Highlighter strokes sort first regardless of when they were drawn, which is how the spec's
      * "highlighter never darkens what it crosses" is actually achieved: compositing order, not a
      * blend mode. Cover tapes sort last for the opposite reason. Within each layer, document order is
-     * preserved.
+     * preserved. What was sent to the back comes before all of them.
+     *
+     * For drawing a page this is [inkOnTop], and [stackedInk] among the pictures and boxes.
      */
     fun strokesInDrawOrder(pageId: ObjectId): List<LoadedStroke> = lock.withNoteLock {
+        val onTop = inkOnTop(pageId)
+        val entry = pages.getValue(pageId)
+        if (entry.stacked.isEmpty()) onTop else entry.allCache ?: (entry.stacked + onTop).also { entry.allCache = it }
+    }
+
+    /** The ink that lies over everything else on the page, in draw order: all of it but [stackedInk]. */
+    fun inkOnTop(pageId: ObjectId): List<LoadedStroke> = lock.withNoteLock {
         val entry = sync(pageId)
         entry.orderedCache?.let { return@withNoteLock it }
+        val stacked = ArrayList<LoadedStroke>()
         val beneath = ArrayList<LoadedStroke>()
         val ink = ArrayList<LoadedStroke>(entry.order.size)
         val tapes = ArrayList<LoadedStroke>()
         for (id in entry.order) {
             val stroke = entry.strokes[id] ?: continue
-            (if (stroke.drawsBeneathInk) beneath else if (stroke.brush.isTape) tapes else ink) += stroke
+            (if (stroke.isStacked) stacked else if (stroke.drawsBeneathInk) beneath else if (stroke.brush.isTape) tapes else ink) += stroke
         }
         val ordered = if (beneath.isEmpty() && tapes.isEmpty()) ink else beneath + ink + tapes
         entry.orderedCache = ordered
+        entry.stacked = stacked
+        entry.allCache = null
+        entry.placedAt = -1L
         entry.beneath = beneath.size
         entry.tapes = tapes.size
         ordered
+    }
+
+    /** The ink that was sent to the back. Asked for in every frame, so a page without any costs nothing. */
+    fun stackedInk(pageId: ObjectId): StackedInk = lock.withNoteLock {
+        inkOnTop(pageId)
+        val entry = pages.getValue(pageId)
+        if (entry.stacked.isEmpty()) return@withNoteLock StackedInk.NONE
+        if (entry.placedAt == entry.syncedAtOperations) return@withNoteLock entry.placed
+        val strokes = entry.stacked.associateBy { it.id }
+        val floating = note.state.floatingObjectsOn(pageId).toSet()
+        val lowest = ArrayList<LoadedStroke>()
+        val over = HashMap<ObjectId, MutableList<LoadedStroke>>()
+        var under: ObjectId? = null
+        for (id in note.state.children(pageId)) {
+            if (id in floating) { under = id; continue }
+            val stroke = strokes[id] ?: continue
+            (under?.let { over.getOrPut(it) { ArrayList() } } ?: lowest) += stroke
+        }
+        entry.placedAt = entry.syncedAtOperations
+        StackedInk(lowest, over).also { entry.placed = it }
     }
 
     /** The cover tapes among them, without a look at the others: every touch and lift of the pen asks for these. */
@@ -248,6 +309,8 @@ class PageInkCache(
         if (new.isEmpty()) return true
 
         val loaded = new.map { load(it) ?: return false }
+        // From another device, or an undo.
+        if (loaded.any { it.isStacked }) return false
         val ordered = entry.orderedCache?.let { ArrayList<LoadedStroke>(it.size + new.size).apply { addAll(it) } }
         for (stroke in loaded) {
             entry.strokes[stroke.id] = stroke
@@ -260,6 +323,7 @@ class PageInkCache(
             }
         }
         entry.orderedCache = ordered
+        entry.allCache = null
         entry.order = live
         return true
     }
@@ -267,9 +331,10 @@ class PageInkCache(
     /**
      * Whether a loaded stroke still matches what the document says about it.
      *
-     * All three of these can change under a stroke that keeps its identity: its geometry
+     * All of these can change under a stroke that keeps its identity: its geometry
      * reference (straightening rewrites the samples in place), its transform (a selection was
-     * moved) and its brush (a selection was recoloured). Missing any one of them leaves the old
+     * moved), its brush (a selection was recoloured) and whether it lies over
+     * everything (it was sent to the back). Missing any one of them leaves the old
      * geometry on screen until the note is reopened - which is exactly what happened to
      * straightening before the geometry reference was checked here.
      */
@@ -277,7 +342,8 @@ class PageInkCache(
         val state = note.state
         return state.strokeDataIdOf(stroke.id) == stroke.dataId &&
             state.transformOf(stroke.id) == stroke.transform &&
-            state.brushOf(stroke.id) == stroke.storedBrush
+            state.brushOf(stroke.id) == stroke.storedBrush &&
+            state.isStacked(stroke.id) == stroke.isStacked
     }
 
     /** Strokes that were read ahead of the page they are on being needed. See [prepare]. */
@@ -291,13 +357,13 @@ class PageInkCache(
         val wanted = lock.withNoteLock {
             if (pageId in pages) return
             val state = note.state
-            state.strokesOn(pageId).mapNotNull { id -> state.strokeDataIdOf(id)?.let { Wanted(id, it, state.brushOf(id), state.transformOf(id)) } }
+            state.strokesOn(pageId).mapNotNull { id -> state.strokeDataIdOf(id)?.let { Wanted(id, it, state.brushOf(id), state.transformOf(id), state.isStacked(id)) } }
         }
         val read = HashMap<ObjectId, LoadedStroke>(wanted.size * 2)
         for (it in wanted) {
             // What cannot be read is asked for again when the page is needed, which also keeps count of what is missing.
             val points = runCatching { note.readStrokeAside(it.dataId) }.getOrNull() ?: continue
-            read[it.id] = LoadedStroke(it.id, it.dataId, it.transform.apply(points), it.brush, it.transform)
+            read[it.id] = LoadedStroke(it.id, it.dataId, it.transform.apply(points), it.brush, it.transform, it.isStacked)
         }
         note.keepInk()
         lock.withNoteLock {
@@ -306,7 +372,7 @@ class PageInkCache(
             try { sync(pageId) } finally { ready = null }
         }
     }
-    private class Wanted(val id: ObjectId, val dataId: String, val brush: BrushSpec, val transform: StrokeTransform)
+    private class Wanted(val id: ObjectId, val dataId: String, val brush: BrushSpec, val transform: StrokeTransform, val isStacked: Boolean)
 
     /** Whether [pageId] can be drawn without reading anything but what has changed. */
     fun isRead(pageId: ObjectId): Boolean = lock.withNoteLock { pageId in pages }
@@ -365,5 +431,6 @@ fun NoteStore.OpenNote.loadStroke(strokeId: ObjectId): LoadedStroke? = lock.with
         points = transform.apply(readStrokeData(dataId)),
         storedBrush = document.brushOf(strokeId),
         transform = transform,
+        isStacked = document.isStacked(strokeId),
     )
 }

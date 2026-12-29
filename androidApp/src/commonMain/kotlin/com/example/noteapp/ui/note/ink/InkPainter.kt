@@ -58,27 +58,39 @@ fun DrawScope.drawInkLayer(
     withTransform({
         translate(viewport.offsetXPx, viewport.offsetYPx)
         scale(viewport.scale, viewport.scale, pivot = Offset.Zero)
-    }) {
-        for (stroke in strokes) {
-            if (stroke.id in dragged) continue
-            // Culling in page space: cheap, and on a long note most strokes are off screen.
-            if (!stroke.bounds.intersects(visiblePage)) continue
-            // Already swallowed by an eraser gesture that has not been committed yet.
-            if (session?.isPendingErased(stroke.id) == true) continue
+    }) { drawInkInPoints(strokes, session, cache, viewport.scale, visiblePage, dragged, simplifyDistantInk, tapes) }
+}
 
-            val preview = session?.previewOf(stroke.id)
-            if (preview != null) {
-                // Partially erased: draw what will survive, so the result is visible immediately.
-                for (fragment in preview) {
-                    for (band in InkPathCache.buildBandsInProgress(fragment, stroke.brush, viewport.scale)) {
-                        drawBand(band, stroke.brush, viewport.scale)
-                    }
+/** [drawInkLayer] for a canvas that is in page points already, at [scale] pixels to the point. */
+fun DrawScope.drawInkInPoints(
+    strokes: List<LoadedStroke>,
+    session: InkSession?,
+    cache: InkPathCache,
+    scale: Float,
+    visiblePage: RectPt,
+    dragged: Set<ObjectId> = emptySet(),
+    simplifyDistantInk: Boolean = true,
+    tapes: CoverTapes? = session?.tapes,
+) {
+    for (stroke in strokes) {
+        if (stroke.id in dragged) continue
+        // Culling in page space: cheap, and on a long note most strokes are off screen.
+        if (!stroke.bounds.intersects(visiblePage)) continue
+        // Already swallowed by an eraser gesture that has not been committed yet.
+        if (session?.isPendingErased(stroke.id) == true) continue
+
+        val preview = session?.previewOf(stroke.id)
+        if (preview != null) {
+            // Partially erased: draw what will survive, so the result is visible immediately.
+            for (fragment in preview) {
+                for (band in InkPathCache.buildBandsInProgress(fragment, stroke.brush, scale)) {
+                    drawBand(band, stroke.brush, scale)
                 }
-                continue
             }
-
-            drawStroke(stroke, cache, viewport.scale, simplifyDistantInk, lifted = tapes?.isLifted(stroke.id) == true)
+            continue
         }
+
+        drawStroke(stroke, cache, scale, simplifyDistantInk, lifted = tapes?.isLifted(stroke.id) == true)
     }
 }
 

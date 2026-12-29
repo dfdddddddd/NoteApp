@@ -475,3 +475,32 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 - Not on Windows, Linux or the iPad.
 - The text does not take the colour of the pen, and does not move with a sticky note it lies on.
+
+## Send to back and Bring to front
+
+_Last updated 29 December 2026. Branch `claude/project-thread-caxz15`._
+
+**Done**
+
+- Ink was always drawn over everything else, so *Send to back* could only move a drawing behind other ink. Now it goes behind pictures, text, sticky notes, tables, graphs and placed PDF pages, and *Bring to front* puts it back on top.
+- A pen line can also go behind a highlighter. A cover tape stays on top.
+- A group goes as one, and writing on a picture stays on that picture.
+- Pictures, notes and boxes circled together with the lasso have both commands as well.
+- *Forward* and *Backward* take a picture past a drawing that was sent back, in one step.
+- The screen, the low-latency surface, page previews and exports all draw it the same way.
+- FORMAT.md has the new field `stacked`. Notes look as they did until something is sent to the back. An older app shows such ink on top and keeps the field.
+
+**Tested, by automatic tests on a computer**
+
+- 2,568 tests of the shared part: all passed.
+- 1,219 tests of the app: all passed but one, which failed in the full run on an error left over from another test, and passed on its own.
+- The tests of the desktop version passed. The iPad version compiles.
+
+**Still to test**
+
+- On a real tablet: a drawing sent behind a picture, and how smooth a page is with very much ink sent to the back.
+
+**Not working, or not there**
+
+- A picture cannot be brought over ink that was not sent to the back.
+- A single note, box or table has no such command in its own menu.

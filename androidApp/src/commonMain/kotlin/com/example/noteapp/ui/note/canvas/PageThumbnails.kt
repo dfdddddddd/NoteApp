@@ -20,6 +20,7 @@ import com.example.noteapp.core.render.PagePainter
 import com.example.noteapp.core.render.wholePaperFrame
 import com.example.noteapp.ui.note.ink.ComposePaintTarget
 import com.example.noteapp.ui.note.ink.InkPathCache
+import com.example.noteapp.ui.note.ink.drawInkInPoints
 import com.example.noteapp.ui.note.ink.drawInkLayer
 import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.NoteTextController
@@ -87,6 +88,7 @@ class PageThumbnailRenderer(
             controller?.pdf?.let { pdf ->
                 drawPdfLayer(pdf, page.id, size.widthPoints, size.heightPoints, viewport, visible)
             }
+            val stacked = ink.stackedInk(page.id)
             if (controller != null) {
                 drawTextLayer(
                     page = page, pageViewport = viewport, visiblePage = visible,
@@ -96,10 +98,11 @@ class PageThumbnailRenderer(
                     images = controller.images, floatingOrder = controller.floatingOrder(page.id), pdf = controller.pdf,
                     recordings = controller.recordings,
                     graphs = controller.graphs,
+                    stackedInk = stacked, drawInk = { drawInkInPoints(it, null, paths, viewport.scale, visible) },
                 )
             }
             drawInkLayer(
-                strokes = ink.strokesInDrawOrder(page.id),
+                strokes = if (controller == null) ink.strokesInDrawOrder(page.id) else ink.inkOnTop(page.id),
                 session = null,
                 cache = paths,
                 viewport = viewport,

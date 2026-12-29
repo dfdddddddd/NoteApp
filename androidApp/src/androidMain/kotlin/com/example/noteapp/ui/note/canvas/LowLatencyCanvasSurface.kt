@@ -556,7 +556,10 @@ internal class LowLatencyCanvasRenderer(
         state: TextLayerState,
         pageVisible: com.example.noteapp.core.doc.RectPt,
         pxPerPoint: Float = 1f,
+        /** Draws the ink that was sent to the back, where its turn comes. */
+        drawInk: (List<LoadedStroke>) -> Unit = {},
     ) {
+        val stacked = controller.cache.stackedInk(page.id)
         val frames = state.cache.framesOn(page.id)
         val tableById = state.cache.tablesOn(page.id).associateBy { it.id }
         val boxById = frames.filter { it.kind == com.example.noteapp.ui.note.text.TextFrameKind.BOX }.associateBy { it.id }
@@ -565,9 +568,10 @@ internal class LowLatencyCanvasRenderer(
         val recordingById = state.recordings?.recordingsOn(page.id).orEmpty().associateBy { it.id }
         val graphById = state.graphs?.graphsOn(page.id).orEmpty().associateBy { it.id }
         val order = state.floatingOrder(page.id)
-        val ordered = order.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById || it in graphById } +
+        val ordered = order.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById || it in graphById || it in stacked.over } +
             (tableById.keys + boxById.keys + pictureById.keys + pdfById.keys + recordingById.keys + graphById.keys).filterNot { it in order.toSet() }
 
+        if (stacked.lowest.isNotEmpty()) drawInk(stacked.lowest)
         // The page's own text first, then everything that floats in its one stacking order - the
         // same order the Compose surface draws, so the two cannot disagree about what is in front.
         for (frame in frames) {
@@ -588,6 +592,7 @@ internal class LowLatencyCanvasRenderer(
             recordingById[id]?.let { recording -> state.recordings?.drawOne(canvas, recording, pageVisible) }
             graphById[id]?.let { graph -> state.graphs?.drawOne(canvas, graph, pageVisible) }
             if (by != null) canvas.restore()
+            stacked.over[id]?.let(drawInk)
         }
     }
 
@@ -797,6 +802,30 @@ internal class LowLatencyCanvasRenderer(
             toPagePoints()
             val dragged = if (page.id == selection.pageId && !selection.pendingTransform.isIdentity) selection.movingStrokes else emptySet()
 
+            val hidden = controller.hiddenStrokes
+            fun drawInk(strokes: List<LoadedStroke>) {
+                for (stroke in strokes) {
+                    // Written later in the recording than the point being listened to.
+                    if (stroke.id in hidden) continue
+                    if (stroke.id in dragged) continue
+                    if (!stroke.bounds.intersects(pageVisible)) continue
+                    if (page.id == activePageId && session.isPendingErased(stroke.id)) continue
+
+                    val preview = if (page.id == activePageId) session.previewOf(stroke.id) else null
+                    if (preview != null) {
+                        // Partially erased: draw what will survive, so the cut is visible before
+                        // release.
+                        for (fragment in preview) {
+                            for (band in AndroidInkPathCache.buildBandsInProgress(fragment, stroke.brush, pageViewport.scale)) {
+                                pagePaints.fill(canvas, band, stroke.brush, pageViewport.scale)
+                            }
+                        }
+                        continue
+                    }
+                    drawStroke(canvas, stroke, pageViewport.scale)
+                }
+            }
+
             // Typed text, inside the page's transform, and under the ink rather than over
             // it: handwriting across typed text has to stay visible. See CanvasPainter.
             text?.pdf?.let { pdf ->
@@ -804,10 +833,14 @@ internal class LowLatencyCanvasRenderer(
                     pdf.draw(canvas, page.id, size.widthPoints, size.heightPoints, pageViewport.scale, pageVisible)
                 }
             }
-            text?.let { state -> drawTextLayerOn(canvas, page, state, pageVisible, pageViewport.scale) }
+            val typed = text
+            if (typed == null) {
+                if (!controller.cache.stackedInk(page.id).isEmpty) drawInk(controller.cache.strokesInDrawOrder(page.id).filter { it.isStacked })
+            } else {
+                drawTextLayerOn(canvas, page, typed, pageVisible, pageViewport.scale, ::drawInk)
+            }
 
-            val hidden = controller.hiddenStrokes
-            val all = controller.cache.strokesInDrawOrder(page.id)
+            val all = controller.cache.inkOnTop(page.id)
             val plan = plans[page.id]
             if (plan != null) {
                 // The pictures are placed in the screen's pixels, their strokes in the page's points.
@@ -821,26 +854,7 @@ internal class LowLatencyCanvasRenderer(
                 }
                 toPagePoints()
             }
-            for (stroke in if (plan == null) all else controller.drawnApart(all)) {
-                // Written later in the recording than the point being listened to.
-                if (stroke.id in hidden) continue
-                if (stroke.id in dragged) continue
-                if (!stroke.bounds.intersects(pageVisible)) continue
-                if (page.id == activePageId && session.isPendingErased(stroke.id)) continue
-
-                val preview = if (page.id == activePageId) session.previewOf(stroke.id) else null
-                if (preview != null) {
-                    // Partially erased: draw what will survive, so the cut is visible before
-                    // release.
-                    for (fragment in preview) {
-                        for (band in AndroidInkPathCache.buildBandsInProgress(fragment, stroke.brush, pageViewport.scale)) {
-                            pagePaints.fill(canvas, band, stroke.brush, pageViewport.scale)
-                        }
-                    }
-                    continue
-                }
-                drawStroke(canvas, stroke, pageViewport.scale)
-            }
+            drawInk(if (plan == null) all else controller.drawnApart(all))
 
             if (page.id == activePageId && session.liveStrokeIsRedrawn) {
                 val points = session.liveStroke

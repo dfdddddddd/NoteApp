@@ -12,6 +12,8 @@ import com.example.noteapp.core.canvas.PlacedPage
 import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.doc.ArgbColor
 import com.example.noteapp.core.doc.RectPt
+import com.example.noteapp.core.ink.LoadedStroke
+import com.example.noteapp.core.ink.StackedInk
 import com.example.noteapp.core.ink.Viewport
 import com.example.noteapp.core.text.TextRange
 
@@ -53,6 +55,9 @@ fun DrawScope.drawTextLayer(
     includeTyped: Boolean = true,
     /** A selection on this page that is being dragged: what is grouped with its ink is drawn where it is by now. */
     dragged: com.example.noteapp.core.ink.SelectionSession? = null,
+    /** The ink that was sent to the back, which lies among all this. [drawInk] draws it, in page points. */
+    stackedInk: StackedInk = StackedInk.NONE,
+    drawInk: DrawScope.(List<LoadedStroke>) -> Unit = {},
 ) {
     val tables = if (includeTyped) cache.tablesOn(page.id) else emptyList()
     val frames = if (includeTyped) cache.framesOn(page.id) else emptyList()
@@ -60,7 +65,7 @@ fun DrawScope.drawTextLayer(
     val placedPdfs = pdf?.placedOn(page.id).orEmpty()
     val recorded = recordings?.recordingsOn(page.id).orEmpty()
     val graphed = graphs?.graphsOn(page.id).orEmpty()
-    if (tables.isEmpty() && frames.isEmpty() && pictures.isEmpty() && placedPdfs.isEmpty() && recorded.isEmpty() && graphed.isEmpty()) return
+    if (tables.isEmpty() && frames.isEmpty() && pictures.isEmpty() && placedPdfs.isEmpty() && recorded.isEmpty() && graphed.isEmpty() && stackedInk.isEmpty) return
 
     val tableById = tables.associateBy { it.id }
     val boxById = frames.filter { it.kind == TextFrameKind.BOX }.associateBy { it.id }
@@ -69,13 +74,14 @@ fun DrawScope.drawTextLayer(
     val recordingById = recorded.associateBy { it.id }
     val graphById = graphed.associateBy { it.id }
     // Anything the order does not name - an object added since it was read - still draws, on top.
-    val ordered = floatingOrder.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById || it in graphById } +
+    val ordered = floatingOrder.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById || it in graphById || it in stackedInk.over } +
         (tableById.keys + boxById.keys + pictureById.keys + pdfById.keys + recordingById.keys + graphById.keys).filterNot { it in floatingOrder.toSet() }
 
     withTransform({
         translate(pageViewport.offsetXPx, pageViewport.offsetYPx)
         scale(pageViewport.scale, pageViewport.scale, pivot = Offset.Zero)
     }) {
+        if (stackedInk.lowest.isNotEmpty()) drawInk(stackedInk.lowest)
         // The page's own text first: everything that floats goes over it.
         for (frame in frames.filter { it.kind == TextFrameKind.BODY }) {
             drawFrame(frame, metrics, activeFrame, selection, composing, caretVisible, selectionColor, visiblePage)
@@ -118,9 +124,13 @@ fun DrawScope.drawTextLayer(
         }
         val moving = dragged?.movingObjects.orEmpty()
         for (id in ordered) {
-            if (id !in moving) { draw(id, visiblePage); continue }
-            val by = dragged!!.pendingTransform
-            withTransform({ translate(by.tx, by.ty) }) { draw(id, visiblePage.movedBy(-by.tx, -by.ty)) }
+            if (id !in moving) {
+                draw(id, visiblePage)
+            } else {
+                val by = dragged!!.pendingTransform
+                withTransform({ translate(by.tx, by.ty) }) { draw(id, visiblePage.movedBy(-by.tx, -by.ty)) }
+            }
+            stackedInk.over[id]?.let { drawInk(it) }
         }
     }
 }

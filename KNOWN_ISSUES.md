@@ -720,8 +720,17 @@ are all normal objects, and milestone 8's recognition will read *those*.) Other 
   re-pins it to the paragraph it is then beside).
 - **Forward and Backward are offered on pictures only.** The stacking order is shared - pictures,
   text boxes, sticky notes, tables and placed PDF pages - so sending a picture back brings a note in
-  front of it; a note's own menu has no such item yet. The page's own flowing text is always
-  beneath, ink always on top.
+  front of it; a note's own menu has no such item yet. Circled with the lasso together with something
+  else, a note, box or table can be brought to the front or sent to the back. The page's own flowing
+  text is beneath all of them.
+- **Ink is on top unless it was sent to the back.** *Send to back* puts what is selected behind everything on
+  the page, typed text included, and *Bring to front* makes it ordinary ink again. There is nothing in between for
+  ink, but *Forward* and *Backward* take a picture past a drawing that lies there. A picture cannot be
+  brought over ink that was never sent back: send the ink back instead. A cover tape stays on top.
+  An older version of the app shows such ink on top, as before, and loses nothing.
+- **Ink sent to the back is drawn stroke by stroke**, without the stored pictures a crowded page is
+  otherwise drawn from. A drawing is no trouble; a page with thousands of strokes sent back may move less
+  smoothly. Not measured on a device.
 - **A photo with an EXIF turn is re-encoded** as a JPEG (long side at most 4 096) so it is stored
   upright. An upright picture is stored byte for byte, at any size up to 64 MB. Every picture is
   carried in full by every pack, so a note of photographs is as large as its photographs.
