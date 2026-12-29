@@ -22,7 +22,7 @@ from Windows or Linux.
 
 **What it costs.** Nothing in a public repository. In a private one Macs count tenfold, so the 2000 free minutes a
 month are about 200 on a Mac. That is why it **starts only when asked**, never runs twice at once, and is stopped
-after 75 minutes. When GitHub has no Mac free, a run ends as *cancelled* after a while: start it again.
+after two hours. When GitHub has no Mac free, a run ends as *cancelled* after a while: start it again.
 
 ### Trying every button in a simulated iPad
 

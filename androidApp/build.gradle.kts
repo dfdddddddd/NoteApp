@@ -170,6 +170,9 @@ kotlin {
             // Part of the app itself, so there is nothing to sign apart from it, and it starts faster.
             isStatic = true
             binaryOption("bundleId", "com.example.noteapp.kit")
+            // GitHub's Mac has 7 GB: working out for the whole app at once which function each call ends in did not
+            // finish on it in 45 minutes. Without that the app is the same and calls through interfaces are a little slower.
+            if (providers.gradleProperty("noteapp.smallMac").orNull.toBoolean()) freeCompilerArgs += "-Xdisable-phases=DevirtualizationAnalysis"
         }
     }
 

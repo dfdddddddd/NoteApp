@@ -23,13 +23,13 @@ permissions:
 
 # Never two at once.
 concurrency:
-  group: ipad
+  group: ipad-${{ github.sha }}
 
 jobs:
   ipad:
     runs-on: macos-26
     # What hangs is stopped, so that it cannot use up the month.
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: What was asked for
@@ -59,7 +59,7 @@ jobs:
       - name: More memory for the compiler
         run: |
           mkdir -p ~/.gradle
-          printf '%s\n' 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' >> ~/.gradle/gradle.properties
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' 'noteapp.smallMac=true' >> ~/.gradle/gradle.properties
 
       # First what matters most: an app that does not start is no use, however right its sums are.
       - name: Start the app in a simulator, write a line
@@ -100,7 +100,7 @@ jobs:
       # Also when a test has failed: what is wrong there need not be wrong in the app.
       - name: The app for a real iPad, not signed
         if: "!cancelled() && steps.asked.outputs.what != 'tests'"
-        timeout-minutes: 45
+        timeout-minutes: 85
         run: |
           cd iosApp && mkdir -p build/app/Payload
           if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
@@ -109,6 +109,12 @@ jobs:
           fi
           cp -R build/Build/Products/Release-iphoneos/NoteApp.app build/app/Payload/
           cd build/app && zip -qry ../NoteApp-Release-unsigned.ipa Payload && ls -l ..
+          grep -E '^ *[0-9.]+ (ms|s|msec)|sec\b.*Phase|BUILD SUCCESSFUL' ../app.log | tail -20 || true
+
+      # A step that is out of time says nothing itself.
+      - name: How far it got
+        if: failure() || cancelled()
+        run: tail -30 iosApp/build/app.log | cut -c1-300 || true
 
       - uses: actions/cache/save@v4
         if: always()
