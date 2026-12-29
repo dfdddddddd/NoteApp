@@ -50,7 +50,7 @@ class CanvasInputHandlerTest {
 
     // ----------------------------------------------------------------- drawing at all
 
-    /** "I tried using the pen but it doesn't work." */
+    /** The pen draws at all, which it once did not. */
     /**
      * A mark carried off the sheet keeps every sample it was given.
      *

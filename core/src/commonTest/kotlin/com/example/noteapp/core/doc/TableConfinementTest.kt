@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
 /**
  * Keeping a table on its page.
  *
- * The report behind it: *make the table confined to the page, so I can't expand the last or first
- * column outside of the page.* Each test is one route by which a table could leave, and the page
+ * The report behind it: the first and last columns of a table could be dragged past
+ * the edge of the page. Each test is one route by which a table could leave, and the page
  * is deliberately small and round so the arithmetic reads off the page.
  */
 class TableConfinementTest {

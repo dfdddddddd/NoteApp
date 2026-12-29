@@ -10,8 +10,8 @@ import kotlin.test.assertTrue
 /**
  * Picking a text box or a table with a loop or a tap.
  *
- * The device report behind this: *when I select it with the lasso, make it so only a part of it
- * needs to be selected, not the whole table.* A table is often half a page, so a loop that
+ * The device report behind this: the lasso picked up a table only when it went round
+ * all of it. A table is often half a page, so a loop that
  * encloses all of it is a loop round the whole page.
  */
 class ObjectPickTest {

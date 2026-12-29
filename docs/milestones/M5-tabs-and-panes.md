@@ -372,8 +372,8 @@ is how they should have read in the first place.
 
 ## 10. Splitting a pane that is already a half
 
-A third device report: *split the window into a top and a bottom half, then try to split the bottom
-half into two side by side, and the app says there is not enough room.*
+A third device report: in a window split into top and bottom halves, splitting the bottom half side by
+side was refused for lack of room.
 
 It was right to say so, by its own rule, and the rule was wrong in two ways.
 

@@ -23,9 +23,8 @@ import kotlin.test.assertTrue
  * Selecting a table or a text box as an *object*, by tapping it or by looping round part of it.
  *
  * The device report this answers has three parts, and they are all the same missing idea: a
- * selection that is not a caret. *"Make the table an editable object even after I click off it"*,
- * *"when I select it with the lasso, only a part of it needs to be selected"*, and *"the text box,
- * make movable and editable by selecting it with the lasso"*.
+ * selection that is not a caret. A table stays selectable after a tap elsewhere,
+ * a loop round a part of it is enough, and a text box looped round can be moved and edited.
  *
  * Real `MotionEvent`s through the real input handler, because the question is which layer takes
  * the pointer - and that decision is the one that was wrong.

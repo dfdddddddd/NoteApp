@@ -25,8 +25,8 @@ import kotlin.test.assertTrue
 /**
  * A table held on its page, through the real controller and the real document.
  *
- * The report: *make the table confined to the page, so I can't expand the last or first column
- * outside of the page.* The rule itself is `TableConfinement`, tested on its own; what these ask is
+ * The report: the first and last columns of a table could be dragged past the edge
+ * of the page. The rule itself is `TableConfinement`, tested on its own; what these ask is
  * whether every route a table could leave by actually goes through it.
  *
  * The page is A4, 595 points wide, and the table sits in the middle of it.

@@ -6,7 +6,7 @@
 
 ## 1. What was asked
 
-> *A more modern look, with the lists better organised and compacted.*
+The app should look more modern, and its lists should be tidier and take less room.
 
 Two things, and the second is the more concrete: **lists** - of notes, of settings, of menu items,
 of templates, of pages - that are grouped sensibly and take less room.
@@ -76,7 +76,8 @@ Applied to each list in the app:
 
 ## 4b. Decided: the four things asked for
 
-> *A list, compact, like Samsung Notes; tabs like Goodnotes; folders; page-preview customisation.*
+A compact list in the manner of Samsung Notes, tabs in the manner of Goodnotes, folders, and a choice of
+how page previews look.
 
 These replace the guesses in the table above wherever they differ. The two apps are named as
 references for *behaviour and density*, described from how they are generally known, not copied.

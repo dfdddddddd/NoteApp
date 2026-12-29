@@ -21,8 +21,8 @@ import kotlin.test.assertTrue
  * The viewport holder, and the bug class it exists to prevent.
  *
  * Milestone 2's low-latency surface dropped every pointer event because its transform had been
- * computed before the first layout pass, when the view had no width - and the symptom was "I tried
- * using the pen but it doesn't work". The rule that came out of that is: there is no transform
+ * computed before the first layout pass, when the view had no width - and the symptom was a pen that
+ * drew nothing. The rule that came out of that is: there is no transform
  * until a real size has been measured, and these tests hold it.
  */
 class CanvasViewportStateTest {
@@ -183,8 +183,8 @@ class CanvasViewportStateTest {
     /**
      * Switching tabs: the surface keeps its size while the note under it changes.
      *
-     * Reported from a device - "when i open two tabs and want to switch from one to another the
-     * canvas doesnt render and i cant draw in it". `onSizeChanged` fires when the size *changes*,
+     * Reported from a device: after a switch between two open tabs the canvas stayed empty and took no
+     * ink. `onSizeChanged` fires when the size *changes*,
      * and a pane's canvas does not change size when its tab does, so the only other place a first
      * viewport was computed was never reached: the view had no transform, which draws nothing and
      * drops every pointer event. Before tabs this was unreachable, because a different note meant

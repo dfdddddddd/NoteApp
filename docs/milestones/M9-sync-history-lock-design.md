@@ -8,12 +8,10 @@
 
 ## What was asked
 
-> *Continue with milestone 9. I want OneDrive and Google Drive first, but the ability to add Synology
-> or any other NAS later. The locked note first with a password, but later if possible the biometrics.*
-
-> *Go with recovery code (preferably like bitcoin wallets use) that will show the user when locking the
-> first note, with the ability to copy, download as PDF, image. For sync, in settings put options:
-> Wi-Fi only, Wi-Fi only for big files, and mobile services + Wi-Fi for all.*
+- **Sync:** OneDrive and Google Drive first, with room for a NAS such as Synology later. A setting for when to
+  use mobile data: never, not for big files, or always.
+- **Lock:** a password first, biometrics later if possible. Locking the first note shows a recovery code, like the
+  ones Bitcoin wallets use, which can be copied or saved as a PDF or a picture.
 
 Why: the same notes on the tablet and the phone, and a copy that is not on the tablet.
 

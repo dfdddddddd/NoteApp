@@ -525,11 +525,9 @@ someone drew. All one constant each.
 
 Six asks, and five of them turned out to be the same missing idea.
 
-> *Make the table an editable object even after I click off it. When I select it with the lasso,
-> make it that only a part of it I need to select, not the whole table. The text box, make movable
-> and editable by selecting it with the lasso. Add an option for more colours and a lock on table,
-> and only lock on the text box. Also if possible add an option for the table to export as PNG and
-> Excel.*
+A table should stay selectable after a tap elsewhere, and the lasso should pick it up from a part of it.
+Text boxes should be selected with the lasso too, then moved and edited. Also wanted: for
+tables more colours, a lock, and export as a PNG picture or an Excel file; for text boxes only a lock.
 
 ### 1. The missing idea: a selected object
 
@@ -625,9 +623,8 @@ right for pasting into a message. Each is one constant or one line.
 
 ## Fixes after the fourth device report: a menu over the selection, and a table that stays on the page
 
-> *Make a menu above the table once I select it, with four options: edit, lock, export, delete -
-> in the style of Samsung Notes. Also make the table confined to the page, so I can't expand the
-> last or first column outside of the page.*
+Two asks: a menu over a selected table with edit, lock, export and delete, as Samsung Notes has, and
+columns that cannot be dragged past the edge of the page.
 
 ### The menu over a selection
 
@@ -714,9 +711,8 @@ table pinned against the page's edge when its handles are dragged reads as *stop
 
 ## The fifth round: Edit is a mode, and an export that matches what is on the page
 
-> *First of all the edit function doesn't work: I want to be able to edit the table only after
-> toggling the edit function. The other is that I want to export the table with the keyboard text
-> and also my drawings in it.*
+Two asks: a table should be editable only while Edit is switched on, and an exported table should
+include both the typed text and the handwriting on it.
 
 ### Edit is a toggle, and typing happens only while it is on
 
@@ -790,8 +786,8 @@ exported picture's drawings look like against the table on a device, as opposed 
 
 ## The sixth round: gestures on text, behind a setting
 
-> *Add settings for gestures: what to do on a scribble over text (remove, select), and something like
-> a double click, with the same options.*
+The ask: a setting for what a scribble over text does, removing or selecting it, and the same choice
+for a double tap.
 
 A **Gestures** section in settings with two choices: *Scribble to erase* and *Double-tap*. (As first
 built, both were Off / Select / Remove; the seventh round, below, changed that.) **Both are Off by
@@ -890,8 +886,8 @@ whether leaving a keyboard up after *Select* on typed text is what anyone wants.
 
 ## The seventh round: scribble like GoodNotes, and the pen's double-tap
 
-> *Change it so the scribble behaves like in GoodNotes, and the double-tap can be done with the
-> pencil - add an option for toggling the eraser.*
+Three asks: scribbling should work as it does in GoodNotes, the double-tap should work with the pen,
+and it should be able to switch the eraser on and off.
 
 I cannot run GoodNotes, so "like GoodNotes" is what I know of how its scribble-to-erase behaves:
 scribbling over your own handwriting erases it, there is no "select" version, the scribble is not
@@ -968,12 +964,12 @@ ellipsis rather than a double-tap, which only use will say.
 
 ## The eighth round: the distance and the time are sliders, and the eraser could not switch back
 
-> *The 3 mm - make it a slider setting. And when I toggle to the eraser it doesn't want to go back
-> using double-click.*
+One ask and one fault: the 3 mm distance should be a slider in the settings, and a double-tap that had
+switched to the eraser did not switch back.
 
 ### The bug: a double-tap that switched to the eraser could not switch back
 
-Reported as the eraser "not wanting" to go back, and the cause was structural, not a threshold. A
+The cause was structural, not a threshold. A
 touch with the eraser on is an *erase gesture*, a different path through the input session from a
 *stroke*, and I had built the double-tap detection into the stroke path only. With the eraser in the
 hand nothing was watching for a second tap. It switched to the eraser fine - that is a pen tap - and
