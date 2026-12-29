@@ -5,12 +5,19 @@ import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.doc.BrushSpec
 import com.example.noteapp.core.doc.PdfPageRef
 import com.example.noteapp.core.doc.RectPt
+import com.example.noteapp.core.doc.Replaced
+import com.example.noteapp.core.doc.TextPlace
 import com.example.noteapp.core.doc.addTextBox
+import com.example.noteapp.core.doc.addTextBlock
+import com.example.noteapp.core.doc.addParagraph
+import com.example.noteapp.core.doc.replaceText
+import com.example.noteapp.core.doc.richParagraph
 import com.example.noteapp.core.doc.paragraphIdsOf
 import com.example.noteapp.core.doc.setParagraph
 import com.example.noteapp.core.format.StrokePoints
 import com.example.noteapp.core.recognition.NoteRecognition
 import com.example.noteapp.core.recognition.RecognisedBlock
+import com.example.noteapp.core.search.FindInNote
 import com.example.noteapp.core.text.RichParagraph
 import com.example.noteapp.ui.note.canvas.CanvasInputFixture
 import com.example.noteapp.ui.note.pdf.PdfTextLine
@@ -45,6 +52,8 @@ class NoteFinderTest {
 
         override fun pages(): List<PlacedPage> = f.layout.pages
         override fun framesOn(page: ObjectId) = f.textController!!.also { it.sync(f.layout) }.frames.editableFramesOn(page)
+        override fun paragraphsOf(container: ObjectId) = f.note.state.paragraphIdsOf(container)
+        override suspend fun replace(places: List<TextPlace>, find: FindInNote, with: String) = f.note.document.replaceText(places, find, with)
         override fun hasInk() = f.totalStrokes > 0
         override fun typedOn(page: PlacedPage) = "typed on ${page.index}\n"
         override suspend fun recognition() = read
@@ -229,6 +238,92 @@ class NoteFinderTest {
         finder.refresh()
         advanceUntilIdle()
         assertEquals(1, finder.state.value.moves)
+    }
+
+    private fun textsOf(box: ObjectId) = f.note.state.paragraphIdsOf(box).map { f.note.state.richParagraph(it).text }
+
+    @Test
+    fun replacingGoesOnToTheNextPlaceAlsoWhenTheNewWordHasTheOldOneInIt() = runTest {
+        val box = type(0, "law and law")
+        val other = type(1, "law")
+        val finder = finder()
+        finder.open(0)
+        val moves = search(finder, "law").moves
+        finder.replaceCurrent("laws of law")
+        // A second press before the page was looked through again does nothing: it would hit what was just written.
+        finder.replaceCurrent("laws of law")
+        advanceUntilIdle()
+        assertEquals(listOf("laws of law and law"), textsOf(box))
+        var now = finder.state.value
+        assertEquals(4, now.places.size)
+        assertEquals(2, now.current)
+        assertEquals(moves + 1, now.moves)
+
+        finder.replaceCurrent("rule")
+        advanceUntilIdle()
+        assertEquals(listOf("laws of law and rule"), textsOf(box))
+        finder.replaceCurrent("rule")
+        advanceUntilIdle()
+        assertEquals(listOf("rule"), textsOf(other))
+        // After the last comes the first again.
+        now = finder.state.value
+        assertEquals(2 to 0, now.places.size to now.current)
+    }
+
+    @Test
+    fun allAreReplacedInOneStepAndHandwritingIsLeftAlone() = runTest {
+        val box = type(0, "law and Law")
+        val page = f.pageIds[2]
+        val stroke = f.committer.commitStroke(page, StrokePoints(floatArrayOf(100f, 300f), floatArrayOf(400f, 420f)), BrushSpec.DEFAULT_BALLPOINT)!!
+        note.read = NoteRecognition(pages = mapOf(page.value to listOf(RecognisedBlock(listOf(stroke.value), RectPt(0f, 0f, 50f, 20f), "law", language = "en", stamp = "s"))))
+        val finder = finder()
+        finder.open(0)
+        assertEquals(3, search(finder, "law").places.size)
+        var said: Replaced? = null
+        finder.replaceAll("rule") { said = it }
+        advanceUntilIdle()
+        assertEquals(Replaced(2, 0), said)
+        assertEquals(listOf("rule and rule"), textsOf(box))
+        val left = finder.state.value
+        assertEquals(1, left.places.size)
+        assertFalse(left.canReplace || left.canReplaceAll, "handwriting is offered for replacing")
+        f.note.document.undo()
+        assertEquals(listOf("law and Law"), textsOf(box))
+    }
+
+    /** What stands on the second page is counted from the start of the text, not of the page. */
+    @Test
+    fun textThatRunsOnOverThePagesIsReplacedWhereItIs() = runTest {
+        val head = f.note.document.addTextBlock(f.pageIds[0])
+        f.note.document.addTextBlock(f.pageIds[1], continuesFrom = head)
+        val long = "word ".repeat(900) + "law"
+        f.note.document.setParagraph(f.note.state.paragraphIdsOf(head).single(), RichParagraph.of(long))
+        f.note.document.addParagraph(head, RichParagraph.of("the law"))
+        val finder = finder()
+        finder.open(0)
+        val found = search(finder, "law")
+        assertEquals(listOf(f.pageIds[1], f.pageIds[1]), found.places.map { it.page }, "the text does not reach the second page")
+        finder.replaceCurrent("rule")
+        advanceUntilIdle()
+        assertEquals(listOf("word ".repeat(900) + "rule", "the law"), textsOf(head))
+        finder.replaceCurrent("rule")
+        advanceUntilIdle()
+        assertEquals("the rule", textsOf(head).last())
+    }
+
+    @Test
+    fun beingExactCountsOnlyWhileItCanBeSeen() = runTest {
+        type(0, "čas cas Cas")
+        val finder = finder()
+        finder.open(0)
+        assertEquals(3, search(finder, "cas").places.size)
+        finder.setReplacing(true)
+        finder.setExact(true)
+        advanceUntilIdle()
+        assertEquals(1, finder.state.value.places.size)
+        finder.setReplacing(false)
+        advanceUntilIdle()
+        assertEquals(3, finder.state.value.places.size)
     }
 
     @Test

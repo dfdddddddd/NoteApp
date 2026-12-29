@@ -4,6 +4,8 @@ import com.example.noteapp.core.canvas.PlacedPage
 import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.doc.PdfPageRef
 import com.example.noteapp.core.doc.RectPt
+import com.example.noteapp.core.doc.Replaced
+import com.example.noteapp.core.doc.TextPlace
 import com.example.noteapp.core.recognition.NoteRecognition
 import com.example.noteapp.core.search.FindInNote
 import com.example.noteapp.core.text.TextPosition
@@ -26,7 +28,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** One place where the words are: its page, and what to mark there in the page's own points. */
-data class FoundPlace(val page: ObjectId, val areas: List<RectPt>) {
+data class FoundPlace(
+    val page: ObjectId,
+    val areas: List<RectPt>,
+    /** Where in the typed text it is. Null for handwriting and PDFs, whose words cannot be replaced. */
+    val typed: TextPlace? = null,
+) {
     val bounds: RectPt get() = areas.reduce { a, b -> a.union(b) }
 }
 
@@ -42,8 +49,16 @@ data class FindState(
     val unread: Boolean = false,
     /** Goes up when the view should go to the current place - not when the note merely changed. */
     val moves: Int = 0,
+    /** The line for what to put in place of the words is shown. */
+    val replacing: Boolean = false,
+    /** Accents and case matter. Only while [replacing]: it is hidden otherwise. */
+    val exact: Boolean = false,
+    /** Words are being replaced, and [places] are where they were before. */
+    val stale: Boolean = false,
 ) {
     val currentPlace: FoundPlace? get() = places.getOrNull(current)
+    val canReplace: Boolean get() = !stale && currentPlace?.typed != null
+    val canReplaceAll: Boolean get() = !stale && !searching && places.any { it.typed != null }
 }
 
 /**
@@ -62,6 +77,10 @@ class NoteFinder(
     interface Note {
         fun pages(): List<PlacedPage>
         fun framesOn(page: ObjectId): List<PlacedTextFrame>
+
+        /** The paragraphs a frame shows some of, in order. */
+        fun paragraphsOf(container: ObjectId): List<ObjectId>
+        suspend fun replace(places: List<TextPlace>, find: FindInNote, with: String): Replaced
         fun hasInk(): Boolean
 
         /** The typed text of [page], in the order it is read. */
@@ -82,6 +101,9 @@ class NoteFinder(
     private var job: Job? = null
     private var startPage = 0
 
+    /** What was just written in place of the current words, until the place after it has been gone to. */
+    private var written: TextPlace? = null
+
     private val pdfTurn = Mutex()
     private val pdfLines = HashMap<PdfPageRef, List<PdfTextLine>>()
 
@@ -95,6 +117,7 @@ class NoteFinder(
     fun close() {
         job?.cancel()
         job = null
+        written = null
         _state.value = FindState()
         scope.launch { pdfTurn.withLock { pdfLines.clear() } }
     }
@@ -107,8 +130,48 @@ class NoteFinder(
 
     /** The note changed, or more of its handwriting was read: look again, and stay where we are. */
     fun refresh() {
-        if (_state.value.open && _state.value.query.isNotBlank()) look(delayMillis = CHANGED_MILLIS, fresh = false)
+        if (_state.value.open && _state.value.query.isNotBlank()) look(delayMillis = if (_state.value.stale) 0 else CHANGED_MILLIS, fresh = false)
     }
+
+    /** Shows or hides the line for what to put in place of the words. */
+    fun setReplacing(on: Boolean) = lookIfOther { it.copy(replacing = on) }
+
+    fun setExact(on: Boolean) = lookIfOther { it.copy(exact = on) }
+
+    private fun lookIfOther(change: (FindState) -> FindState) {
+        val before = _state.value
+        _state.update(change)
+        if (before.query.isNotBlank() && isExact(before) != isExact(_state.value)) look(delayMillis = 0, fresh = before.current < 0)
+    }
+
+    /** Puts [with] in place of the words at the current place, and goes on to the next. */
+    fun replaceCurrent(with: String, done: (Replaced) -> Unit = {}) {
+        val place = _state.value.takeIf { it.canReplace }?.currentPlace?.typed ?: return
+        replace(listOf(place), with) { replaced ->
+            if (replaced.count > 0) written = place.copy(to = place.from + with.length)
+            done(replaced)
+        }
+    }
+
+    /** Puts [with] in place of the words wherever they are typed. */
+    fun replaceAll(with: String, done: (Replaced) -> Unit = {}) {
+        val now = _state.value
+        if (now.canReplaceAll) replace(now.places.mapNotNull { it.typed }, with, done)
+    }
+
+    private fun replace(places: List<TextPlace>, with: String, done: (Replaced) -> Unit) {
+        val find = findFor(_state.value)
+        _state.update { it.copy(stale = true) }
+        scope.launch {
+            done(note.replace(places, find, with))
+            // Closed meanwhile, there is nothing left to show.
+            if (_state.value.open) look(delayMillis = 0, fresh = false) else written = null
+        }
+    }
+
+    private fun isExact(state: FindState) = state.replacing && state.exact
+
+    private fun findFor(state: FindState) = FindInNote(state.query, exact = isExact(state))
 
     /** Every word on a page, for someone who hears it: what is printed in its PDF, then typed, then written. */
     suspend fun wordsOn(page: PlacedPage): String {
@@ -141,9 +204,9 @@ class NoteFinder(
         job?.cancel()
         job = scope.launch {
             delay(delayMillis)
-            val find = FindInNote(_state.value.query)
+            val find = findFor(_state.value)
             if (find.isEmpty) {
-                _state.update { it.copy(places = emptyList(), current = -1, searching = false, unread = false) }
+                _state.update { it.copy(places = emptyList(), current = -1, searching = false, unread = false, stale = false) }
                 return@launch
             }
             val recognition = withContext(io) { note.recognition() }
@@ -181,27 +244,45 @@ class NoteFinder(
         if (!fresh && searching) return _state.update { it.copy(searching = true, unread = unread) }
         _state.update { now ->
             val stood = now.currentPlace?.takeIf { !fresh || it in places }
+            val after = written.takeIf { !fresh }
             val first = places.indexOfFirst { place -> pages.indexOfFirst { it.id == place.page } >= startPage }
             val current = when {
                 places.isEmpty() -> -1
+                after != null -> placeAfter(after, places, now.current)
                 stood != null -> places.indexOf(stood).takeIf { it >= 0 } ?: now.current.coerceAtMost(places.size - 1)
                 first >= 0 -> first
                 // Only earlier pages have it - but the later ones are not all read yet.
                 searching -> -1
                 else -> 0
             }
-            val moved = fresh && current >= 0 && places[current] != now.currentPlace
-            now.copy(places = places, current = current, searching = searching, unread = unread, moves = if (moved) now.moves + 1 else now.moves)
+            val moved = current >= 0 && (after != null || fresh && places[current] != now.currentPlace)
+            now.copy(places = places, current = current, searching = searching, unread = unread, stale = false, moves = if (moved) now.moves + 1 else now.moves)
         }
+        written = null
+    }
+
+    /**
+     * The place after what was written at [at]. The places before it are where they were, so it is the
+     * [index]th - unless the new words have the old ones in them, as `laws` has `law`, and would be replaced for ever.
+     */
+    private fun placeAfter(at: TextPlace, places: List<FoundPlace>, index: Int): Int {
+        val next = (index.coerceAtLeast(0) until places.size).firstOrNull { i ->
+            val typed = places[i].typed
+            typed == null || typed.paragraph != at.paragraph || typed.from !in at.from until at.to
+        }
+        return next ?: 0
     }
 
     private fun typedOn(page: PlacedPage, find: FindInNote): List<FoundPlace> = note.framesOn(page.id).flatMap { frame ->
+        val ids = note.paragraphsOf(frame.container)
         frame.layout.paragraphs.flatMapIndexed { index, paragraph ->
             find.placesIn(paragraph.text).mapNotNull { place ->
                 val areas = frame.layout.selectionRects(TextRange(TextPosition(index, place.first), TextPosition(index, place.last + 1)))
                     .map { it.movedBy(frame.textOriginX, frame.textOriginY) }
                 // None for words that went on to the next page's frame, which has them too.
-                if (areas.isEmpty()) null else FoundPlace(page.id, areas)
+                if (areas.isEmpty()) return@mapNotNull null
+                val at = frame.toContainerPosition(TextPosition(index, place.first))
+                FoundPlace(page.id, areas, ids.getOrNull(at.paragraph)?.let { TextPlace(it, at.offset, at.offset + place.last + 1 - place.first) })
             }
         }
     }

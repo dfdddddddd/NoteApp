@@ -136,7 +136,8 @@ The name is a placeholder. It lives in exactly two places —
 * **Room beside a PDF**: Page setup widens the paper at the left, the right or both, for one page or all
   of them, and what is on the page stays where it is.
 * **Search inside a note** (the magnifier, the note menu on a phone, or Ctrl+F): typed text, handwriting that was read and
-  the text of imported PDFs, marked on the page, with next and previous.
+  the text of imported PDFs, marked on the page, with next and previous. **Replace** (Ctrl+H) writes something else in place
+  of typed words, one place at a time or all at once, and one undo takes it back.
 * Add, insert, duplicate, reorder, clear and delete pages; set paper and background per page or for
   the whole note.
 * Continuous autosave with no save button, and recovery of work committed before an abrupt exit.

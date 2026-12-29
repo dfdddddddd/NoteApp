@@ -94,10 +94,11 @@ import com.example.noteapp.ui.note.canvas.PageThumbnail
 import com.example.noteapp.ui.note.canvas.PageThumbnailSidebar
 import com.example.noteapp.ui.note.canvas.ZoomControls
 import com.example.noteapp.ui.note.canvas.visibleRectIn
-import com.example.noteapp.ui.note.find.FIND_BAR_HEIGHT
 import com.example.noteapp.ui.note.find.FindBar
+import com.example.noteapp.ui.note.find.FindFocus
 import com.example.noteapp.ui.note.find.FindMarks
 import com.example.noteapp.ui.note.find.NoteFinder
+import com.example.noteapp.ui.note.find.findBarHeight
 import com.example.noteapp.ui.note.pdf.message
 import com.example.noteapp.ui.note.text.NoteTextBinding
 import com.example.noteapp.ui.note.text.TextInputAnchor
@@ -507,16 +508,18 @@ fun NoteEditorScreen(
     val pagesShown = if (openNotes == null) previews.sidebarShown else pagesOnPhone
 
     val find by viewModel.finder.state.collectAsState()
-    var findFocused by remember { mutableStateOf(false) }
+    var findFocused by remember { mutableStateOf(FindFocus.NONE) }
+    var replacement by rememberSaveable { mutableStateOf("") }
     var findAsked by remember { mutableStateOf(0) }
     val openFind = { findAsked += 1; viewModel.find() }
+    val openReplace = { openFind(); viewModel.finder.setReplacing(true) }
     val closeFind = {
         viewModel.finder.close()
-        findFocused = false
+        findFocused = FindFocus.NONE
         if (hasFocus) runCatching { focusRequester.requestFocus() }
         Unit
     }
-    val findInset = with(androidx.compose.ui.platform.LocalDensity.current) { FIND_BAR_HEIGHT.toPx() }
+    val findInset = with(androidx.compose.ui.platform.LocalDensity.current) { findBarHeight(find.replacing).toPx() }
     LaunchedEffect(state.documentRevision, state.textCaretRevision, state.layout) { viewModel.finder.refresh() }
     LaunchedEffect(find.moves) {
         val place = find.currentPlace ?: return@LaunchedEffect
@@ -528,7 +531,7 @@ fun NoteEditorScreen(
 
     val onKeyEvent: (KeyEvent) -> Boolean = { event ->
         // What is typed into the search is the search's: the canvas would take Delete for its own.
-        if (findFocused) handleFindKey(event, viewModel.finder, closeFind) else handleEditorKey(
+        if (findFocused != FindFocus.NONE) handleFindKey(event, viewModel.finder, { viewModel.replaceFound(replacement) }.takeIf { findFocused == FindFocus.REPLACEMENT }, closeFind) else handleEditorKey(
             event = event,
             viewModel = viewModel,
             workspace = onWorkspaceCommand,
@@ -545,6 +548,7 @@ fun NoteEditorScreen(
             layout = state.layout,
             viewportState = viewportState,
             find = openFind,
+            replace = openReplace,
         )
     }
 
@@ -932,12 +936,18 @@ fun NoteEditorScreen(
                         onClose = closeFind,
                         onReadHandwriting = viewModel::readHandwritingNow,
                         onFocus = { findFocused = it },
+                        onReplacing = viewModel.finder::setReplacing,
+                        onExact = viewModel.finder::setExact,
+                        replacement = replacement,
+                        onReplacement = { replacement = it },
+                        onReplace = { viewModel.replaceFound(replacement) },
+                        onReplaceAll = { viewModel.replaceAllFound(replacement) },
                         asked = findAsked,
                         modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
                     )
                 }
                 // Under the search, when both are there.
-                val barTop = if (find.open) FIND_BAR_HEIGHT else 8.dp
+                val barTop = if (find.open) findBarHeight(find.replacing) else 8.dp
                 val maths by (viewModel.selectedMaths?.state ?: NO_MATHS).collectAsState()
                 val mistakes = maths?.takeIf { it.isOnPage }?.mistakes.orEmpty()
                 val marks = remember(mistakes, state.documentRevision) { viewModel.mathsMarks(mistakes) }
@@ -1242,11 +1252,12 @@ internal fun ClearPageDialog(
  *
  * Unhandled keys are passed on rather than swallowed, so typing somewhere else still works.
  */
-private fun handleFindKey(event: KeyEvent, finder: NoteFinder, close: () -> Unit): Boolean {
+/** The keys of the search. [replace] is what Enter does in the field for what to put in place of the words. */
+private fun handleFindKey(event: KeyEvent, finder: NoteFinder, replace: (() -> Unit)?, close: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     when (event.key) {
         Key.Escape -> close()
-        Key.Enter, Key.NumPadEnter -> if (event.isShiftPressed) finder.previous() else finder.next()
+        Key.Enter, Key.NumPadEnter -> if (replace != null) replace() else if (event.isShiftPressed) finder.previous() else finder.next()
         else -> return false
     }
     return true
@@ -1261,6 +1272,7 @@ private fun handleEditorKey(
     viewportState: CanvasViewportState,
     context: KeyContext,
     find: () -> Unit,
+    replace: () -> Unit,
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val stroke = event.toKeyStroke()
@@ -1294,6 +1306,10 @@ private fun handleEditorKey(
     return when (action.command) {
         KeyCommand.FIND -> {
             find()
+            true
+        }
+        KeyCommand.REPLACE -> {
+            replace()
             true
         }
         KeyCommand.UNDO -> {
