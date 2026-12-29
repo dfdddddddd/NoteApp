@@ -36,7 +36,8 @@ Without the file a release is built all the same, but unsigned, and Android will
 
 ## 3. Build
 
-Raise `versionCode` and `versionName` in `androidApp/build.gradle.kts`, and `AppInfo.VERSION`. Then, for your own
+Raise `versionCode` and `versionName` in `androidApp/build.gradle.kts`, and `AppInfo.VERSION`, and both numbers in
+`watchApp/build.gradle.kts` too ([the watch app](WATCH.md)). Then, for your own
 tablet:
 
 ```bash

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#1E4B6D</color>
+
+    <style name="Theme.NoteAppWatch" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <!-- The screens do it themselves, or it would be in the way of dragging a page. -->
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>
