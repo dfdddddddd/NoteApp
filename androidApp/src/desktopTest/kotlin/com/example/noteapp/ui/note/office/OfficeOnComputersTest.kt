@@ -52,9 +52,9 @@ class OfficeOnComputersTest {
     private val a4 = ImportRoom.Pages(PageSize.DEFAULT)
 
     /** With the variable NOTEAPP_SHOW set to a folder, what was drawn is put there to be looked at. */
-    private fun show(name: String) {
+    private fun show(name: String, from: Int = 1) {
         val into = System.getenv("NOTEAPP_SHOW")?.let(::File) ?: return
-        for (page in note.state.pages().drop(1)) {
+        for (page in note.state.pages().drop(from)) {
             val ref = note.state.pdfPageOf(page) ?: continue
             openPdf(note.assetPath(ref.asset).asFile()).use { pdf ->
                 val (w, h) = pdf.size(ref.index)
@@ -102,6 +102,17 @@ class OfficeOnComputersTest {
             val result = importer.prepareSheets(file.readBytes(), a4)
             println("${file.name}: ${(result as? OfficeImportResult.Ready)?.let(importer::commit) ?: result}")
             showTables(file.nameWithoutExtension)
+        }
+    }
+
+    /** The same for `.pptx`: each file's slides, as pages. */
+    @Test
+    fun slidesOfOnesOwn() {
+        for (file in System.getenv("NOTEAPP_OFFICE")?.let(::File)?.listFiles().orEmpty().filter { it.extension == "pptx" }) {
+            val before = note.state.pages().size
+            val result = importer.prepareSlides(file.readBytes(), a4)
+            println("${file.name}: ${(result as? OfficeImportResult.Ready)?.let(importer::commit) ?: result}")
+            show(file.nameWithoutExtension, before)
         }
     }
 }

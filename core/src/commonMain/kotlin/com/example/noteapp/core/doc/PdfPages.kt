@@ -162,6 +162,24 @@ object PdfPlacement {
         }
     }
 
+    /** On sheets of [paper]: as wide as it allows, and as many below each other as fit whole. One list for each sheet. */
+    fun forPaper(pageSizes: List<Pair<Float, Float>>, paper: PageSize, margin: Float = 36f): List<List<Transform>> {
+        val width = (paper.widthPoints - margin * 2f).coerceAtLeast(MIN_WIDTH)
+        val height = (paper.heightPoints - margin * 2f).coerceAtLeast(MIN_WIDTH)
+        val sheets = ArrayList<MutableList<Transform>>()
+        var y = 0f
+        for ((w, h) in pageSizes) {
+            val scale = minOf(width / w, height / h)
+            if (sheets.isEmpty() || y + h * scale > margin + height + 0.01f) {
+                sheets += ArrayList<Transform>()
+                y = margin
+            }
+            sheets.last() += Transform((paper.widthPoints - w * scale) / 2, y, w * scale, h * scale)
+            y += h * scale + GAP_POINTS
+        }
+        return sheets
+    }
+
     /** The smallest rectangle around all of [rects], or null for none. */
     fun union(rects: List<RectPt>): RectPt? = rects.reduceOrNull { a, b ->
         RectPt(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))

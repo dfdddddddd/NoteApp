@@ -430,19 +430,3 @@ class XlsxReader private constructor(private val file: OfficePackage, private va
         )
     }
 }
-
-/** Which of the app's four kinds of letters stands in for a font by its name. */
-internal object OfficeFonts {
-    private val SERIF = listOf("times", "cambria", "georgia", "garamond", "book antiqua", "bookman", "palatino", "century", "constantia", "serif", "didot", "baskerville", "minion", "roman")
-    private val EVEN = listOf("courier", "consolas", "mono", "lucida console", "menlo", "code")
-
-    fun familyOf(name: String): FontFamily {
-        val plain = name.lowercase()
-        return when {
-            EVEN.any { it in plain } -> FontFamily.MONOSPACE
-            "sans" in plain || "century gothic" in plain -> FontFamily.SANS_SERIF
-            SERIF.any { it in plain } -> FontFamily.SERIF
-            else -> FontFamily.SANS_SERIF
-        }
-    }
-}

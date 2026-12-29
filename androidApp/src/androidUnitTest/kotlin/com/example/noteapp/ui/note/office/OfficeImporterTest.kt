@@ -190,4 +190,65 @@ class OfficeImporterTest {
         val put = (System.nanoTime() - before) / 1_000_000
         assertTrue(put < 3_000, "$put ms")
     }
+
+    private fun slides(count: Int): ByteArray {
+        val office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        fun relations(all: List<Triple<String, String, String>>) = "<Relationships>" + all.joinToString("") { (id, type, target) -> """<Relationship Id="$id" Type="$office/$type" Target="$target"/>""" } + "</Relationships>"
+        val red = """<p:sp><p:spPr><a:xfrm><a:off x="1270000" y="1270000"/><a:ext cx="1270000" cy="1270000"/></a:xfrm><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></p:spPr></p:sp>"""
+        return java.io.ByteArrayOutputStream().also { out ->
+            java.util.zip.ZipOutputStream(out).use { zip ->
+                fun put(name: String, text: String) { zip.putNextEntry(java.util.zip.ZipEntry(name)); zip.write(text.toByteArray()); zip.closeEntry() }
+                put("_rels/.rels", relations(listOf(Triple("r", "officeDocument", "ppt/presentation.xml"))))
+                put("ppt/presentation.xml", """<p:presentation xmlns:r="$office"><p:sldIdLst>${List(count) { """<p:sldId r:id="s$it"/>""" }.joinToString("")}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>""")
+                put("ppt/_rels/presentation.xml.rels", relations(List(count) { Triple("s$it", "slide", "slides/$it.xml") }))
+                for (i in 0 until count) put("ppt/slides/$i.xml", "<p:sld><p:cSld><p:spTree>$red</p:spTree></p:cSld></p:sld>")
+            }
+        }.toByteArray()
+    }
+
+    @Test
+    fun slidesComeAsPagesOfTheirOwnSize() {
+        val done = importer.commit(assertIs<OfficeImportResult.Ready>(importer.prepareSlides(slides(3), a4)))
+
+        assertEquals(OfficeImportResult.Done(tables = 0, pages = 3, slides = true), done)
+        val pages = note.state.pages().drop(1)
+        assertEquals(listOf(0, 1, 2), pages.map { note.state.pdfPageOf(it)!!.index })
+        assertEquals(960f to 540f, note.state.pageSize(pages[0]).let { it.widthPoints to it.heightPoints })
+        assertEquals(Color.RED, drawn[2].getPixel(150, 150))
+        assertEquals(Color.WHITE, drawn[2].getPixel(50, 50))
+        note.document.undo()
+        assertEquals(1, note.state.pageCount())
+    }
+
+    @Test
+    fun slidesAsPicturesLieSeveralToAnOrdinaryPageAndCanBeMoved() {
+        importer.commit(assertIs<OfficeImportResult.Ready>(importer.prepareSlides(slides(4), a4, asPictures = true)))
+
+        val pages = note.state.pages().drop(1)
+        val placed = pages.map { note.state.placedPdfsOn(it) }
+        assertEquals(listOf(2, 2), placed.map { it.size })
+        assertEquals(listOf(0, 1, 2, 3), placed.flatten().map { it.ref.index })
+        for ((page, things) in pages.zip(placed)) {
+            val paper = note.state.pageSize(page)
+            assertEquals(PageSize.DEFAULT.widthPoints, paper.widthPoints)
+            for (thing in things) {
+                assertEquals(960f / 540f, thing.transform.width / thing.transform.height, 0.01f)
+                assertTrue(!thing.locked && thing.transform.bounds.bottom <= paper.heightPoints - 35.9f)
+            }
+            assertTrue(things[0].transform.bounds.bottom < things[1].transform.y)
+        }
+        note.document.undo()
+        assertEquals(1, note.state.pageCount())
+    }
+
+    @Test
+    fun aFileOfTheOtherKindSaysWhichWasAskedFor() {
+        val before = note.state.pageCount()
+        val refused = importer.prepareSlides(sheet(2, 2), a4)
+        assertEquals(OfficeImportResult.Refused(OfficeProblem.NOT_THIS_KIND), refused)
+        assertTrue("PowerPoint" in refused.message(ofSlides = true))
+        assertTrue("Excel" in importer.prepareSheets(slides(1), a4).message())
+        assertEquals(OfficeImportResult.Empty, importer.prepareSlides(slides(0), a4))
+        assertEquals(before, note.state.pageCount())
+    }
 }

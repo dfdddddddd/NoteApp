@@ -66,6 +66,10 @@ internal fun endingsOf(types: List<String>): List<String> = types.flatMap {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> listOf("xlsx")
         "application/vnd.openxmlformats-officedocument.spreadsheetml.template" -> listOf("xltx")
         "application/vnd.ms-excel.sheet.macroEnabled.12" -> listOf("xlsm")
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" -> listOf("pptx")
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow" -> listOf("ppsx")
+        "application/vnd.openxmlformats-officedocument.presentationml.template" -> listOf("potx")
+        "application/vnd.ms-powerpoint.presentation.macroEnabled.12" -> listOf("pptm")
         else -> emptyList()
     }
 }

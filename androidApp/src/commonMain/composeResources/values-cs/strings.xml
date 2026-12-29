@@ -326,6 +326,14 @@
     <string name="sheet_too_many_columns">List „%1$s“ je vložen jako stránky, na které lze psát: má %2$s sloupců a tabulka jich může mít nejvýš %3$s.</string>
     <string name="sheet_too_large_for_page">List „%1$s“ je vložen jako stránky, na které lze psát: jako tabulka by se nevešel na jednu stránku.</string>
     <string name="sheet_too_small_to_read">List „%1$s“ je vložen jako stránky, na které lze psát: jako tabulka by na tomto papíru byl příliš malý na čtení.</string>
+    <string name="slides_not_powerpoint">Tento soubor není z PowerPointu.</string>
+    <string name="slides_empty">V tomto souboru nejsou žádné snímky.</string>
+    <string name="slides_left_out">Grafy a některé obrázky nebylo možné zobrazit. Takový soubor uložte v PowerPointu jako PDF a vložte to.</string>
+    <string name="slides_how">Jak snímky vložit?</string>
+    <string name="slides_as_pages">Jako stránky</string>
+    <string name="slides_as_pages_about">Každý snímek je samostatná stránka, na kterou lze psát. Snímek zůstává na místě.</string>
+    <string name="slides_as_pictures">Jako obrázky</string>
+    <string name="slides_as_pictures_about">Několik snímků na stránku. Každý lze přesunout, zvětšit, zmenšit i smazat a psát vedle něj.</string>
     <string name="scan_unreadable">Fotografii nelze přečíst.</string>
     <string name="action_close">Zavřít</string>
     <string name="scan_whole_photo">Celá fotka</string>
@@ -437,6 +445,7 @@
     <string name="graph_problem_cannot">Takovou rovnici NoteApp zatím nakreslit neumí.</string>
     <string name="insert_pdf">PDF</string>
     <string name="insert_sheet">Tabulka z Excelu</string>
+    <string name="insert_slides">Snímky z PowerPointu</string>
     <string name="insert_scan_camera">Skenovat fotoaparátem</string>
     <string name="insert_scan_photo">Skenovat z fotky</string>
     <string name="insert_template_page">Stránka ze šablony</string>
@@ -1291,6 +1300,12 @@
         <item quantity="few">Vloženy %1$d tabulky.</item>
         <item quantity="many">Vloženo %1$d tabulky.</item>
         <item quantity="other">Vloženo %1$d tabulek.</item>
+    </plurals>
+    <plurals name="slides_imported">
+        <item quantity="one">Vložen %1$d snímek.</item>
+        <item quantity="few">Vloženy %1$d snímky.</item>
+        <item quantity="many">Vloženo %1$d snímku.</item>
+        <item quantity="other">Vloženo %1$d snímků.</item>
     </plurals>
     <plurals name="pdf_imported">
         <item quantity="one">Vložena %1$d stránka.</item>

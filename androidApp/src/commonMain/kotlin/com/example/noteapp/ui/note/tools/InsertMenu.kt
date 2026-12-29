@@ -26,6 +26,7 @@ enum class InsertAction(val label: StringResource, val icon: DrawableResource, v
     IMAGE(Res.string.picture, Res.drawable.ic_image, InsertGroup.BRING_IN),
     PDF(Res.string.insert_pdf, Res.drawable.ic_picture_as_pdf, InsertGroup.BRING_IN),
     SHEET(Res.string.insert_sheet, Res.drawable.ic_grid_view, InsertGroup.BRING_IN),
+    SLIDES(Res.string.insert_slides, Res.drawable.ic_slideshow, InsertGroup.BRING_IN),
     SCAN_CAMERA(Res.string.insert_scan_camera, Res.drawable.ic_document_scanner, InsertGroup.BRING_IN),
     SCAN_PHOTO(Res.string.insert_scan_photo, Res.drawable.ic_add_photo_alternate, InsertGroup.BRING_IN),
     PAGE_FROM_TEMPLATE(Res.string.insert_template_page, Res.drawable.ic_dashboard, InsertGroup.BRING_IN),

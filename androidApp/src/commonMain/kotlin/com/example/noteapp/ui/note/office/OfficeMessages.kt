@@ -18,29 +18,35 @@ object OfficeTypes {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
         "application/vnd.ms-excel.sheet.macroEnabled.12",
     )
+    val SLIDES = listOf(
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+        "application/vnd.openxmlformats-officedocument.presentationml.template",
+        "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+    )
 }
 
 /** Numbers as they are written in the language of the app. */
 fun numberLookFor(language: String): NumberLook = if (language.startsWith("cs")) NumberLook.CZECH else NumberLook.INTERNATIONAL
 
-/** What to tell the person, in words that say what to do next. */
-fun OfficeImportResult.message(): String = when (this) {
+/** What to tell the person, in words that say what to do next. [ofSlides] when PowerPoint was asked for. */
+fun OfficeImportResult.message(ofSlides: Boolean = false): String = when (this) {
     is OfficeImportResult.Done -> listOfNotNull(
         tables.takeIf { it > 0 }?.let { appCount(Res.plurals.sheet_tables_imported, it) },
-        pages.takeIf { it > 0 }?.let { appCount(Res.plurals.pdf_imported, it) },
+        pages.takeIf { it > 0 }?.let { appCount(if (slides) Res.plurals.slides_imported else Res.plurals.pdf_imported, it) },
         // One reason is enough to read in passing.
         noTables.firstOrNull()?.let { (name, why) -> why.message(name) },
-        if (leftOut) appText(Res.string.office_left_out) else null,
+        if (leftOut) appText(if (slides) Res.string.slides_left_out else Res.string.office_left_out) else null,
     ).joinToString(" ")
     is OfficeImportResult.Refused -> when (problem) {
-        OfficeProblem.NOT_THIS_KIND -> appText(Res.string.sheet_not_excel)
+        OfficeProblem.NOT_THIS_KIND -> appText(if (ofSlides) Res.string.slides_not_powerpoint else Res.string.sheet_not_excel)
         OfficeProblem.PASSWORD -> appText(Res.string.office_password)
         OfficeProblem.OLD_FORMAT -> appText(Res.string.office_old_format)
         OfficeProblem.DAMAGED -> appText(Res.string.office_unreadable)
         OfficeProblem.TOO_LARGE -> appText(Res.string.office_too_large)
     }
     is OfficeImportResult.TooManyPages -> appText(Res.string.office_too_many_pages, count, MAX_PDF_IMPORT_PAGES)
-    OfficeImportResult.Empty -> appText(Res.string.sheet_empty)
+    OfficeImportResult.Empty -> appText(if (ofSlides) Res.string.slides_empty else Res.string.sheet_empty)
     is OfficeImportResult.Ready -> ""
 }
 

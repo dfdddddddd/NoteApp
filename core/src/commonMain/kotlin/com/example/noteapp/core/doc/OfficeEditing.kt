@@ -18,6 +18,9 @@ sealed interface ImportPiece {
     /** Pages of a stored PDF as pages of the note, from [first] on. */
     class PdfPages(val asset: String, val first: Int, val sizes: List<PageSize>) : ImportPiece
 
+    /** Pages of a stored PDF as things on new pages of [size], as many of those as [places] has lists. */
+    class PdfOnPaper(val size: PageSize, val asset: String, val first: Int, val places: List<List<Transform>>) : ImportPiece
+
     /** Pages of a stored PDF as things on a page that is there, from [first] on. */
     class PlacedPdf(val page: ObjectId, val asset: String, val first: Int, val places: List<Transform>) : ImportPiece
 }
@@ -34,6 +37,14 @@ fun NoteDocument.importPieces(label: String, pieces: List<ImportPiece>) {
             }
             is ImportPiece.PlacedTable -> fill(piece.page, piece.table, piece.x, piece.y)
             is ImportPiece.PdfPages -> piece.sizes.forEachIndexed { index, size -> pdfPage(piece.asset, piece.first + index, size) }
+            is ImportPiece.PdfOnPaper -> {
+                var index = piece.first
+                for (onOne in piece.places) {
+                    val page = create(type = ObjectTypes.PAGE, parent = DocumentState.ROOT)
+                    setSpec(page, Fields.PAGE_SIZE, piece.size)
+                    for (place in onOne) placedPdfPage(page, piece.asset, index++, place)
+                }
+            }
             is ImportPiece.PlacedPdf -> piece.places.forEachIndexed { index, place -> placedPdfPage(piece.page, piece.asset, piece.first + index, place) }
         }
     }

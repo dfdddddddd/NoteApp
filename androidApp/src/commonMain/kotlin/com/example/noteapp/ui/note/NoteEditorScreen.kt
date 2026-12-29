@@ -479,6 +479,30 @@ fun NoteEditorScreen(
             }
         }
     }
+    // Slides that were read, until it is chosen how they come in.
+    var slidesToPlace by remember { mutableStateOf<ByteArray?>(null) }
+    val importSlides = { bytes: ByteArray, asPictures: Boolean ->
+        scope.launch { imageMessage = viewModel.importSlides(bytes, asPictures, onScreen()).message(ofSlides = true) }
+    }
+    val pickSlides = rememberFilePicker { uri ->
+        if (uri != null) {
+            scope.launch {
+                val bytes = withContext(ioDispatcher) { files.readAll(uri) }
+                when {
+                    bytes == null -> imageMessage = appText(Res.string.error_file_unreadable)
+                    state.canvasMode == CanvasMode.PAGED -> slidesToPlace = bytes
+                    // On an endless page there are only things to place.
+                    else -> importSlides(bytes, true)
+                }
+            }
+        }
+    }
+    slidesToPlace?.let { bytes ->
+        com.example.noteapp.ui.note.office.SlidesDialog(onDismiss = { slidesToPlace = null }) { asPictures ->
+            slidesToPlace = null
+            importSlides(bytes, asPictures)
+        }
+    }
     scanPhoto?.let { bytes ->
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { scanPhoto = null },
@@ -606,6 +630,7 @@ fun NoteEditorScreen(
                                     com.example.noteapp.ui.note.tools.InsertAction.SCAN_PHOTO -> pickScanPhoto(listOf("image/*"))
                                     com.example.noteapp.ui.note.tools.InsertAction.PDF -> pickPdf(listOf("application/pdf"))
                                     com.example.noteapp.ui.note.tools.InsertAction.SHEET -> pickSheet(com.example.noteapp.ui.note.office.OfficeTypes.SHEETS)
+                                    com.example.noteapp.ui.note.tools.InsertAction.SLIDES -> pickSlides(com.example.noteapp.ui.note.office.OfficeTypes.SLIDES)
                                     // Asks for the shape first: inserting a 3x3 and leaving the
                                     // user to add rows one at a time was several taps for the
                                     // common case of knowing what you want.

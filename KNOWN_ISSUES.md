@@ -626,6 +626,25 @@ openpyxl. **None saved by Excel itself has been tried yet.**
 - At most 200 000 filled cells a sheet and 1 000 pages an import. Drawn pages are vectors on Android and
   pictures on computers and iPads, as in [exported PDFs](#windows-and-linux-milestone-12).
 
+### PowerPoint files: drawn, and not by PowerPoint
+
+`.pptx`, `.ppsx`, `.potx` and `.pptm` files, read by our own code in `core/office` and compared by eye with how LibreOffice shows
+the same files. Some of those were saved by PowerPoint, though only simple ones; **no large presentation of real work has been
+tried yet.**
+
+- Slides are drawn once, when they are brought in. Their text cannot be edited or found in the note.
+- **Letters are the app's own**, so lines can break elsewhere. Text that would run out of its box is made up to a fifth
+  smaller, or up to a half where PowerPoint shrinks text itself.
+- **Charts are an empty frame.** Pictures in EMF or WMF, as old files have, are left out. The app says so for both.
+  Saving as PDF in PowerPoint and importing that shows everything.
+- SmartArt is drawn from the drawing PowerPoint keeps in the file. Without one it is an empty frame too.
+- Shadows, glows, reflections, 3D and recoloured pictures look plain, patterns are one colour, and formulas are only the
+  letters in them. The usual shapes have their own outline; a rarer one becomes a rectangle.
+- No animations or films, no speaker notes, and everything that appears on a click is there at once. Hidden slides come too.
+- "As pages" or "as pictures" is asked in a note of pages. An endless note or a canvas always takes slides as pictures.
+- At most 1 000 slides. Drawn as vectors on Android and as pictures on computers and iPads, as in
+  [exported PDFs](#windows-and-linux-milestone-12).
+
 ### PDF pages are pictures: no links, no forms, no selecting text
 
 `PdfRenderer` draws a page and nothing else. You cannot select or copy a PDF's own text,

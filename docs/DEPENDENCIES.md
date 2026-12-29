@@ -287,7 +287,7 @@ The honest cost is that nothing has opened one of these files in Excel yet; KNOW
 and names the two likely culprits if a reader refuses it. If one does, adopting POI behind the same
 `XlsxWriter.write` call is a contained change.
 
-Reading `.xlsx` files goes the same way, in `core/office`. POI would have the same cost, and does not run on an
+Reading `.xlsx` and `.pptx` files goes the same way, in `core/office`. POI would have the same cost, and does not run on an
 iPad at all. Added is a small reader of XML, for Kotlin has none that is the same on every platform; the zip and its
 packing were there already. It acts on no document type and looks at sizes before it unpacks, so a
 file made to do harm cannot open other files or fill the memory.

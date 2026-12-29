@@ -1,6 +1,7 @@
 package com.example.noteapp.core.office
 
 import com.example.noteapp.core.doc.ArgbColor
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The arithmetic Office does on colours: lighter and darker shades of one, by hue, saturation and lightness. */
@@ -21,6 +22,21 @@ internal object OfficeColors {
     fun withSaturation(color: ArgbColor, change: (Double) -> Double): ArgbColor {
         val (h, s, l) = hsl(color)
         return rgb(color.alpha, h, change(s).coerceIn(0.0, 1.0), l)
+    }
+
+    /** Changes how much light there is of each colour, which is not how the numbers of a colour count it. */
+    fun withLight(color: ArgbColor, change: (Double) -> Double): ArgbColor {
+        fun channel(value: Int): Int {
+            val part = value / 255.0
+            return ofLight(change(if (part <= 0.04045) part / 12.92 else ((part + 0.055) / 1.055).pow(2.4)))
+        }
+        return ArgbColor.of(color.alpha, channel(color.red), channel(color.green), channel(color.blue))
+    }
+
+    /** A share of the light, from 0 to 1, as a number from 0 to 255. */
+    fun ofLight(share: Double): Int {
+        val light = share.coerceIn(0.0, 1.0)
+        return ((if (light <= 0.0031308) light * 12.92 else 1.055 * light.pow(1 / 2.4) - 0.055) * 255).roundToInt()
     }
 
     private fun hsl(color: ArgbColor): Triple<Double, Double, Double> {

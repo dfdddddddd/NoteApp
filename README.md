@@ -112,6 +112,8 @@ The name is a placeholder. It lives in exactly two places —
   equation. Or the same graph as a plain picture.
 * **Excel files**: Insert → Excel sheet brings in every sheet as a table you can go on typing in, cut to the
   filled cells. A sheet too large for a table comes as pages to write on, as a PDF does, and the app says why.
+* **PowerPoint files**: Insert → PowerPoint slides brings in the slides as pages to write on, or as pictures, several
+  to a page, that can be moved, resized and deleted.
 * Tables: insert and delete rows and columns, merge and split cells, Tab between them — and Tab in
   the last cell adds a row.
 * Cut, copy and paste with formatting intact, inside a note and between notes.

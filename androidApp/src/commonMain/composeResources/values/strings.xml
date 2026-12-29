@@ -332,6 +332,14 @@
     <string name="sheet_too_many_columns">“%1$s” came as pages to write on: it has %2$s columns, and a table can have %3$s.</string>
     <string name="sheet_too_large_for_page">“%1$s” came as pages to write on: as a table it would not fit on one page.</string>
     <string name="sheet_too_small_to_read">“%1$s” came as pages to write on: as a table on this paper it would be too small to read.</string>
+    <string name="slides_not_powerpoint">That file is not a PowerPoint file.</string>
+    <string name="slides_empty">There are no slides in that file.</string>
+    <string name="slides_left_out">Charts and some pictures could not be shown. For a file with those, save it as a PDF in PowerPoint and import that.</string>
+    <string name="slides_how">How should the slides come in?</string>
+    <string name="slides_as_pages">As pages</string>
+    <string name="slides_as_pages_about">Every slide is a page of its own to write on. It stays where it is.</string>
+    <string name="slides_as_pictures">As pictures</string>
+    <string name="slides_as_pictures_about">Several slides to a page. You can move, resize and delete each, and write next to them.</string>
     <string name="scan_unreadable">That photograph could not be read.</string>
     <string name="action_close">Close</string>
     <string name="scan_whole_photo">Whole photo</string>
@@ -443,6 +451,7 @@
     <string name="graph_problem_cannot">NoteApp cannot draw this kind of equation yet.</string>
     <string name="insert_pdf">PDF</string>
     <string name="insert_sheet">Excel sheet</string>
+    <string name="insert_slides">PowerPoint slides</string>
     <string name="insert_scan_camera">Scan with camera</string>
     <string name="insert_scan_photo">Scan from a photo</string>
     <string name="insert_template_page">Page from template</string>
@@ -1263,6 +1272,10 @@
     <plurals name="sheet_tables_imported">
         <item quantity="one">Imported %1$d table.</item>
         <item quantity="other">Imported %1$d tables.</item>
+    </plurals>
+    <plurals name="slides_imported">
+        <item quantity="one">Imported %1$d slide.</item>
+        <item quantity="other">Imported %1$d slides.</item>
     </plurals>
     <plurals name="pdf_imported">
         <item quantity="one">Imported %1$d page.</item>

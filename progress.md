@@ -304,3 +304,25 @@ _Last updated 29 December 2026. Branch `claude/project-thread-1yw4ko`._
 **Not working, or not there**
 
 - Charts and pictures in a sheet, formulas that go on working, `.xls` files. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+### Stage 2: PowerPoint
+
+**Done**
+
+- Insert → PowerPoint slides. A note of pages asks how: as pages to write on, or as pictures, several to an ordinary page, that can be moved, resized and deleted. An endless note and a canvas take them as pictures.
+- Drawn: text with its lists, colours and sizes, pictures, shapes, lines and arrows, groups, tables, SmartArt, backgrounds, and all that comes from the design of the presentation.
+- One undo takes the whole import away. English and Czech wording. No new library.
+
+**Tested, by automatic tests on a computer**
+
+- Reading, damaged files, both ways of bringing slides in, and on a computer the whole way through a real PDF.
+- By eye, next to LibreOffice: 13 presentations, among them simple ones saved by PowerPoint and designs that come with LibreOffice.
+
+**Still to test**
+
+- A large presentation of real work.
+- Choosing a file, the question and moving slides as pictures, on a real tablet.
+
+**Not working, or not there**
+
+- Charts are an empty frame, and the app says so. Animations, shadows and old EMF pictures are missing. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

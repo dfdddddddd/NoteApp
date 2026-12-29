@@ -16,6 +16,7 @@ import com.example.noteapp.core.office.NoTable
 import com.example.noteapp.core.office.NumberLook
 import com.example.noteapp.core.office.OfficeException
 import com.example.noteapp.core.office.OfficeProblem
+import com.example.noteapp.core.office.PptxReader
 import com.example.noteapp.core.office.SheetPages
 import com.example.noteapp.core.office.SheetPlacement
 import com.example.noteapp.core.office.XlsxReader
@@ -39,13 +40,15 @@ sealed interface ImportRoom {
 
 sealed interface OfficeImportResult {
     /** Read, drawn and stored, and not in the note yet; see [OfficeImporter.commit]. */
-    class Ready(internal val parts: List<Part>, internal val asset: String?, val done: Done) : OfficeImportResult
+    class Ready(internal val parts: List<Part>, internal val asset: String?, val done: Done, /** Where slides go as pictures. */ internal val paper: PageSize? = null) : OfficeImportResult
 
     data class Done(
         val tables: Int,
         val pages: Int,
         /** Sheets that came as pages, and why. */
         val noTables: List<Pair<String, NoTable>> = emptyList(),
+        /** Slides, of which [pages] are pictures on ordinary pages or pages themselves. */
+        val slides: Boolean = false,
         /** Charts and pictures that are not in the note. */
         val leftOut: Boolean = false,
     ) : OfficeImportResult
@@ -63,12 +66,12 @@ sealed interface OfficeImportResult {
 }
 
 /**
- * Brings files of Excel into a note, by the same rules as [PdfImporter]: everything slow happens in
- * [prepareSheets], which does not touch the document, and [commit] is one quick edit and one undo step. A
+ * Brings files of Excel and PowerPoint into a note, by the same rules as [PdfImporter]: everything slow happens in
+ * [prepareSheets] and [prepareSlides], which do not touch the document, and [commit] is one quick edit and one undo step. A
  * file that cannot be read leaves the note exactly as it was.
  *
  * A sheet becomes a table. One that cannot be a table is drawn on the pages of a PDF, and that is
- * imported as any PDF is: it lies fixed under what is written on it, and exports as itself.
+ * imported as any PDF is, and so are slides: it lies fixed under what is written on it, and exports as itself.
  */
 class OfficeImporter(
     private val note: NoteStore.OpenNote,
@@ -105,6 +108,33 @@ class OfficeImporter(
         }
         val done = OfficeImportResult.Done(parts.count { it is OfficeImportResult.Part.Table }, drawing.pages.size, whyNot, book.hasDrawings)
         return drawing.finished(parts, done)
+    }
+
+    /**
+     * Reads a presentation and draws every slide, to go in as pages or - [asPictures], in a note of pages - as things on
+     * ordinary pages, several to one. An endless note takes them as things either way. Not on the main thread.
+     */
+    fun prepareSlides(bytes: ByteArray, room: ImportRoom, asPictures: Boolean = false): OfficeImportResult {
+        if (bytes.size > PdfImporter.MAX_BYTES) return OfficeImportResult.Refused(OfficeProblem.TOO_LARGE)
+        val deck = try {
+            PptxReader.read(bytes, deflate)
+        } catch (refused: OfficeException) {
+            return OfficeImportResult.Refused(refused.problem)
+        }
+        if (deck.slides.isEmpty()) return OfficeImportResult.Empty
+
+        val painter = SlidePainter(deck, FontGlyphMetrics())
+        val drawing = Drawing()
+        val part = drawing.add(deck.slides.map { slide -> Page(deck.widthPoints, deck.heightPoints) { painter.draw(it, slide) } })
+        val finished = try {
+            drawing.finished(listOf(part), OfficeImportResult.Done(0, deck.slides.size, slides = true))
+        } catch (refused: OfficeException) {
+            // A picture is only unpacked when it is drawn.
+            return OfficeImportResult.Refused(refused.problem)
+        }
+        if (finished !is OfficeImportResult.Ready) return finished
+        val paper = (room as? ImportRoom.Pages)?.paper?.takeIf { asPictures }
+        return OfficeImportResult.Ready(finished.parts, finished.asset, finished.done.copy(leftOut = deck.hasGaps || painter.missedPictures), paper)
     }
 
     private sealed interface Placed {
@@ -155,7 +185,7 @@ class OfficeImporter(
             ready.parts.map { part ->
                 when (part) {
                     is OfficeImportResult.Part.Table -> ImportPiece.TablePage(checkNotNull(part.page), part.table, SheetPlacement.MARGIN_POINTS, SheetPlacement.MARGIN_POINTS)
-                    is OfficeImportResult.Part.Pages -> ImportPiece.PdfPages(checkNotNull(ready.asset), part.first, part.sizes.map { (w, h) -> pdfPageSize(w, h) })
+                    is OfficeImportResult.Part.Pages -> if (ready.paper != null) ImportPiece.PdfOnPaper(ready.paper, checkNotNull(ready.asset), part.first, PdfPlacement.forPaper(part.sizes, ready.paper)) else ImportPiece.PdfPages(checkNotNull(ready.asset), part.first, part.sizes.map { (w, h) -> pdfPageSize(w, h) })
                 }
             },
         )

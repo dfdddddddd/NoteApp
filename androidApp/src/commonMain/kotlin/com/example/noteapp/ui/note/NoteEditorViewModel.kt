@@ -1917,7 +1917,17 @@ class NoteEditorViewModel(
     }
 
     /** Imports an Excel file, each sheet as a table where it can be one. As [importPdf] otherwise. */
-    suspend fun importSheets(bytes: ByteArray, visible: com.example.noteapp.core.doc.RectPt? = null): com.example.noteapp.ui.note.office.OfficeImportResult {
+    suspend fun importSheets(bytes: ByteArray, visible: com.example.noteapp.core.doc.RectPt? = null): com.example.noteapp.ui.note.office.OfficeImportResult =
+        importOffice(visible) { importer, room -> importer.prepareSheets(bytes, room) }
+
+    /** Imports a PowerPoint file, each slide as a page or as a thing on one. As [importPdf] otherwise. */
+    suspend fun importSlides(bytes: ByteArray, asPictures: Boolean, visible: com.example.noteapp.core.doc.RectPt? = null): com.example.noteapp.ui.note.office.OfficeImportResult =
+        importOffice(visible) { importer, room -> importer.prepareSlides(bytes, room, asPictures) }
+
+    private suspend fun importOffice(
+        visible: com.example.noteapp.core.doc.RectPt?,
+        prepare: (com.example.noteapp.ui.note.office.OfficeImporter, com.example.noteapp.ui.note.office.ImportRoom) -> com.example.noteapp.ui.note.office.OfficeImportResult,
+    ): com.example.noteapp.ui.note.office.OfficeImportResult {
         val opened = open ?: return com.example.noteapp.ui.note.office.OfficeImportResult.Refused(com.example.noteapp.core.office.OfficeProblem.DAMAGED)
         val state = _state.value
         val room = when (state.canvasMode) {
@@ -1927,7 +1937,7 @@ class NoteEditorViewModel(
         }
         val look = com.example.noteapp.ui.note.office.numberLookFor(com.example.noteapp.language.presentLanguage())
         val importer = com.example.noteapp.ui.note.office.OfficeImporter(opened, deflate, look)
-        val prepared = withContext(ioDispatcher) { importer.prepareSheets(bytes, room) }
+        val prepared = withContext(ioDispatcher) { prepare(importer, room) }
         if (prepared !is com.example.noteapp.ui.note.office.OfficeImportResult.Ready) return prepared
         val page = opened.state.pages().first()
         if (room !is com.example.noteapp.ui.note.office.ImportRoom.Pages) textController?.sync(_state.value.layout)
