@@ -22,9 +22,9 @@ android {
         applicationId = "com.example.noteapp"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 35
+        versionCode = 36
         // Must equal AppInfo.VERSION; VersionTest asserts it.
-        versionName = "0.12.4-m14"
+        versionName = "0.13.0-m14"
         // What it is called under its icon. Not a test build's name, which can be beside the real one.
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // Each variant puts its own over this, below; the tests' manifest is merged from here.
@@ -297,7 +297,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb, org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi)
             packageName = "NoteApp"
-            packageVersion = "0.12.4"
+            packageVersion = "0.13.0"
             description = "Handwritten notes"
             vendor = "NoteApp"
             // The parts of Java it needs, by `suggestRuntimeModules`, and what that cannot see: secure
