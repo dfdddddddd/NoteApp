@@ -5,3 +5,7 @@
 
 # PDFBox can read JPEG 2000 pictures with a library of its own, which this app has never had.
 -dontwarn com.gemalto.jp2.**
+
+# Ktor asks whether a debugger is there by a part of Java that Android has not, and takes its absence for a no.
+-dontwarn java.lang.management.ManagementFactory
+-dontwarn java.lang.management.RuntimeMXBean
