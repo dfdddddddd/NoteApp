@@ -448,6 +448,39 @@ class EditorScreenTest {
         compose.onNodeWithTag(com.example.noteapp.ui.note.find.FIND_FIELD_TAG).assertDoesNotExist()
     }
 
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test
+    @Config(qualifiers = "w390dp-h800dp-mdpi")
+    fun wordsAreReplacedOnAPhoneAndUndoBringsThemBack() {
+        open(pages = 1)
+        val page = editor.state.value.pages.single().id
+        editor.addTextBoxAt(page, 60f, 60f)
+        waitFor { editor.state.value.editingText }
+        editor.typeText("law and law and law")
+        fun text() = editor.textController!!.frames.framesOn(page).single().layout.paragraphs.single().text
+        editor.find()
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        fun settled(condition: () -> Boolean) = waitFor { looper.idleFor(java.time.Duration.ofMillis(50)); condition() }
+        val finder = editor.finder
+        settled { finder.state.value.open }
+        compose.onNodeWithTag(com.example.noteapp.ui.note.find.FIND_FIELD_TAG).performTextInput("law")
+        settled { finder.state.value.places.size == 3 }
+        compose.onNodeWithContentDescription("Replace").performClick()
+        val field = compose.onNodeWithTag(com.example.noteapp.ui.note.find.REPLACE_FIELD_TAG)
+        field.performClick()
+        field.performTextInput("rule")
+        // Enter replaces the place the search stands on, and is not a new line on the page.
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Enter) }
+        settled { !finder.state.value.stale && finder.state.value.places.size == 2 }
+        assertEquals("rule and law and law", text())
+        compose.onNodeWithTag(com.example.noteapp.ui.note.find.REPLACE_ALL_TAG).assertIsDisplayed().performClick()
+        settled { !finder.state.value.stale && finder.state.value.places.isEmpty() }
+        assertEquals("rule and rule and rule", text())
+        assertEquals("Replaced 2 times.", editor.state.value.message)
+        editor.undo()
+        settled { text() == "rule and law and law" }
+    }
+
     @Test
     fun aNoteOfOnePageHasNoListOfPages() {
         open(pages = 1)

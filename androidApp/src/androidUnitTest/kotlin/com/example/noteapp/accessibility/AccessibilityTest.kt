@@ -204,6 +204,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         waitFor { editor.state.value.editingText }
         editor.typeText("The law"); compose.waitForIdle(); check("editor: typing")
         editor.finder.open(0); compose.waitForIdle(); check("editor: find")
+        editor.finder.setReplacing(true); compose.waitForIdle(); check("editor: replace")
         allIsWell(atLeast = 5)
     }
 

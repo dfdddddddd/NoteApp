@@ -9,8 +9,10 @@ import com.example.noteapp.core.recognition.RecognisedBlock
  *
  * Accents and case are ignored as everywhere, and the words have to follow each other as they were
  * typed: somebody searching a page for "second law" does not want every "law" on it.
+ *
+ * With [exact], accents and case do matter: for replacing `cas` without touching `čas`.
  */
-class FindInNote(query: String) {
+class FindInNote(private val query: String, private val exact: Boolean = false) {
     private val wanted: String = SearchText.foldQuery(query).replace(SPACES, " ")
     private val wantedJoined: String = wanted.filterNot { it.isWhitespace() }
 
@@ -21,10 +23,12 @@ class FindInNote(query: String) {
         if (isEmpty || text.isEmpty()) return emptyList()
         val folded = SearchText.fold(text)
         val places = ArrayList<IntRange>()
+        val asTyped = query.trim().replace(SPACES, " ")
         var from = folded.folded.indexOf(wanted)
         while (from >= 0) {
             val end = from + wanted.length
-            places += folded.originalIndex(from)..folded.originalIndex(end - 1)
+            val place = folded.originalIndex(from)..folded.originalIndex(end - 1)
+            if (!exact || text.substring(place) == asTyped) places += place
             from = folded.folded.indexOf(wanted, end)
         }
         return places
@@ -50,6 +54,7 @@ class FindInNote(query: String) {
                 from.toFloat() / text.length..to.toFloat() / text.length
             }.distinct()
         }
+        if (exact) return emptyList()
         val otherwise = (listOf(text) + line.alternatives).any { reading ->
             val folded = SearchText.fold(reading).folded
             wanted in folded || wantedJoined in folded.filterNot { it.isWhitespace() }

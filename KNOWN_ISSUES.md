@@ -80,7 +80,7 @@ What remains open:
 |---|---|
 | Grouping a selection (needs a group object type in the format) | not yet scheduled; it was listed for 6 and is not in it |
 | Rotating, cropping and describing a picture from the screen; a new note from a PDF; scanning several pages into one note | not yet scheduled |
-| Find and replace in typed text; converting handwriting to typed text | not yet scheduled |
+| Converting handwriting to typed text | not yet scheduled |
 | Sync with a NAS | after 9 |
 | A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
@@ -154,6 +154,12 @@ there; a finger held still for a moment first selects. A pen and a mouse select 
 the caret moves and when the keyboard comes up, but not while the page is being moved, so that one can look something up
 elsewhere. With a pen chosen, moving the page beside a box no longer ends typing in it; a tap there does. **Tested** with a view as
 small as the keyboard leaves it, not with a real keyboard.
+
+### Replacing words
+
+Only typed text can be replaced: what is found in handwriting and PDFs stays as it is, and is passed over by *Replace all*. A phrase
+that goes over from one page to the next is not found, and so not replaced. Capitals are not carried over: `Law` becomes `rule`.
+Tested in the editor on a computer, not on a device.
 
 ### Writing together has not been between two real devices
 

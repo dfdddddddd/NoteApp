@@ -58,7 +58,12 @@ import com.example.noteapp.core.doc.pageSize
 import com.example.noteapp.core.doc.pages
 import com.example.noteapp.core.doc.pastePicture
 import com.example.noteapp.core.doc.pasteRecording
+import com.example.noteapp.core.doc.paragraphIdsOf
 import com.example.noteapp.core.doc.pdfPageOf
+import com.example.noteapp.core.doc.Replaced
+import com.example.noteapp.core.doc.TextPlace
+import com.example.noteapp.core.doc.replaceText
+import com.example.noteapp.core.search.FindInNote
 import com.example.noteapp.core.doc.placeAudioTrack
 import com.example.noteapp.core.doc.scrollAxis
 import com.example.noteapp.core.doc.scrollWidthPoints
@@ -1385,6 +1390,20 @@ class NoteEditorViewModel(
                 return controller.frames.editableFramesOn(page)
             }
 
+            override fun paragraphsOf(container: ObjectId) = open?.state?.paragraphIdsOf(container).orEmpty()
+
+            override suspend fun replace(places: List<TextPlace>, find: FindInNote, with: String): Replaced {
+                val note = open ?: return Replaced(0, 0)
+                // A caret in one of the paragraphs would type on in what is no longer there.
+                exitText()
+                val replaced = withContext(ioDispatcher) { documentLock.withLock { runCatching { note.document.replaceText(places, find, with) } } }
+                refreshAfterTextStructureChange()
+                return replaced.getOrElse { error ->
+                    say(error.message ?: appText(Res.string.error_edit_failed))
+                    Replaced(0, 0)
+                }
+            }
+
             override fun typedOn(page: com.example.noteapp.core.canvas.PlacedPage): String {
                 val note = open?.state ?: return ""
                 val index = note.pages().indexOf(page.id).takeIf { it >= 0 } ?: return ""
@@ -1423,6 +1442,17 @@ class NoteEditorViewModel(
         exitText()
         val page = _state.value.currentPageId
         finder.open(_state.value.pages.indexOfFirst { it.id == page }.coerceAtLeast(0))
+    }
+
+    /** Puts [with] in place of the words the search stands on. Heard of only when it could not be. */
+    fun replaceFound(with: String) = finder.replaceCurrent(with) { if (it.locked > 0) say(appCount(Res.plurals.find_replace_locked, it.locked)) }
+
+    fun replaceAllFound(with: String) = finder.replaceAll(with) { replaced ->
+        val said = listOfNotNull(
+            appCount(Res.plurals.find_replaced, replaced.count).takeIf { replaced.count > 0 },
+            appCount(Res.plurals.find_replace_locked, replaced.locked).takeIf { replaced.locked > 0 },
+        )
+        if (said.isNotEmpty()) say(said.joinToString(" "))
     }
 
     /**
