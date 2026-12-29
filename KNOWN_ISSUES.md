@@ -1352,12 +1352,12 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
 - **Lines and planes** need a name and a colon (`p: 2x + y = 3`) and numbers that are fractions. In space a z has to be written somewhere.
   `h(A)` is read as the rank only where A is a matrix.
 - **Physics with units:**
-  - The app does not know any formulas. Write the one you use. It then rearranges it and puts the numbers in.
+  - The app knows about 70 school formulas. It looks for one only when you ask, with `v = ?` or `v =`. If two fit and disagree, it gives no answer: write the one you mean.
   - The law has to be among the lines that were selected, and so do the numbers. A mistake is only found where both are there.
   - A line that is close to right counts as rounded: within 0.6 %, or half of the last digit written. `g` may be 9.8, 9.81 or 10 where no value is given.
-  - `20 °C` counts as 20 steps of a kelvin, which is right for differences only. For a gas write kelvins.
+  - Whether `20 °C` is a temperature or a difference is told by the letter: write `ΔT` for a difference. `Q = m c t` with `t = 20 °C` is worked out with 293.15 K.
   - A handwritten `s` that looks like a 5 is put right in `m/s`, but not right behind a number: `9.8 s` may be read as 9.85. Tap the sign.
-  - An angle that is looked for (`cos α = ...`) is checked, but not solved.
+  - Of the two angles with the same sine the app gives the one below 90°.
 - **Complex numbers:** a root or an angle that does not come out is rounded. Ellipses (`|z - a| + |z - b| = r`) are checked, but not solved.
   `Re` and `Im` in handwriting may be read as two letters; tap the sign or type them. An `i` that is a current is taken for the root of -1 unless something is given to it (`i = 2`).
 - **Differential equations:** letters before y count as positive. With `x'' + 2δ x' + ω² x = 0` the app cannot know which of them is greater, so it

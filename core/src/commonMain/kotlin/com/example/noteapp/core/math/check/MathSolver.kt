@@ -126,6 +126,10 @@ enum class Step {
     IN_BASE_UNITS,
     /** Another law that is needed. */
     LAW,
+    /** One that goes with what is given and what is asked for. */
+    KNOWN_FORMULA,
+    /** `g h = 1/2 v^2` */
+    CANCEL_LETTER,
     /** The law turned round, so that what is looked for stands alone. */
     REARRANGE,
     /** The numbers with their units for the letters. */

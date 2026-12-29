@@ -25,23 +25,23 @@ internal class Quantity(val value: Measured, val kind: Dimension)
 internal class PhysicalUnit(val name: String, val size: Double, val kind: Dimension)
 
 internal object Units {
-    private val LENGTH = Dimension.of(1)
-    private val MASS = Dimension.of(0, 1)
-    private val TIME = Dimension.of(0, 0, 1)
-    private val CURRENT = Dimension.of(0, 0, 0, 1)
-    private val HEAT = Dimension.of(0, 0, 0, 0, 1)
-    private val AMOUNT = Dimension.of(0, 0, 0, 0, 0, 1)
-    private val SPEED = LENGTH / TIME
-    private val ACCELERATION = SPEED / TIME
-    private val FORCE = MASS * ACCELERATION
-    private val ENERGY = FORCE * LENGTH
-    private val POWER = ENERGY / TIME
-    private val AREA = LENGTH * LENGTH
-    private val VOLUME = AREA * LENGTH
-    private val PRESSURE = FORCE / AREA
-    private val CHARGE = CURRENT * TIME
-    private val VOLTAGE = POWER / CURRENT
-    private val RESISTANCE = VOLTAGE / CURRENT
+    val LENGTH = Dimension.of(1)
+    val MASS = Dimension.of(0, 1)
+    val TIME = Dimension.of(0, 0, 1)
+    val CURRENT = Dimension.of(0, 0, 0, 1)
+    val HEAT = Dimension.of(0, 0, 0, 0, 1)
+    val AMOUNT = Dimension.of(0, 0, 0, 0, 0, 1)
+    val SPEED = LENGTH / TIME
+    val ACCELERATION = SPEED / TIME
+    val FORCE = MASS * ACCELERATION
+    val ENERGY = FORCE * LENGTH
+    val POWER = ENERGY / TIME
+    val AREA = LENGTH * LENGTH
+    val VOLUME = AREA * LENGTH
+    val PRESSURE = FORCE / AREA
+    val CHARGE = CURRENT * TIME
+    val VOLTAGE = POWER / CURRENT
+    val RESISTANCE = VOLTAGE / CURRENT
 
     /** With thousands and thousandths of them where people use those. */
     private val NAMED: Map<String, PhysicalUnit> = buildMap {
@@ -72,6 +72,8 @@ internal object Units {
     fun isCustom(letter: String, kind: Dimension): Boolean = kind in CUSTOM[letter].orEmpty()
     fun isKnownLetter(letter: String): Boolean = letter in CUSTOM
 
+    fun customs(letter: String): List<Dimension> = CUSTOM[letter].orEmpty()
+
     /** Every kind that a letter may stand for. */
     val usual: Set<Dimension> by lazy { CUSTOM.values.flatten().toSet() + SHOWN.map { it.kind } + Dimension.NONE }
 
@@ -81,6 +83,8 @@ internal object Units {
             PhysicalUnit("m/s", 1.0, SPEED), PhysicalUnit("m/s²", 1.0, ACCELERATION), PhysicalUnit("m²", 1.0, AREA), PhysicalUnit("m³", 1.0, VOLUME), PhysicalUnit("1/s", 1.0, Dimension.NONE / TIME),
             PhysicalUnit("kg/m³", 1.0, MASS / VOLUME), PhysicalUnit("N/m", 1.0, FORCE / LENGTH), PhysicalUnit("kg·m/s", 1.0, MASS * SPEED), PhysicalUnit("J/(kg·K)", 1.0, ENERGY / MASS / HEAT), PhysicalUnit("J/K", 1.0, ENERGY / HEAT),
             PhysicalUnit("N/C", 1.0, FORCE / CHARGE), PhysicalUnit("kg/mol", 1.0, MASS / AMOUNT), PhysicalUnit("kg·m²", 1.0, MASS * AREA), PhysicalUnit("J/kg", 1.0, ENERGY / MASS), PhysicalUnit("kg/s", 1.0, MASS / TIME), PhysicalUnit("m³/s", 1.0, VOLUME / TIME),
+            PhysicalUnit("J/(mol·K)", 1.0, ENERGY / AMOUNT / HEAT), PhysicalUnit("N·m²/kg²", 1.0, FORCE * AREA / MASS / MASS), PhysicalUnit("N·m²/C²", 1.0, FORCE * AREA / CHARGE / CHARGE), PhysicalUnit("J·s", 1.0, ENERGY * TIME),
+            PhysicalUnit("Ω·m", 1.0, RESISTANCE * LENGTH), PhysicalUnit("1/K", 1.0, Dimension.NONE / HEAT), PhysicalUnit("H", 1.0, VOLTAGE * TIME / CURRENT), PhysicalUnit("1/m", 1.0, Dimension.NONE / LENGTH),
         )
     }
     fun shown(kind: Dimension): PhysicalUnit? = if (kind.isNone) PhysicalUnit("", 1.0, kind) else SHOWN.firstOrNull { it.kind == kind }
@@ -198,7 +202,7 @@ internal object Units {
         Piece(name, up)
     }
 
-    /** `20 °C`: as many kelvins as far as steps go. */
+    /** `20 °C`: as many kelvins as far as steps go, and 273.15 more where it says how warm something is. */
     fun isCelsius(factors: List<Factor>, at: Int): Boolean = (factors[at].body as? Postfix)?.let { it.sign == Postfix.Sign.DEGREE && it.body is MathExpr.Number } == true &&
         factors.getOrNull(at + 1)?.let { it.times == Times.NOTHING && (it.body as? MathExpr.Symbol)?.name == "C" } == true
     val KELVIN: PhysicalUnit get() = NAMED.getValue("K")

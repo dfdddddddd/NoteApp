@@ -545,6 +545,8 @@
     <string name="maths_slip_kinds">The units do not fit. Only what has the same unit can be added or be equal.</string>
     <string name="maths_slip_no_unit">The unit is missing.</string>
     <string name="maths_slip_conversion">The number is off by a conversion. Put everything into the same units first.</string>
+    <string name="maths_slip_celsius">Degrees Celsius were put in. This formula needs kelvins: add 273.15.</string>
+    <string name="maths_slip_formula">This formula goes differently. Compare it with the one everybody uses.</string>
     <string name="maths_slip_i_squared">i² is −1, not 1.</string>
     <string name="maths_slip_no_chance">A probability lies between 0 and 1.</string>
     <string name="maths_hint_after_wrong">Line %1$d has a mistake in it. This is how to go on from the line before it.</string>
@@ -619,6 +621,8 @@
     <string name="maths_step_as_equations">Write an equation for each place</string>
     <string name="maths_step_in_base_units">Convert to basic units: metres, kilograms, seconds</string>
     <string name="maths_step_law">Now the next formula</string>
+    <string name="maths_step_known_formula">A formula that fits what is given and what is asked for</string>
+    <string name="maths_step_cancel_letter">One letter is in every term, so it cancels</string>
     <string name="maths_step_rearrange">Rearrange the formula so that what you look for stands alone</string>
     <string name="maths_step_put_in_numbers">Put in the numbers with their units</string>
     <string name="maths_step_multiply_out">Multiply every part of one by every part of the other</string>

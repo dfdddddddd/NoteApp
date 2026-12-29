@@ -191,6 +191,8 @@ private fun text(slip: Slip): StringResource = when (slip) {
     Slip.KINDS -> Res.string.maths_slip_kinds
     Slip.NO_UNIT -> Res.string.maths_slip_no_unit
     Slip.CONVERSION -> Res.string.maths_slip_conversion
+    Slip.CELSIUS -> Res.string.maths_slip_celsius
+    Slip.FORMULA -> Res.string.maths_slip_formula
     Slip.I_SQUARED -> Res.string.maths_slip_i_squared
     Slip.NO_CHANCE -> Res.string.maths_slip_no_chance
 }
@@ -298,6 +300,8 @@ private fun text(step: Step): StringResource = when (step) {
     Step.AS_EQUATIONS -> Res.string.maths_step_as_equations
     Step.IN_BASE_UNITS -> Res.string.maths_step_in_base_units
     Step.LAW -> Res.string.maths_step_law
+    Step.KNOWN_FORMULA -> Res.string.maths_step_known_formula
+    Step.CANCEL_LETTER -> Res.string.maths_step_cancel_letter
     Step.REARRANGE -> Res.string.maths_step_rearrange
     Step.PUT_IN_NUMBERS -> Res.string.maths_step_put_in_numbers
     Step.MULTIPLY_OUT -> Res.string.maths_step_multiply_out

@@ -40,18 +40,48 @@ internal object QuantitySolver {
         fun solve(): List<SolvedStep>? {
             for ((i, line) in lines.withIndex()) try { all.next(i, line) } catch (_: Unclear) { }
             all.known.entries.removeAll { it.value.expr == null }
+            val asked = all.asked.filter { it !in all.known }
+            if (asked.isNotEmpty()) return asked.mapNotNull(::answer).lastOrNull()
             val last = lines.last()
             if (last !is MathExpr.Relation && last !is MathExpr.Listing) return value(last)
             val law = all.laws.lastOrNull() ?: return null
             fun unknown(law: Quantities.Law) = law.says.vars.filter { it !in all.known }
+            // `m` in `m g h = 1/2 m v^2` need not be known.
+            unknown(law).filter { it != "g" }.let { open -> if (open.size == 2) open.singleOrNull { all.solvedBy(law, it) != null }?.let { return result(law, it) } }
             // What the law needs may come of another one first.
             repeat(MOST_LAWS) {
-                val open = unknown(law)
+                val open = unknown(law).filter { it !in law.constants }
                 if (open.size == 1 && open[0] != "g" || open.size == 2 && "g" in open) return result(law, open.first { it != "g" })
-                val (first, name) = all.laws.dropLast(1).firstNotNullOfOrNull { other -> (unknown(other) - "g").singleOrNull()?.takeIf { it in open }?.let { other to it } } ?: return null
+                val (first, name) = all.laws.dropLast(1).firstNotNullOfOrNull { other -> (unknown(other) - "g" - other.constants.keys).singleOrNull()?.takeIf { it in open }?.let { other to it } } ?: return null
                 result(first, name) ?: return null
             }
             return null
+        }
+
+        /** `v = ?`: by the laws that are written, and where they do not lead there by a formula that everybody knows. */
+        private fun answer(name: String): List<SolvedStep>? {
+            all.laws.lastOrNull { all.solvedBy(it, name) != null }?.let { return result(it, name) }
+            val open = all.laws.flatMap { law -> law.says.vars.filter { it !in all.known && it != "g" && it !in law.constants }.map { law to it } }
+            for ((law, other) in open) {
+                val worth = all.solvedBy(law, other) ?: continue
+                val next = all.laws.lastOrNull { it !== law && name in it.says.vars && other in it.says.vars } ?: continue
+                all.known[other] = Quantities.Known(worth, false, null)
+                val leads = all.solvedBy(next, name) != null
+                all.known.remove(other)
+                if (leads) { result(law, other) ?: return null; return result(next, name) }
+            }
+            // `R = R_1 + R_2` is written, and `I = U/R` is not.
+            if (all.chosen(name) == null) for ((law, other) in open) {
+                all.known[other] = Quantities.Known(all.solvedBy(law, other) ?: continue, false, null)
+                val leads = all.chosen(name) != null
+                all.known.remove(other)
+                if (leads) { result(law, other) ?: return null; break }
+            }
+            for (law in all.chosen(name) ?: return null) {
+                val open = law.says.vars.filter { it !in all.known && it != "g" && it !in law.constants }
+                result(law, open.singleOrNull() ?: name, Step.KNOWN_FORMULA) ?: return null
+            }
+            return steps
         }
 
         private fun equal(of: MathExpr, isExact: Boolean = true) = Link(if (isExact) Sign.EQUAL else Sign.ABOUT, of)
@@ -68,7 +98,7 @@ internal object QuantitySolver {
             return steps + SolvedStep(if (side.single != null) Step.IN_BASE_UNITS else Step.RESULT, MathExpr.Relation(null, listOf(equal(result, isExact(worth)))))
         }
 
-        private fun isExact(of: Quantity) = Quantities.number(of.value.value / (Units.shown(of.kind)?.size ?: 1.0)).second
+        private fun isExact(of: Quantity) = if (of.kind == Units.HEAT && of.value.value >= 100 && of.value.value < 10_000) kotlin.math.abs(of.value.value * 100 - kotlin.math.round(of.value.value * 100)) < 1e-6 else Quantities.number(of.value.value / (Units.shown(of.kind)?.size ?: 1.0)).second
 
         /** Each number with its unit in metres, kilograms and seconds. */
         private fun inBase(of: MathExpr): MathExpr {
@@ -77,26 +107,40 @@ internal object QuantitySolver {
             return of.rebuilt(::inBase).let { made -> if (made !is MathExpr.Product) made else MathExpr.Product(made.factors.map { if (it.body is MathExpr.Product) Factor(it.times, MathExpr.Group(MathExpr.Bracket.ROUND, it.body, MathExpr.Bracket.ROUND)) else it }) }
         }
 
-        private fun result(law: Quantities.Law, name: String): List<SolvedStep>? {
+        private fun result(law: Quantities.Law, name: String, said: Step? = null): List<SolvedStep>? {
             if ("g" in law.says.vars && "g" !in all.known) all.known["g"] = Quantities.Known(Quantity(Measured(9.81, 0.0), Dimension.of(1, 0, -2)), true, null)
-            // Null for an angle too: there is always more than one.
+            for ((letter, worth) in law.constants) if (letter !in all.known && letter != name) all.known[letter] = Quantities.Known(worth, true, null)
             val worth = all.solvedBy(law, name) ?: return null
-            if (steps.isEmpty()) steps += SolvedStep(Step.GIVEN, law.expr) else steps += SolvedStep(Step.LAW, law.expr)
+            steps += SolvedStep(said ?: if (steps.isEmpty()) Step.GIVEN else Step.LAW, law.expr)
+            // What is not known cancels, or there would be no result.
+            var expr = law.expr
+            for (open in law.says.vars) if (open != name && open !in all.known) {
+                val (a, b) = (without(expr.first!!, open) ?: return null) to (without(expr.links[0].body, open) ?: return null)
+                expr = MathExpr.Relation(a, listOf(equal(b)))
+                steps += SolvedStep(Step.CANCEL_LETTER, expr)
+            }
+            fun isIn(of: MathExpr, name: String) = count(of, name) > 0
             val letter = MathSolverNames.of(name)
-            val changed = (law.says.vars - name).mapNotNull { other ->
+            val changed = (law.says.vars - name).filter { isIn(expr.first!!, it) || isIn(expr.links[0].body, it) }.mapNotNull { other ->
                 val known = all.known.getValue(other)
                 val written = known.expr ?: return@mapNotNull null
                 val base = Quantities.written(known.quantity)
-                if (meaning.side(written).single?.let { it.unit.size == Units.shown(known.quantity.kind)?.size } != false) null else MathExpr.Relation(MathSolverNames.of(other), listOf(equal(written), equal(base, isExact(known.quantity))))
+                if (meaning.side(written).single?.let { if (it.isCelsius && !Warmth.isChange(other)) false else it.unit.size == Units.shown(known.quantity.kind)?.size } != false) null else MathExpr.Relation(MathSolverNames.of(other), listOf(equal(written), equal(base, isExact(known.quantity))))
             }
             if (changed.isNotEmpty()) steps += SolvedStep(Step.IN_BASE_UNITS, changed.singleOrNull() ?: MathExpr.Listing(changed))
-            val alone = alone(law, name)
-            if (alone != null) {
-                val line = MathExpr.Relation(letter, listOf(equal(alone)))
-                if (MathPrinter.latex(line) != MathPrinter.latex(law.expr)) steps += SolvedStep(Step.REARRANGE, line)
-                steps += SolvedStep(Step.PUT_IN_NUMBERS, MathExpr.Relation(letter, listOf(equal(put(alone)))))
-            } else steps += SolvedStep(Step.PUT_IN_NUMBERS, MathExpr.Relation(put(law.expr.first!!), listOf(equal(put(law.expr.links[0].body)))))
-            steps += SolvedStep(Step.RESULT, MathExpr.Relation(letter, listOf(equal(Quantities.written(worth), isExact(worth)))))
+            val found = alone(expr, name)
+            if (found != null) {
+                // For an angle it is `cos alpha` that stands alone.
+                val (left, alone) = found
+                val line = MathExpr.Relation(left, listOf(equal(alone)))
+                if (MathPrinter.latex(line) != MathPrinter.latex(expr)) steps += SolvedStep(Step.REARRANGE, line)
+                val number = if (left is MathExpr.FunctionCall) all.value(meaning.side(alone).calc)?.let { Quantities.number(it.value.value) } else null
+                steps += SolvedStep(Step.PUT_IN_NUMBERS, MathExpr.Relation(left, listOfNotNull(equal(put(alone)), number?.let { (it, isExact) -> equal(it, isExact) })))
+            } else steps += SolvedStep(Step.PUT_IN_NUMBERS, MathExpr.Relation(put(expr.first!!), listOf(equal(put(expr.links[0].body)))))
+            val inKelvin = equal(Quantities.written(worth), isExact(worth))
+            steps += SolvedStep(Step.RESULT, MathExpr.Relation(letter, if (worth.kind.isNone && found?.first is MathExpr.FunctionCall) listOf(equal(Quantities.angle(worth.value.value), Quantities.isWhole(worth.value.value)))
+                // Asked in degrees Celsius, answered in them.
+                else if (Warmth.isLetter(letter) && worth.kind == Units.HEAT && all.known.values.any { it.expr?.let(Warmth::celsius) != null }) listOf(inKelvin, equal(Warmth.written(worth.value.value - Warmth.ZERO), inKelvin.sign == Sign.EQUAL)) else listOf(inKelvin)))
             all.known[name] = Quantities.Known(worth, false, null)
             return steps
         }
@@ -116,7 +160,7 @@ internal object QuantitySolver {
             while (i < of.factors.size) {
                 val factor = of.factors[i]
                 val two = of.factors.getOrNull(i + 1)?.let { MathExpr.Product(listOf(Factor(Times.NOTHING, factor.body), Factor(Times.NOTHING, it.body))) }?.takeIf { QuantityMeaning.base(it) != null }
-                val made = put(two ?: factor.body)
+                val made = if (two != null && meaning.key(two).let { it == null || it !in all.known }) two else put(two ?: factor.body)
                 val times = if (i > 0 && factor.times == Times.NOTHING) Times.DOT else factor.times
                 // `100 m / 9.8 s` is read with the unit, but not by everyone.
                 out += Factor(times, if (made is Sum || factor.times != Times.NOTHING && factor.times != Times.DOT && made is MathExpr.Product) grouped(made) else made)
@@ -126,13 +170,25 @@ internal object QuantitySolver {
             return MathExpr.Product(out.flatMap { (times, body) -> if (body is MathExpr.Product) body.factors.mapIndexed { i, it -> if (i == 0) Factor(times, it.body) else it } else listOf(Factor(times, body)) })
         }
 
-        /** What stands alone behind `name =`, when the law can be turned round one step after the other. */
-        private fun alone(law: Quantities.Law, name: String): MathExpr? {
+        /** [of] divided by [name]. Null when that is not simply left out of it. */
+        private fun without(of: MathExpr, name: String): MathExpr? {
+            if (of is MathExpr.Group) return without(of.body, name)?.let(::grouped)
+            if (of is Sum) return Sum(of.terms.map { Sum.Term(it.sign, without(it.body, name) ?: return null) })
+            val (over, under) = parts(of)
+            val at = over.indexOfFirst { count(it, name) > 0 }
+            if (at < 0) return null
+            val its = over[at]
+            val rest = if (meaning.key(its) == name) emptyList() else if (its is MathExpr.Power && meaning.key(its.base) == name && its.exponent == MathExpr.Number("2")) listOf(its.base) else if (its is MathExpr.Group) listOf(without(its, name) ?: return null) else return null
+            return fraction(over.take(at) + rest + over.drop(at + 1), under)
+        }
+
+        /** What stands alone in front of the `=`, [name] or `cos` of it, and what behind, when the law can be turned round one step after the other. */
+        private fun alone(of: MathExpr.Relation, name: String): Pair<MathExpr, MathExpr>? {
             fun has(of: MathExpr): Boolean = count(of, name) > 0
-            val (a, b) = law.expr.first!! to law.expr.links[0].body
+            val (a, b) = of.first!! to of.links[0].body
             if (count(a, name) + count(b, name) != 1) return null
             var (side, other) = if (has(a)) a to b else b to a
-            while (meaning.key(side) != name) {
+            while (meaning.key(side) != name && !(side is MathExpr.FunctionCall && (side as MathExpr.FunctionCall).power == null)) {
                 val now = side
                 when {
                     now is MathExpr.Group && (now.open == MathExpr.Bracket.ROUND || now.open == MathExpr.Bracket.SQUARE) -> side = now.body
@@ -165,7 +221,7 @@ internal object QuantitySolver {
                     else -> return null
                 }
             }
-            return other
+            return side to other
         }
 
         private fun count(of: MathExpr, name: String): Int = if (meaning.key(of) == name) 1 else if (of is MathExpr.Product) {
@@ -173,7 +229,7 @@ internal object QuantitySolver {
             var i = 0
             while (i < of.factors.size) {
                 val two = of.factors.getOrNull(i + 1)?.let { MathExpr.Product(listOf(Factor(Times.NOTHING, of.factors[i].body), Factor(Times.NOTHING, it.body))) }?.takeIf { QuantityMeaning.base(it) != null }
-                found += count(two ?: of.factors[i].body, name)
+                found += if (two != null) (if (meaning.key(two) == name) 1 else 0) else count(of.factors[i].body, name)
                 i += if (two != null) 2 else 1
             }
             found

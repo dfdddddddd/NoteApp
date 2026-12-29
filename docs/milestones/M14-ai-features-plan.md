@@ -361,8 +361,23 @@ something in the lines (`s`) is a unit only where no other letter stands beside 
 | `v = 10.2 m/s` | worked out from any law above that has all the rest, and compared |
 | `v = s/t = 100/9.8 = 10.2 m/s` | from one `=` to the next; numbers without units in between are not held against anyone, at the end they are |
 
-**Not built:** the app has no list of formulas, so it cannot tell that a law is the wrong one unless its units do not fit; degrees Celsius
-as a temperature (only as a difference); angles as results; a letter that cancels (`m` in `m g h = 1/2 m v^2`) without its own value.
+**Degrees Celsius** (`Warmth.kt`). `20 °C` is 293.15 K where it says how warm something is, and 20 K where it says how much warmer. The letter
+and what is beside it in a sum decide: `T = 20 °C` is the first, `Delta T = 20 °C` the second, and in `T_1 + 5 °C` the 5 are a step. `T = t + 273` is
+read as the same temperature on the other scale. A gas law that is worked out with degrees Celsius is called so (`Slip.CELSIUS`).
+
+**Angles.** A letter that stands only behind sine, cosine or tangent is an angle. The solver leaves `cos α` alone on one side and gives the angle
+that a triangle has: below 90°, up to 180° where only the cosine is used. The checker takes the other one (150° for 30°) as well.
+
+**Letters that cancel.** `m` in `m g h = 1/2 m v^2` need not be known: if two values for it give the same result, any does. The solver then
+divides every term by it as a step of its own.
+
+**Formulas** (`Formulas.kt`). There are about 70 that everybody learns at school, with what each letter is measured in. They are used only where
+something is asked for (`v = ?` or `v =`) and the formulas in the note do not lead there: one formula, or two one after the other. When two formulas
+use as many of the given numbers and say different things, the app gives no answer. A result is never called wrong because of a formula that
+nobody wrote. A few with a number in them (`E_k = 1/2 m v^2`) are known well enough to say that `E_k = m v^2` goes otherwise (`Slip.FORMULA`).
+The constants `R`, `c`, `h` and `G` are known where the other letters show that they are meant.
+
+**Not built:** more than two unwritten formulas in a row; vectors with units; directions of forces; areas and volumes of shapes from this list.
 
 ### 8.10 Complex numbers
 

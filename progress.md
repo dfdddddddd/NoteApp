@@ -178,3 +178,28 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 **Not working, or not there**
 
 - One-sided tests, tests of two samples, classes such as 10–20, curves other than a line.
+
+#### 7. Physics (branch `claude/maths-physics`)
+
+**Done**
+
+- About 70 school formulas. With `v = ?` or `v =` the app finds the one that fits, or two one after the other.
+- Degrees Celsius: as a temperature (293.15 K) and as a difference (20 K).
+- Angles as results: `cos α = 0.5`, so `α = 60°`.
+- Letters that cancel: `m` in `m g h = 1/2 m v²`.
+- `E_k = m v²` is called a formula that goes otherwise, and a gas law worked out with degrees Celsius is called so.
+- Asking for heat with `ΔT` given crashed the solver before. That is fixed.
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the maths part: 326 passed. 59 made-up problems without a formula go through the checker line by line.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: `v =`, `v = ?`, `°C`, `ΔT`, and letters with an index such as `E_k`.
+
+**Not working, or not there**
+
+- A question mark may not be read from handwriting. `v =` does the same.
+- More than two unwritten formulas in a row, vectors with units, areas and volumes of shapes.

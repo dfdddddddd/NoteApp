@@ -467,7 +467,8 @@ class MathParser(private val decimalComma: Boolean = false) {
                     val degree = if (peek() == "[") { at++; within { listing() }.also { expect("]") } } else null
                     MathExpr.Root(argument(), degree)
                 }
-                "\\square" -> MathExpr.Missing()
+                // `v = ?`
+                "\\square", "?" -> MathExpr.Missing()
                 "\\partial" -> { at = start; differential() }
                 in ACCENTS -> MathExpr.Accent(ACCENTS.getValue(text), argument())
                 in STYLES -> {

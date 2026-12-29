@@ -543,6 +543,8 @@
     <string name="maths_slip_kinds">Jednotky k sobě nepasují. Sčítat a rovnat se může jen to, co má stejnou jednotku.</string>
     <string name="maths_slip_no_unit">Chybí jednotka.</string>
     <string name="maths_slip_conversion">Číslo se liší o převod jednotek. Nejdřív vše převeďte na stejné jednotky.</string>
+    <string name="maths_slip_celsius">Dosazeny jsou stupně Celsia. Tento vzorec potřebuje kelviny: přičtěte 273,15.</string>
+    <string name="maths_slip_formula">Tento vzorec je jinak. Porovnejte ho s tím, který se běžně používá.</string>
     <string name="maths_slip_i_squared">i² je −1, ne 1.</string>
     <string name="maths_slip_no_chance">Pravděpodobnost leží mezi 0 a 1.</string>
     <string name="maths_hint_after_wrong">Na řádku %1$d je chyba. Takhle se pokračuje z řádku před ním.</string>
@@ -617,6 +619,8 @@
     <string name="maths_step_as_equations">Napište rovnici pro každé místo</string>
     <string name="maths_step_in_base_units">Převeďte na základní jednotky: metry, kilogramy, sekundy</string>
     <string name="maths_step_law">Teď další vzorec</string>
+    <string name="maths_step_known_formula">Vzorec, který odpovídá zadání a tomu, co se hledá</string>
+    <string name="maths_step_cancel_letter">Jedno písmeno je v každém členu, takže se zkrátí</string>
     <string name="maths_step_rearrange">Upravte vzorec tak, aby hledaná veličina stála sama</string>
     <string name="maths_step_put_in_numbers">Dosaďte čísla i s jednotkami</string>
     <string name="maths_step_multiply_out">Vynásobte každou část jednoho každou částí druhého</string>
