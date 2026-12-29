@@ -55,6 +55,7 @@ class LibraryShelfTest {
         val gone = old.repository.createFolder("Old things")
         val (inside, favourite, loose, thrown) = listOf(old.note(1, algebra.id), old.note(2, maths.id), old.note(3), old.note(4, gone.id))
         old.repository.setFavourite(favourite, true)
+        old.repository.setOnWatch(loose, true)
         old.repository.setCoverColor(favourite, ArgbColor.parse("#FF4CAF50"))
         clock.advance(1000)
         old.repository.markOpened(inside)
@@ -67,6 +68,7 @@ class LibraryShelfTest {
         // The time of the last change comes from the note itself; all else is as it was.
         fun LibraryRepository.all() = everyNote().map { it.copy(modifiedAtMillis = 0) }.toSet()
         assertEquals(old.repository.all(), new.repository.all())
+        assertEquals(listOf(loose), new.repository.everyNote().filter { it.onWatch }.map { it.id })
         assertEquals(listOf(thrown), new.repository.trashedNotes().map { it.id })
         assertEquals(listOf(loose), new.repository.notes().map { it.id })
         new.repository.restoreFolder(gone.id)

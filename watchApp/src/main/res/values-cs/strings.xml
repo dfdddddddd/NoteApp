@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">Poznámky</string>
+    <string name="untitled">Nepojmenovaná poznámka</string>
+    <string name="nothing_here">Zatím tu nejsou žádné poznámky. V telefonu nebo tabletu otevřete nabídku poznámky a zvolte Zobrazit na hodinkách.</string>
+    <string name="on_its_way">Tato stránka je ještě na cestě z telefonu.</string>
+    <string name="no_pages">Tato poznámka nemá žádné stránky.</string>
+    <string name="page_of">Strana %1$d z %2$d</string>
+</resources>

@@ -48,6 +48,7 @@ class LibraryShelf(
     @Serializable
     private data class Note(
         val folder: String? = null, val favourite: Boolean = false, val cover: String? = null, val opened: Long? = null, val trashed: Long? = null,
+        val watch: Boolean = false,
     )
 
     private var isTakenIn = false
@@ -90,6 +91,7 @@ class LibraryShelf(
                 here.copy(
                     folderId = said.folder?.let(::FolderId),
                     favourite = said.favourite,
+                    onWatch = said.watch,
                     coverColor = said.cover?.let(::colorOf),
                     openedAtMillis = listOfNotNull(said.opened, here.openedAtMillis).maxOrNull(),
                     // The trash is emptied after a time, so what was worked on since is not in it.
@@ -120,7 +122,7 @@ class LibraryShelf(
 
     private fun Folder.entry() = FolderEntry(FolderId(id), name, parent?.let(::FolderId), color?.let(::colorOf), order, created, modified, trashed)
     private fun FolderEntry.row() = Folder(id.value, name, parentId?.value, color?.toHex(), orderKey, createdAtMillis, modifiedAtMillis, trashedAtMillis)
-    private fun NoteEntry.row() = Note(folderId?.value, favourite, coverColor?.toHex(), openedAtMillis, trashedAtMillis)
+    private fun NoteEntry.row() = Note(folderId?.value, favourite, coverColor?.toHex(), openedAtMillis, trashedAtMillis, onWatch)
     private fun colorOf(hex: String): ArgbColor? = runCatching { ArgbColor.parse(hex) }.getOrNull()
 
     companion object {

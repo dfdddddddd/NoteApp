@@ -1331,6 +1331,7 @@
     <string name="lock_fingerprint_is_on">Zamčené poznámky teď otevřete otiskem prstu.</string>
     <string name="lock_fingerprint_changed">Otisky prstů v zařízení se změnily, proto napište heslo. Otisk můžete znovu zapnout v Nastavení.</string>
     <string name="lock_fingerprint_not_this">Otisk prstu tuto poznámku zatím neotevře. Napište její heslo a potom otisk v Nastavení vypněte a znovu zapněte.</string>
+    <string name="watch_show">Zobrazit na hodinkách</string>
     <string name="lock_note">Zamknout heslem</string>
     <string name="lock_remove">Zrušit zámek</string>
     <string name="lock_mark">Zamčená</string>

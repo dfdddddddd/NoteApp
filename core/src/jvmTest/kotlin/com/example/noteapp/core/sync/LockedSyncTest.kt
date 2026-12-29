@@ -78,6 +78,24 @@ class LockedSyncTest {
     }
 
     @Test
+    fun aLockedNoteIsOffTheWatchEverywhereAndDoesNotComeBackWithTheLockGone() = runTest {
+        val a = tablet()
+        val b = phone()
+        val id = a.newNote("Diary")
+        a.repository.setOnWatch(id, true)
+        a.sync(); b.sync()
+        assertTrue(b.repository.note(id)!!.onWatch)
+        a.lock(id)
+        a.sync(); b.sync()
+        assertFalse(a.repository.note(id)!!.onWatch)
+        assertFalse(b.repository.note(id)!!.onWatch)
+        a.removeLock(id)
+        a.sync(); b.sync()
+        assertFalse(a.repository.note(id)!!.onWatch, "nobody has asked for it since")
+        assertFalse(b.repository.note(id)!!.onWatch)
+    }
+
+    @Test
     fun aDeviceThatNeverHadItShowsItsTitleAndFetchesItOnceThePasswordIsGiven() = runTest {
         val a = tablet()
         val b = phone()

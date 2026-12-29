@@ -10,6 +10,7 @@ import com.example.noteapp.core.common.Clock
 import com.example.noteapp.core.di.CoreConfig
 import com.example.noteapp.core.di.LIBRARY_DATABASE_FILE_NAME
 import com.example.noteapp.core.library.db.LibraryDatabase
+import com.example.noteapp.core.lock.NoteLocks
 import com.example.noteapp.core.recognition.HandwritingRecognizer
 import com.example.noteapp.export.OriginalsMerger
 import com.example.noteapp.export.PdfOriginalMerger
@@ -22,6 +23,11 @@ import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
 import com.example.noteapp.sync.GoogleDriveProvider
 import com.example.noteapp.sync.OneDriveProvider
+import com.example.noteapp.watch.DataLayerLine
+import com.example.noteapp.watch.WatchDrawing
+import com.example.noteapp.watch.WatchLookout
+import com.example.noteapp.watch.WatchSender
+import com.example.noteapp.watch.WatchWorker
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import java.io.File
@@ -73,6 +79,12 @@ val androidModule: Module get() = module {
     }
 
     single { DeviceConnection(androidContext()) }
+
+    single { WatchSender(get(), DataLayerLine(androidContext()), WatchDrawing(get(), get()), get<NoteLocks>()::isLocked) }
+    single {
+        val context = androidContext()
+        WatchLookout(get(), get(), get<AppTeardownScope>().scope) { WatchWorker.enqueue(context) }
+    }
 
     single<com.example.noteapp.together.KeptSecret> {
         com.example.noteapp.sync.SecretInFile(File(androidContext().noBackupFilesDir, "together-password"), com.example.noteapp.sync.SecretBox("noteapp-together"))

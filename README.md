@@ -307,6 +307,7 @@ core/            Kotlin Multiplatform shared core — no Android imports
   jvmSharedMain/   DEFLATE and a system clock, shared by Android and the JVM
   jvmTest/         tests needing a real SQLite driver or real DEFLATE
 androidApp/      the app; its screens are shared by every system
+watchApp/        the app on a Galaxy Watch, and what it shares with the phone in watchLink/
   commonMain/      every screen, the texts and icons
   androidMain/     what only Android has
   skikoMain/       what every other system shares
@@ -356,7 +357,7 @@ and why Windows and Linux needed no change in it.
 | 13 | Real-time collaboration over your own server | **done**: see each other write, sealed end to end, with the server inside the Windows and Linux app or as a small program; not yet tried between two real devices - [how to use it](docs/WRITE-TOGETHER.md), [record](docs/milestones/M13-writing-together.md) |
 | 14 | AI features, off by default. **Maths help came first**: read an equation, solve it, and check your own working line by line, highlighting where it goes wrong | **done**: the maths is offline - see [the plan and what is built](docs/milestones/M14-ai-features-plan.md); the AI helper sums up, explains, asks practice questions, writes out neatly, and turns word problems into equations, with a model on your own computer or Claude with your own key - [how to set it up](docs/AI-HELPER.md); not yet tried with a real model |
 | 14b | **The rest of the maths**: finding equations with the search, the opt-in PC and cloud recognisers (from 8b), matrices and vectors, physics with units, complex numbers, differential equations, probability and statistics, and word problems (stages 4 to 7 of 14) | **done**: [reading](docs/milestones/M8b-handwritten-maths-reading.md#6-stages), [checking](docs/milestones/M14-ai-features-plan.md#42-stages) |
-| 14c | **Galaxy Watch**: looking at chosen notes on the wrist ([plan](docs/milestones/M14c-watch-plan.md)) | planned |
+| 14c | **Galaxy Watch**: looking at chosen notes on the wrist | **built**; not yet tried on a real watch - [how to use and install it](docs/WATCH.md), [plan](docs/milestones/M14c-watch-plan.md) |
 | 15 | **Google Play**: one app, free with ads and some features switched off, and a one-time purchase that unlocks everything | planned |
 
 ## Design priorities

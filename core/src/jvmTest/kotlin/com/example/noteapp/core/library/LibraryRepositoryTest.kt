@@ -239,6 +239,44 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun aNoteIsChosenForTheWatchAndTakenOffAgain() {
+        val id = NoteId("note000000000001")
+        val other = NoteId("note000000000002")
+        repository.registerNote(manifest(id.value, "Shopping"))
+        repository.registerNote(manifest(other.value, "Diary"))
+        val before = repository.note(id)!!
+        assertFalse(before.onWatch)
+        clock.advance(86_400_000)
+        repository.setOnWatch(id, true)
+        assertEquals(before.copy(onWatch = true), repository.note(id), "nothing else about it is changed")
+        assertEquals(listOf(id), repository.allNotes().filter { it.onWatch }.map { it.id })
+        repository.setOnWatch(id, false)
+        assertEquals(before, repository.note(id))
+    }
+
+    @Test
+    fun anEditDoesNotTakeANoteOffTheWatchAndRemovingItForGoodDoes() {
+        val id = NoteId("note000000000001")
+        repository.registerNote(manifest(id.value, "Shopping"))
+        repository.setOnWatch(id, true)
+        assertTrue(repository.registerNote(manifest(id.value, "Shopping list")).onWatch)
+        assertTrue(repository.note(id)!!.onWatch)
+        repository.dropNote(id)
+        repository.registerNote(manifest(id.value, "Shopping"))
+        assertFalse(repository.note(id)!!.onWatch)
+    }
+
+    /** It is kept as a tag, which is nobody's business but the library's. */
+    @Test
+    fun beingOnTheWatchIsNotOneOfThePersonsTags() {
+        val id = NoteId("note000000000001")
+        repository.registerNote(manifest(id.value, "Shopping"))
+        repository.setOnWatch(id, true)
+        assertEquals(emptyList(), repository.tags())
+        assertEquals(emptyList(), repository.tagsOf(id))
+    }
+
+    @Test
     fun aFolderKeepsItsColour() {
         val folder = repository.createFolder("Maths")
         repository.setFolderColor(folder.id, com.example.noteapp.core.doc.ArgbColor(0xFF2F855F.toInt()))

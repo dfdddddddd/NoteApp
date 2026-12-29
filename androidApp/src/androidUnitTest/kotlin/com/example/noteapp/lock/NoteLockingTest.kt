@@ -104,6 +104,19 @@ class NoteLockingTest {
     }
 
     @Test
+    fun aNoteThatIsLockedIsNoLongerForTheWatch() {
+        val id = library.note(1, "Diary")
+        val other = library.note(2, "Shopping")
+        listOf(id, other).forEach { library.repository.setOnWatch(it, true) }
+        choosePassword()
+        lock(id)
+        assertFalse(library.repository.note(id)!!.onWatch)
+        assertTrue(library.repository.note(other)!!.onWatch)
+        runBlocking { locking.removeLock(id) }
+        assertFalse(library.repository.note(id)!!.onWatch)
+    }
+
+    @Test
     fun choosingAFileIsNotLeaving() {
         val id = library.note(1, "Diary")
         locking.start()

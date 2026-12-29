@@ -27,6 +27,13 @@ Versions are pinned in [`gradle/libs.versions.toml`](../gradle/libs.versions.tom
 | SQLite | bundled with Android | Public domain | Storage engine behind SQLDelight. |
 | [Material Symbols](https://github.com/google/material-design-icons) Rounded, weight 400 (paths from `@material-symbols/svg-400` 0.51.0) | fetched 2026-12 | Apache-2.0 | Every icon in the app, copied as path data into `androidApp/src/commonMain/composeResources/drawable/ic_*.xml`. Not a dependency - no artifact is resolved and nothing is linked. See below. |
 
+### The watch (milestone 14c)
+
+| Dependency | Version | Licence | Why |
+|---|---|---|---|
+| Google Play services `play-services-wearable` | 20.0.1 | Google's own ([Android SDK terms](https://developer.android.com/studio/terms.html)), free of charge, not open source | The Wearable Data Layer, the only way from a phone to its watch that works with the app closed. In the phone app and the watch app. |
+| [Compose for Wear OS](https://developer.android.com/jetpack/androidx/releases/wear-compose) (`compose-foundation`, `compose-material3`) | 1.6.2 | Apache-2.0 | The list on a round screen, swiping back, the bezel. Only in the watch app. 1.7 needs compileSdk 37 and a newer build plugin. |
+
 ### Shared screens, and Windows and Linux
 
 | Dependency | Version | Licence | Why |

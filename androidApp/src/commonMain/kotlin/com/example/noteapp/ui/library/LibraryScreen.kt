@@ -241,6 +241,7 @@ fun LibraryScreen(
         open = { if (state.selecting) viewModel.toggleSelected(it) else if (state.scope != LibraryScope.TRASH) opened(viewModel::open)(it) },
         openInSplit = onOpenInSplit?.let(::opened),
         toggleFavourite = viewModel::toggleFavourite,
+        toggleOnWatch = viewModel::toggleOnWatch,
         rename = opened { asking = Asking.RenameNote(it) },
         moveToFolder = { asking = Asking.MoveNotes(listOf(it)) },
         history = opened { openHistory(it.id) },

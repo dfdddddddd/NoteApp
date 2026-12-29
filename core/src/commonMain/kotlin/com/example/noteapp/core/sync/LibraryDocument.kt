@@ -120,14 +120,19 @@ class LibraryDocument(val state: DocumentState, private val clock: LamportClock)
         if (isGone(row.id)) return
         create(id, NOTE)
         if ((state.field(id, FAVOURITE).boolOr(false)) != row.favourite) set(id, FAVOURITE, FieldValue.Bool(row.favourite))
+        if (isOnWatch(row.id) != row.onWatch) set(id, WATCH, FieldValue.Bool(row.onWatch))
         set(id, COLOUR, text(row.coverColor?.toHex()))
         set(id, TRASHED, number(row.trashedAtMillis))
         if (folderOf(row.id) != row.folderId) set(id, INSIDE, text(row.folderId?.value))
     }
 
+    /** Chosen for the watch. A locked note is not, whatever was said before it was locked. */
+    private fun isOnWatch(id: NoteId): Boolean = state.field(id.asObject(), WATCH).boolOr(false) && lockOf(id) == null
+
     fun note(id: NoteId, now: NoteEntry): NoteEntry = now.copy(
         folderId = folderOf(id),
         favourite = state.field(id.asObject(), FAVOURITE).boolOr(false),
+        onWatch = isOnWatch(id),
         coverColor = colour(id.asObject(), COLOUR),
         trashedAtMillis = trashedAt(id.asObject()),
     )
@@ -171,6 +176,8 @@ class LibraryDocument(val state: DocumentState, private val clock: LamportClock)
         val key = lock.current ?: return
         takeVault(key.vault)
         set(id.asObject(), LOCK, FieldValue.Text("${key.vault.id} ${key.salt}"))
+        // Or it would be back on the watch when the lock is taken off.
+        if (state.field(id.asObject(), WATCH).boolOr(false)) set(id.asObject(), WATCH, FieldValue.Bool(false))
     }
 
     /** What a device that cannot open [id] is to show for it. */
@@ -211,6 +218,7 @@ class LibraryDocument(val state: DocumentState, private val clock: LamportClock)
         const val TRASHED = "trashed"
         const val ICON = "icon"
         const val FAVOURITE = "favourite"
+        const val WATCH = "watch"
         const val GONE = "gone"
         const val VAULT = "vault"
         const val SAYS = "says"
