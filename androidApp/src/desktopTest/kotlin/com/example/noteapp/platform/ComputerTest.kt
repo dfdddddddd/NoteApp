@@ -60,6 +60,7 @@ class ComputerTest {
     @Test
     fun anEndingIsKnownForEveryKindOfFileThatIsAskedFor() {
         assertEquals(listOf("pdf"), endingsOf(listOf("application/pdf")))
+        assertEquals(listOf("xlsx", "xltx", "xlsm"), endingsOf(com.example.noteapp.ui.note.office.OfficeTypes.SHEETS))
         assertTrue("jpeg" in endingsOf(listOf("image/*")))
         assertEquals(emptyList(), endingsOf(listOf("*/*")), "any file")
     }

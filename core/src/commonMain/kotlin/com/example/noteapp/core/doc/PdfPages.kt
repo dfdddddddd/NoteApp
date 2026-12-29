@@ -54,15 +54,27 @@ fun NoteDocument.addPdfPages(asset: String, pageSizes: List<PageSize>): List<Obj
         "${pageSizes.size} pages is more than one import can take ($MAX_PDF_IMPORT_PAGES)"
     }
     return edit("Import PDF") {
-        pageSizes.mapIndexed { index, size ->
-            val page = create(type = ObjectTypes.PAGE, parent = DocumentState.ROOT)
-            setSpec(page, Fields.PAGE_SIZE, size)
-            val marker = create(type = ObjectTypes.PDF_PAGE, parent = page)
-            setText(marker, Fields.ASSET, asset)
-            setLong(marker, Fields.PDF_PAGE_INDEX, index.toLong())
-            page
-        }
+        pageSizes.mapIndexed { index, size -> pdfPage(asset, index, size) }
     }
+}
+
+/** A new page of the note that shows page [index] of [asset]. */
+internal fun NoteDocument.Editor.pdfPage(asset: String, index: Int, size: PageSize): ObjectId {
+    val page = create(type = ObjectTypes.PAGE, parent = DocumentState.ROOT)
+    setSpec(page, Fields.PAGE_SIZE, size)
+    val marker = create(type = ObjectTypes.PDF_PAGE, parent = page)
+    setText(marker, Fields.ASSET, asset)
+    setLong(marker, Fields.PDF_PAGE_INDEX, index.toLong())
+    return page
+}
+
+/** Page [index] of [asset] as a thing on [page]. */
+internal fun NoteDocument.Editor.placedPdfPage(page: ObjectId, asset: String, index: Int, placement: Transform): ObjectId {
+    val marker = create(type = ObjectTypes.PDF_PAGE, parent = page)
+    setText(marker, Fields.ASSET, asset)
+    setLong(marker, Fields.PDF_PAGE_INDEX, index.toLong())
+    setSpec(marker, Fields.TRANSFORM, placement)
+    return marker
 }
 
 /** A page size for a PDF page of [widthPoints] x [heightPoints]: landscape when it is wider. */
@@ -102,13 +114,7 @@ fun NoteDocument.addPlacedPdfPages(page: ObjectId, asset: String, placements: Li
         "${placements.size} pages is more than one import can take ($MAX_PDF_IMPORT_PAGES)"
     }
     return edit("Import PDF") {
-        placements.mapIndexed { index, placement ->
-            val marker = create(type = ObjectTypes.PDF_PAGE, parent = page)
-            setText(marker, Fields.ASSET, asset)
-            setLong(marker, Fields.PDF_PAGE_INDEX, index.toLong())
-            setSpec(marker, Fields.TRANSFORM, placement)
-            marker
-        }
+        placements.mapIndexed { index, placement -> placedPdfPage(page, asset, index, placement) }
     }
 }
 

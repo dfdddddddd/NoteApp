@@ -605,6 +605,27 @@ to fail - all of which fall back to "adjust the four corners yourself":
 
 A scan is placed as a **picture on the current page**, not as a page of its own.
 
+### Excel files: values, not formulas
+
+`.xlsx` and `.xlsm` files, read by our own code in `core/office` and tried with files written by LibreOffice and
+openpyxl. **None saved by Excel itself has been tried yet.**
+
+- A sheet becomes a table if it has at most 1 000 cells and 64 columns and fits on a page of 2 400 points a
+  side. That page is the note's own paper if it fits, then the paper on its side, then a larger one, for **a table
+  does not split across pages**. Anything larger is drawn on pages, which cannot be edited but written on.
+- In an endless note a table is made smaller to fit the paper, down to half its size; below that it comes as pages.
+- **Formulas arrive as their last result** and do not work anything out in the note. A file from a program
+  that never worked them out shows the formula itself.
+- What is hidden stays out: sheets, rows and columns, also those a filter hides. Three or more empty rows or
+  columns in a row are cut down to one.
+- **Left out**: charts, pictures and comments (for charts and pictures the app says so), borders of single cells, colours that
+  come from a rule or from a table style, slanted text.
+- Dates that follow the computer's own format are shown as `2026-12-29`, in Czech as `29.12.2026`. Names of
+  months and days are in English in every language.
+- `.xls`, from before 2007, and files with a password are refused with a message.
+- At most 200 000 filled cells a sheet and 1 000 pages an import. Drawn pages are vectors on Android and
+  pictures on computers and iPads, as in [exported PDFs](#windows-and-linux-milestone-12).
+
 ### PDF pages are pictures: no links, no forms, no selecting text
 
 `PdfRenderer` draws a page and nothing else. You cannot select or copy a PDF's own text,

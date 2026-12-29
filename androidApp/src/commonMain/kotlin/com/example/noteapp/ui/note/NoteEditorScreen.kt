@@ -99,6 +99,7 @@ import com.example.noteapp.ui.note.find.FindBar
 import com.example.noteapp.ui.note.find.FindMarks
 import com.example.noteapp.ui.note.find.NoteFinder
 import com.example.noteapp.ui.note.pdf.message
+import com.example.noteapp.ui.note.office.message
 import com.example.noteapp.ui.note.text.NoteTextBinding
 import com.example.noteapp.ui.note.text.TextInputAnchor
 import com.example.noteapp.ui.note.text.TextObjectActions
@@ -452,23 +453,29 @@ fun NoteEditorScreen(
         }
     }
     val startCameraScan = { if (camera?.open() != true) imageMessage = appText(Res.string.scan_no_camera) }
+    // What is on screen, in the page's points: an infinite canvas puts what is brought in there.
+    fun onScreen() = state.layout.pages.firstOrNull()?.let { page ->
+        viewportState.viewport?.let { view -> page.visibleRectIn(view, viewportState.widthPx, viewportState.heightPx) }
+    }
     // A PDF is read off the main thread (it can be tens of megabytes) and imported as pages. The
     // outcome - including why a file was refused - is said in words, not left as nothing happening.
     val pickPdf = rememberFilePicker(anySource = true) { uri ->
         if (uri != null) {
             scope.launch {
                 val bytes = withContext(ioDispatcher) { files.readAll(uri) }
-                // What is on screen, in the page's points: an infinite canvas puts the PDF there.
-                val visible = state.layout.pages.firstOrNull()?.let { page ->
-                    viewportState.viewport?.let { view ->
-                        page.visibleRectIn(view, viewportState.widthPx, viewportState.heightPx)
-                    }
-                }
                 imageMessage = if (bytes == null) {
                     appText(Res.string.error_file_unreadable)
                 } else {
-                    viewModel.importPdf(bytes, visible).message()
+                    viewModel.importPdf(bytes, onScreen()).message()
                 }
+            }
+        }
+    }
+    val pickSheet = rememberFilePicker { uri ->
+        if (uri != null) {
+            scope.launch {
+                val bytes = withContext(ioDispatcher) { files.readAll(uri) }
+                imageMessage = if (bytes == null) appText(Res.string.error_file_unreadable) else viewModel.importSheets(bytes, onScreen()).message()
             }
         }
     }
@@ -598,6 +605,7 @@ fun NoteEditorScreen(
                                     com.example.noteapp.ui.note.tools.InsertAction.SCAN_CAMERA -> startCameraScan()
                                     com.example.noteapp.ui.note.tools.InsertAction.SCAN_PHOTO -> pickScanPhoto(listOf("image/*"))
                                     com.example.noteapp.ui.note.tools.InsertAction.PDF -> pickPdf(listOf("application/pdf"))
+                                    com.example.noteapp.ui.note.tools.InsertAction.SHEET -> pickSheet(com.example.noteapp.ui.note.office.OfficeTypes.SHEETS)
                                     // Asks for the shape first: inserting a 3x3 and leaving the
                                     // user to add rows one at a time was several taps for the
                                     // common case of knowing what you want.

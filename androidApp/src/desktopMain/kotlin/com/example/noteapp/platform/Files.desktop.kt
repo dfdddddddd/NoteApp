@@ -63,6 +63,9 @@ internal fun endingsOf(types: List<String>): List<String> = types.flatMap {
         "image/jpeg" -> listOf("jpg", "jpeg")
         "image/webp" -> listOf("webp")
         "application/pdf" -> listOf("pdf")
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> listOf("xlsx")
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.template" -> listOf("xltx")
+        "application/vnd.ms-excel.sheet.macroEnabled.12" -> listOf("xlsm")
         else -> emptyList()
     }
 }

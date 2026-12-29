@@ -320,6 +320,18 @@
     <string name="pdf_unreadable">That PDF could not be read. It may be damaged.</string>
     <string name="pdf_too_many_pages">That PDF has %1$s pages; a note can take %2$s at a time.</string>
     <string name="pdf_too_large">That PDF is too large to import.</string>
+    <string name="office_password">That file is password-protected. Save it without the password and try again.</string>
+    <string name="office_old_format">That file is in the old format from before 2007. Save it as .xlsx or .pptx and try again.</string>
+    <string name="office_unreadable">That file could not be read. It may be damaged.</string>
+    <string name="office_too_large">That file is too large to import.</string>
+    <string name="office_too_many_pages">That file would take %1$s pages; a note can take %2$s at a time.</string>
+    <string name="office_left_out">Charts and pictures were left out.</string>
+    <string name="sheet_not_excel">That file is not an Excel file.</string>
+    <string name="sheet_empty">There is nothing filled in in that file.</string>
+    <string name="sheet_too_many_cells">“%1$s” came as pages to write on: it has %2$s cells, and a table can have %3$s.</string>
+    <string name="sheet_too_many_columns">“%1$s” came as pages to write on: it has %2$s columns, and a table can have %3$s.</string>
+    <string name="sheet_too_large_for_page">“%1$s” came as pages to write on: as a table it would not fit on one page.</string>
+    <string name="sheet_too_small_to_read">“%1$s” came as pages to write on: as a table on this paper it would be too small to read.</string>
     <string name="scan_unreadable">That photograph could not be read.</string>
     <string name="action_close">Close</string>
     <string name="scan_whole_photo">Whole photo</string>
@@ -430,6 +442,7 @@
     <string name="graph_problem_letters">There are too many letters. A graph can have six sliders.</string>
     <string name="graph_problem_cannot">NoteApp cannot draw this kind of equation yet.</string>
     <string name="insert_pdf">PDF</string>
+    <string name="insert_sheet">Excel sheet</string>
     <string name="insert_scan_camera">Scan with camera</string>
     <string name="insert_scan_photo">Scan from a photo</string>
     <string name="insert_template_page">Page from template</string>
@@ -1246,6 +1259,10 @@
     <plurals name="paste_strokes">
         <item quantity="one">Paste %1$d stroke</item>
         <item quantity="other">Paste %1$d strokes</item>
+    </plurals>
+    <plurals name="sheet_tables_imported">
+        <item quantity="one">Imported %1$d table.</item>
+        <item quantity="other">Imported %1$d tables.</item>
     </plurals>
     <plurals name="pdf_imported">
         <item quantity="one">Imported %1$d page.</item>

@@ -276,3 +276,31 @@ _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan 
 
 - Both apps have to be built on the same computer, or the watch gets nothing: the system goes by the signing key.
 - The screen goes dark when the watch decides, also while reading.
+
+## Bringing in Excel and PowerPoint
+
+_Last updated 29 December 2026. Branch `claude/project-thread-1yw4ko`._
+
+### Stage 1: Excel
+
+**Done**
+
+- Insert → Excel sheet. Every sheet becomes a table that can be typed in, cut down to the filled cells, on a page of its own at the end of the note. In an endless note and on a canvas it is placed as a PDF is.
+- Kept: values as the sheet shows them (dates, percentages, currencies), bold and the like, colours, fills, alignment, merged cells, widths of columns.
+- A sheet that cannot be a table comes as pages to write on, and the app says why.
+- One undo takes the whole import away. A file that cannot be read changes nothing.
+- English and Czech wording. No new library.
+
+**Tested, by automatic tests on a computer**
+
+- Reading, cropping, number formats, damaged files, all three kinds of note, and on a computer the whole way through a real PDF.
+- By eye: files written by LibreOffice and openpyxl, drawn on a computer.
+
+**Still to test**
+
+- A file saved by Excel itself.
+- Choosing a file, and a large table, on a real tablet.
+
+**Not working, or not there**
+
+- Charts and pictures in a sheet, formulas that go on working, `.xls` files. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

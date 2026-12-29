@@ -314,6 +314,18 @@
     <string name="pdf_unreadable">Toto PDF nelze přečíst. Možná je poškozené.</string>
     <string name="pdf_too_many_pages">Toto PDF má %1$s stránek; najednou jich lze vložit nejvýš %2$s.</string>
     <string name="pdf_too_large">Toto PDF je na vložení příliš velké.</string>
+    <string name="office_password">Tento soubor je chráněný heslem. Uložte ho bez hesla a zkuste to znovu.</string>
+    <string name="office_old_format">Tento soubor je ve starém formátu z doby před rokem 2007. Uložte ho jako .xlsx nebo .pptx a zkuste to znovu.</string>
+    <string name="office_unreadable">Tento soubor nelze přečíst. Možná je poškozený.</string>
+    <string name="office_too_large">Tento soubor je na vložení příliš velký.</string>
+    <string name="office_too_many_pages">Tento soubor by zabral %1$s stránek; najednou jich lze vložit nejvýš %2$s.</string>
+    <string name="office_left_out">Grafy a obrázky byly vynechány.</string>
+    <string name="sheet_not_excel">Tento soubor není z Excelu.</string>
+    <string name="sheet_empty">V tomto souboru není nic vyplněno.</string>
+    <string name="sheet_too_many_cells">List „%1$s“ je vložen jako stránky, na které lze psát: má %2$s buněk a tabulka jich může mít nejvýš %3$s.</string>
+    <string name="sheet_too_many_columns">List „%1$s“ je vložen jako stránky, na které lze psát: má %2$s sloupců a tabulka jich může mít nejvýš %3$s.</string>
+    <string name="sheet_too_large_for_page">List „%1$s“ je vložen jako stránky, na které lze psát: jako tabulka by se nevešel na jednu stránku.</string>
+    <string name="sheet_too_small_to_read">List „%1$s“ je vložen jako stránky, na které lze psát: jako tabulka by na tomto papíru byl příliš malý na čtení.</string>
     <string name="scan_unreadable">Fotografii nelze přečíst.</string>
     <string name="action_close">Zavřít</string>
     <string name="scan_whole_photo">Celá fotka</string>
@@ -424,6 +436,7 @@
     <string name="graph_problem_letters">Je v ní příliš mnoho písmen. Graf může mít šest posuvníků.</string>
     <string name="graph_problem_cannot">Takovou rovnici NoteApp zatím nakreslit neumí.</string>
     <string name="insert_pdf">PDF</string>
+    <string name="insert_sheet">Tabulka z Excelu</string>
     <string name="insert_scan_camera">Skenovat fotoaparátem</string>
     <string name="insert_scan_photo">Skenovat z fotky</string>
     <string name="insert_template_page">Stránka ze šablony</string>
@@ -1272,6 +1285,12 @@
         <item quantity="few">Vložit %1$d tahy</item>
         <item quantity="many">Vložit %1$d tahů</item>
         <item quantity="other">Vložit %1$d tahů</item>
+    </plurals>
+    <plurals name="sheet_tables_imported">
+        <item quantity="one">Vložena %1$d tabulka.</item>
+        <item quantity="few">Vloženy %1$d tabulky.</item>
+        <item quantity="many">Vloženo %1$d tabulky.</item>
+        <item quantity="other">Vloženo %1$d tabulek.</item>
     </plurals>
     <plurals name="pdf_imported">
         <item quantity="one">Vložena %1$d stránka.</item>
