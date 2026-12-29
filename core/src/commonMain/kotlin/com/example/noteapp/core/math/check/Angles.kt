@@ -166,6 +166,9 @@ internal class Degrees(private val lines: List<MathExpr?>) {
         return when {
             line is MathExpr.Listing -> MathExpr.Listing(line.items.map { found(it, ofAngle) }, line.semicolons)
             line is MathExpr.Relation && (if (line.first == null) ofAngle else line.first is MathExpr.Symbol && letters(line.first).any { it in angles }) -> MathExpr.Relation(line.first, line.links.map { MathExpr.Relation.Link(it.sign, signed(it.body)) })
+            // `30 < x < 150`
+            line is MathExpr.Relation && line.links.size == 2 && line.first != null && line.links[0].body.let { it is MathExpr.Symbol && letters(it).any { name -> name in angles } } ->
+                MathExpr.Relation(signed(line.first), line.links.map { MathExpr.Relation.Link(it.sign, signed(it.body)) })
             else -> line
         }
     }

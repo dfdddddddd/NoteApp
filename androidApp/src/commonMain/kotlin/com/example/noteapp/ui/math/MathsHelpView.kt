@@ -343,4 +343,5 @@ private fun text(step: Step): StringResource = when (step) {
     Step.MAXIMUM -> Res.string.maths_step_maximum
     Step.MINIMUM -> Res.string.maths_step_minimum
     Step.INFLECTION -> Res.string.maths_step_inflection
+    Step.IN_RANGE -> Res.string.maths_step_in_range
 }

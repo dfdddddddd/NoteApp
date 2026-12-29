@@ -42,4 +42,27 @@ _Last updated 29 December 2026. Branch `claude/project-thread-8jm3d5`._
 
 ### Part B: maths that cannot be solved yet
 
-Not started. It waits for Adam.
+Started 29 December 2026. Seven steps, each with its own pull request: algebra, calculus, matrices, complex numbers, differential equations, statistics, physics. Not planned: proofs, abstract algebra, tensors, integrals with no elementary answer.
+
+#### 1. Algebra (branch `claude/maths-algebra`)
+
+**Done**
+
+- Only the solutions between two numbers: `sin x = 1/2` with `0 ≤ x ≤ 2π` or `x ∈ [0, 2π]`, for other equations and inequalities too.
+- Inequalities with a sine, cosine or tangent, with all their turns or in a range, in radians and degrees.
+- Three unknowns with a curve, such as `x + y + z = 6, x - y = 1, x² + y² + z² = 14`.
+- Checking: every line of a system with a curve is now called right or wrong, and a solution that was left out is named. So are ranges.
+
+**Tested, by automatic tests on a computer**
+
+- The maths checker's tests: 143 passed. Among them are 80 random inequalities whose answers are held against the numbers and whose lines all go through the checker.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: whether `≤` and `π` in a range are read well.
+
+**Not working, or not there**
+
+- Two curves where no letter can stand alone without a root, such as `x² + y² = 25, x² - y² = 7`.
+- Lines of a system with no solution are "not certain".

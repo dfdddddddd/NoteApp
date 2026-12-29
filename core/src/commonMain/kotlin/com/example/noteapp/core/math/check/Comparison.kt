@@ -118,6 +118,9 @@ internal object Comparison {
         for (x in between(points)) look(Measured(x, abs(x) * 1e-16), between = true)
         // Far out it cannot be told whether `cos x` only comes near to 1.
         if (!isBetween && (lost + extra).let { all -> all.isNotEmpty() && all.all { abs(it.value) > 20 } } && !(before.isAll && after.isAll) && areProportional(old, new)) return Outcome.Same
+        // Nor whether it is quite as low as -1 there.
+        val isWaving = Periodic.hasWave(old) && (Periodic.hasWave(new) || old is Statement.Compare && !old.isEquation)
+        if (!isBetween && isWaving && (lost + extra).let { all -> all.isNotEmpty() && all.all { abs(it.value) > 20 } }) return Outcome.Same
         return when {
             !holds -> if (before.isAll && after.isAll && !isOneOfMany || areProportional(old, new)) Outcome.Same else Outcome.Unknown
             lost.isEmpty() && extra.isEmpty() -> Outcome.Same

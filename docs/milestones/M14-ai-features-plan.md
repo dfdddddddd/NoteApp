@@ -417,7 +417,9 @@ In `Statistics.kt` (checking) and `StatisticsSolver.kt` (solving).
 | Exact values | `√72 = 6√2`, `1/(√3 - 1)`, `sin π/3` | roots taken out, the root under the line removed |
 | Several letters | `(a² - b²)/(a - b) = a + b` | multiplied out, made a product, cancelled with what must not be zero |
 | Letters as coefficients, formulas | `ax + b = 0`, `S = πr²` | solved for x, or turned round for each letter |
-| Two unknowns with a curve | `x² + y² = 25, x + y = 7` | one put into the other, answers in pairs |
+| Two or three unknowns with a curve | `x² + y² = 25, x + y = 7` | one put into the others until one is left, answers in pairs or threes |
+| Only the solutions between two numbers | `sin x = 1/2`, `0 ≤ x ≤ 2π` | all solutions first, then those in the range; also `x ∈ [0, 2π]`, above or below, or in one brace |
+| Inequalities with a sine, cosine or tangent | `sin x > 1/2` | where both sides are equal, then the stretches between that fit: `π/6 + 2πk < x < 5π/6 + 2πk` |
 | Whole numbers | `360`, `gcd(84, 36)` | primes |
 | Polynomials divided with a rest | `(x³ + 2x² - 5)/(x + 1)` | long division |
 | What a function looks like | `f(x) = x³ - 3x` | zeros, slope, highest and lowest points, inflection |
@@ -426,13 +428,17 @@ In `Statistics.kt` (checking) and `StatisticsSolver.kt` (solving).
 if it holds in the first line and covers every solution that trying numbers finds; one with letters only if it is worth the
 same for numbers put in. About 300 random equations are solved in the tests, and the checker accepts first line and answer.
 
+The stretches of an inequality are held against about a thousand numbers before they are shown. In a system with a curve the checker finds
+where the curves meet, and a line is right when it is so at every one of those points; a point that is missing at the end is named.
+
 One mistake that was there before: `|x| = x` was answered with single large numbers. It is now `x ≥ 0`.
 
 ### 8.15 Not built
 
 Within calculus: `x = sin t` (a substitution the other way round), double integrals and partial derivatives are *not certain*. Within
-stages 1 and 2: steps in between are *not certain* in a system that is not linear. Only the solutions between two numbers
-(`0 ≤ x ≤ 2π`), inequalities with a sine, and three unknowns with a curve are not solved.
+stages 1 and 2: a system with a curve is solved only where a letter can be got to stand alone without a root (`x² + y² = 25, x² - y² = 7`
+is not), and its lines are *not certain* where the app cannot solve it or it has no solution. An inequality with a sine is solved where the
+equation is. More than 24 solutions between two numbers are not written down.
 
 ## 9. The AI helper
 

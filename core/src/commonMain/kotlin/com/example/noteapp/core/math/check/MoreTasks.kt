@@ -13,6 +13,7 @@ import kotlin.math.abs
 /** What can be asked besides an equation with one unknown: exact roots, several letters, a formula turned round, what a function looks like. */
 internal object MoreTasks {
     private val ZERO = MathExpr.Number("0")
+    private const val MOST_UNKNOWNS = 3
     private fun number(of: Int) = MathExpr.Number("$of")
     private fun goesOn(line: MathExpr, sign: Sign = Sign.EQUAL) = MathExpr.Relation(null, listOf(Link(sign, line)))
     private fun same(a: MathExpr, b: MathExpr) = MathPrinter.latex(a) == MathPrinter.latex(b)
@@ -290,10 +291,27 @@ internal object MoreTasks {
 
     // ----------------------------------------------------------------------- two unknowns
 
-    /** `y = x^2, y = x + 2`: one of them put into the other. */
+    /**
+     * Equations with a curve in them, for as many unknowns: one letter by way of the others, put into the rest, until there
+     * is one left. Null when no letter can be got to stand alone without a root or without losing a solution.
+     */
     fun system(problem: List<MathExpr>, equations: List<Statement.Compare>): List<SolvedStep>? {
         val names = equations.flatMap { it.vars }.distinct().sorted()
-        if (equations.size != 2 || problem.size != 2 || names.size != 2 || equations.any { !it.isEquation || it.vars.isEmpty() }) return null
+        val steps = arrayListOf(SolvedStep(Step.GIVEN, together(problem)))
+        val points = points(problem, equations, names, steps) ?: return null
+        if (points.isEmpty()) return steps
+        for (point in points) steps += SolvedStep(Step.RESULT, MathExpr.Listing(names.map { MathSolver.relation(MathSolver.name(it), Sign.EQUAL, point.getValue(it).written) }))
+        return steps
+    }
+
+    /** Every point where all of [equations] are so. Null when they cannot be found, and empty when there is none. */
+    fun points(equations: List<Pair<MathExpr, Statement.Compare>>): List<Map<String, MathSolver.Root>>? =
+        try { points(equations.map { it.first }, equations.map { it.second }, equations.flatMap { it.second.vars }.distinct().sorted(), ArrayList()) } catch (_: Unclear) { null } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
+
+    private fun together(problem: List<MathExpr>) = problem.singleOrNull() ?: MathExpr.Matrix(problem.map { listOf(it) }, MathExpr.Matrix.Kind.CASES)
+
+    private fun points(problem: List<MathExpr>, equations: List<Statement.Compare>, names: List<String>, steps: MutableList<SolvedStep>): List<Map<String, MathSolver.Root>>? {
+        if (names.size !in 2..MOST_UNKNOWNS || equations.size != names.size || problem.size != names.size || equations.any { !it.isEquation || it.vars.isEmpty() }) return null
         // The simplest first: a letter that stands alone, then one that can be got to.
         val ways = equations.indices.flatMap { i -> names.reversed().mapNotNull { name ->
             val all = form(equations[i].difference)?.parted()?.first?.expanded() ?: return@mapNotNull null
@@ -303,36 +321,60 @@ internal object MoreTasks {
             val by = Form.of(with.map { Term(it.by, it.of - of) })
             if (by.terms.size != 1) return@mapNotNull null
             // `xy = x` is so for x = 0 too, and dividing would lose that.
-            val other = Atom.Letter(names.single { it != name })
-            if (by.number == null && (all.terms - with.toSet()).all { other in it.of }) return@mapNotNull null
+            if (by.number == null && by.terms[0].of.keys.any { other -> (all.terms - with.toSet()).all { other in it.of } }) return@mapNotNull null
+            // With more letters, both may be 0 at once.
+            if (by.number == null && names.size > 2) return@mapNotNull null
             Triple(i, name, -(Form.of(all.terms - with.toSet())) / by)
         } }.sortedBy { (_, _, value) -> value.terms.size + (if (value.terms.any { term -> term.of.values.any { it != Rational.ONE } }) 10 else 0) }
-        for ((i, name, value) in ways) try {
-            val other = names.single { it != name }
-            val written = value.written()
-            val steps = arrayListOf(SolvedStep(Step.GIVEN, MathExpr.Matrix(problem.map { listOf(it) }, MathExpr.Matrix.Kind.CASES)))
-            val alone = MathSolver.relation(MathSolver.name(name), Sign.EQUAL, written)
-            if (!same(alone, problem[i])) steps += SolvedStep(Step.EXPRESS, alone, MathSolver.name(name))
-            fun put(expr: MathExpr): MathExpr = if (expr == MathSolver.name(name)) (if (written is MathExpr.Symbol || written is MathExpr.Number) written else MathExpr.Group(Bracket.ROUND, written, Bracket.ROUND))
-                else expr.rebuilt { part -> put(part).let { made -> if (made !== part && made is MathExpr.Number && expr is MathExpr.Product) MathExpr.Group(Bracket.ROUND, made, Bracket.ROUND) else made } }
-            val line = (problem[1 - i] as MathExpr.Relation).let { relation -> MathExpr.Relation(relation.first?.let { bare(put(it)) }, relation.links.map { Link(it.sign, bare(put(it.body))) }) }
-            steps += SolvedStep(Step.SUBSTITUTE, line, MathSolver.name(name))
-            val says = Statement.of(line, Meaning.fit(line)) as? Statement.Compare ?: continue
-            if (says.vars != setOf(other)) continue
-            val one = MathSolver.OneUnknown(line, says, Meaning.fit(line))
-            val inner = one.solve() ?: continue
-            val roots = one.roots ?: if (inner.last().step == Step.NO_SOLUTION) { steps += inner.drop(1); return steps } else continue
-            steps += inner.drop(1).filter { it.step != Step.ABOUT }
-            val pairs = roots.map { root ->
-                val at = value.with(other, Form.of(Meaning.of(root.written))).expanded()
-                val known = mapOf(other to root.measured).let { it + (name to Meaning.of(written).at(it)) }
-                if (equations.any { !it.holds(known) }) return null
-                listOf(other to root.written, name to at.written()).sortedBy { it.first }.map { (letter, is_) -> MathSolver.relation(MathSolver.name(letter), Sign.EQUAL, is_) }
-            }
-            for (pair in pairs) steps += SolvedStep(Step.RESULT, MathExpr.Listing(pair))
-            return steps
-        } catch (_: Unclear) { continue } catch (_: OutOfReach) { continue }
+        val before = steps.size
+        for ((i, name, value) in ways) {
+            while (steps.size > before) steps.removeAt(steps.size - 1)
+            try { without(name, value, i, problem, equations, names, steps)?.let { return it } } catch (_: Unclear) { continue } catch (_: OutOfReach) { continue }
+        }
         return null
+    }
+
+    /** With [value] in the place of [name], which equation [i] says it is. */
+    private fun without(name: String, value: Form, i: Int, problem: List<MathExpr>, equations: List<Statement.Compare>, names: List<String>, steps: MutableList<SolvedStep>): List<Map<String, MathSolver.Root>>? {
+        val left = names - name
+        val written = value.written()
+        val alone = MathSolver.relation(MathSolver.name(name), Sign.EQUAL, written)
+        if (!same(alone, problem[i])) steps += SolvedStep(Step.EXPRESS, alone, MathSolver.name(name))
+        fun put(expr: MathExpr): MathExpr = if (expr == MathSolver.name(name)) (if (written is MathExpr.Symbol || written is MathExpr.Number) written else MathExpr.Group(Bracket.ROUND, written, Bracket.ROUND))
+            else expr.rebuilt { part -> put(part).let { made -> if (made !== part && made is MathExpr.Number && expr is MathExpr.Product) MathExpr.Group(Bracket.ROUND, made, Bracket.ROUND) else made } }
+        val lines = (problem.indices - i).map { (problem[it] as MathExpr.Relation).let { relation -> MathExpr.Relation(relation.first?.let { bare(put(it)) }, relation.links.map { Link(it.sign, bare(put(it.body))) }) } }
+        steps += SolvedStep(Step.SUBSTITUTE, together(lines), MathSolver.name(name))
+        val says = lines.map { Statement.of(it, Meaning.fit(it)) as? Statement.Compare ?: return null }
+        val found: List<Map<String, MathSolver.Root>> = if (left.size == 1) {
+            if (says[0].vars != left.toSet()) return null
+            val one = MathSolver.OneUnknown(lines[0] as MathExpr.Relation, says[0], Meaning.fit(lines[0]))
+            val inner = one.solve() ?: return null
+            val roots = one.roots ?: if (inner.last().step == Step.NO_SOLUTION) emptyList() else return null
+            steps += inner.drop(1).filter { it.step != Step.ABOUT }
+            roots.map { mapOf(left[0] to it) }
+        } else {
+            // One that says nothing any more leaves a whole curve of them.
+            if (says.any { it.vars.isEmpty() } || says.flatMap { it.vars }.toSet() != left.toSet()) return null
+            val inner = ArrayList<SolvedStep>()
+            val point = LinearSystem.solution(says)
+            if (point != null) {
+                inner += MathSolver.solve(lines) ?: return null
+                inner.removeAt(0)
+                steps += inner
+                listOf(point.mapValues { MathSolver.root(it.value) })
+            } else (points(lines, says, left, inner) ?: return null).also { points ->
+                steps += inner
+                for (at in points) steps += SolvedStep(Step.RESULT, MathExpr.Listing(left.map { MathSolver.relation(MathSolver.name(it), Sign.EQUAL, at.getValue(it).written) }))
+            }
+        }
+        return found.map { point ->
+            val at = point.entries.fold(value) { form, (letter, root) -> form.with(letter, Form.of(Meaning.of(root.written))) }.expanded()
+            val known = point.mapValues { it.value.measured }
+            val all = point + (name to MathSolver.Root(Meaning.of(written).at(known).value, at.written(), point.values.all { it.isExact }))
+            // Not what solves it, or not so that it could be told.
+            if (equations.any { !it.holds(all.mapValues { root -> root.value.measured }) }) return null
+            all
+        }
     }
 
     private fun bare(expr: MathExpr) = if (expr is MathExpr.Group && expr.open == Bracket.ROUND) expr.body else expr

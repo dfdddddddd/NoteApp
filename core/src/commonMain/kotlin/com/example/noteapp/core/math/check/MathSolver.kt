@@ -212,6 +212,8 @@ enum class Step {
     MINIMUM,
     /** Where it bends the other way. */
     INFLECTION,
+    /** Those of all the turns that are between the two numbers that were given. */
+    IN_RANGE,
 }
 
 /** One line of a solution, and [by] what was multiplied, divided or raised, or which unknown went. */
@@ -240,14 +242,38 @@ object MathSolver {
     /** `x != 5`, `x > 0`: what the unknown is said to be before the rest, and no riddle by itself. */
     internal fun isCondition(says: Statement): Boolean = says is Statement.Compare && says.links.size == 1 && says.first is Calc.Var && says.links[0].let { (sign, side) -> (sign == Sign.NOT_EQUAL || sign in TURNED) && side.vars.isEmpty() }
 
+    /** `0 <= x <= 2 pi` and `x in [0, 2 pi]`, one side after the other. Null for what only says something of an unknown that is to be solved. */
+    internal fun bounds(says: Statement): List<Statement.Compare>? {
+        fun one(letter: Calc, sign: Sign, side: Calc) = Statement.Compare(letter, listOf(sign to side), listOf(null, null))
+        return when {
+            isCondition(says) -> listOf(says as Statement.Compare)
+            says is Statement.Compare -> {
+                val (low, first) = (says.first ?: return null) to (says.links.takeIf { it.size == 2 }?.get(0) ?: return null)
+                val (sign, high) = says.links[1]
+                val isOneWay = listOf(first.first, sign).let { signs -> signs.all { it == Sign.LESS || it == Sign.AT_MOST } || signs.all { it == Sign.GREATER || it == Sign.AT_LEAST } }
+                if (!isOneWay || first.second !is Calc.Var || low.vars.isNotEmpty() || high.vars.isNotEmpty()) null else listOf(one(first.second, TURNED.getValue(first.first), low), one(first.second, sign, high))
+            }
+            says is Statement.Among -> {
+                val (letter, range) = (says.unknown ?: return null) to (says.ranges.singleOrNull() ?: return null)
+                if (range.from === range.to || range.calcs.any { it.vars.isNotEmpty() }) null
+                else listOfNotNull(range.from?.let { one(letter, if (range.withFrom) Sign.AT_LEAST else Sign.GREATER, it) }, range.to?.let { one(letter, if (range.withTo) Sign.AT_MOST else Sign.LESS, it) })
+            }
+            else -> null
+        }
+    }
+
+    /** From one number to another, and so more than a condition. */
+    internal fun isRange(says: Statement) = bounds(says)?.size == 2
+
     /** One line to be solved, and beside it what the unknown must be or must not be. Null for anything else. */
-    private fun withConditions(problem: List<MathExpr>, lines: List<Statement>, isUnitKnown: Boolean): List<SolvedStep>? {
+    private fun withConditions(given: List<MathExpr>, lines: List<Statement>, isUnitKnown: Boolean): List<SolvedStep>? {
+        val problem = (given.singleOrNull() as? MathExpr.Matrix)?.takeIf { it.kind == MathExpr.Matrix.Kind.CASES }?.rows?.map { it.singleOrNull() ?: return null } ?: given
         if (lines.size != problem.size || lines.flatMap { it.vars }.distinct().size != 1) return null
         // All that is left may be to put them together.
-        val at = lines.indices.filter { !isCondition(lines[it]) }.let { if (it.isEmpty()) lines.lastIndex else it.singleOrNull() ?: return null }
+        val at = lines.indices.filter { bounds(lines[it]) == null }.let { if (it.isEmpty()) lines.lastIndex else it.singleOrNull() ?: return null }
         val says = (lines[at] as? Statement.Compare)?.takeIf { it.links.size == 1 && it.first != null } ?: return null
         val all = MathExpr.Matrix(problem.map { listOf(it) }, MathExpr.Matrix.Kind.CASES)
-        return OneUnknown(problem[at] as MathExpr.Relation, says, Meaning.fit(problem[at], isUnitKnown), lines.filterIndexed { i, _ -> i != at }.map { it as Statement.Compare }, all).solve()
+        return OneUnknown(problem[at] as MathExpr.Relation, says, Meaning.fit(problem[at], isUnitKnown), lines.filterIndexed { i, _ -> i != at }.flatMap { bounds(it)!! }, all).solve()
     }
 
     // ---------------------------------------------------------------------- building
@@ -395,7 +421,7 @@ object MathSolver {
         fun solve(): List<SolvedStep>? {
             if (unknown == null) return null
             if (sign !in TURNED && sign != Sign.EQUAL) return null
-            for (condition in conditions) borders += roots((condition.difference.quotient(unknown) ?: return null).over)
+            for (condition in conditions) borders += condition.difference.quotient(unknown)?.let { roots(it.over) } ?: condition.links[0].second.let { side -> listOf(Root(side.at(emptyMap()).value, Form.of(side).written(), true)) }
             val (left, right) = says.first!!.quotient(unknown) to says.links[0].second.quotient(unknown)
             if (left == null || right == null) return transcendent()
             if (sign != Sign.EQUAL) return if (left.under.degree == 0 && right.under.degree == 0 && left.unders.isEmpty() && right.unders.isEmpty()) inequality(left.over, right.over) else edges()
@@ -527,7 +553,11 @@ object MathSolver {
             if (MoreWays(this).solve()) return steps
             now = sign
             // A sine goes up and down without end.
-            if (hasWaves(says.difference)) return null
+            if (hasWaves(says.difference)) {
+                if (MoreWays(this).waveRanges()) return steps
+                while (steps.size > before) steps.removeAt(steps.size - 1)
+                return null
+            }
             val edges = says.turns(unknown!!).points.filter(::isToldApart).map { point -> Comparison.written(point).let { (written, isAll) -> Root(point.value, written, isAll) } }
             return if (edges.size > MOST) null else ranges(edges, Step.BY_TRYING)
         }
@@ -727,7 +757,7 @@ object MathSolver {
         private fun isEverywhere(parts: List<MathExpr>) = parts.singleOrNull() === everywhere
 
         /** The answer, when what is asked can change at [edges] and at no other place but the [borders]. */
-        fun ranges(edges: List<Root>, step: Step = Step.RESULT): List<SolvedStep>? {
+        fun ranges(edges: List<Root>, step: Step = Step.RESULT, /** Whether decimals would say more than what is written. */ isRounded: Boolean = true): List<SolvedStep>? {
             val all = (edges + borders).inOrder()
             val parts = stretches(all, ::holds)
             if (isEverywhere(parts)) { steps += SolvedStep(Step.ALWAYS, everywhere); return steps }
@@ -736,7 +766,7 @@ object MathSolver {
             // Only as good as the decimals that are known of them.
             if (used.any { !it.isExact }) { steps += SolvedStep(if (step == Step.RESULT) Step.ABOUT else step, list(parts)); return steps }
             if (steps.last().step == Step.DOMAIN || !same(steps.last().line, list(parts))) steps += SolvedStep(step, list(parts))
-            if (used.any { Comparison.nice(Measured(it.value, 1e-15)) == null })
+            if (isRounded && used.any { Comparison.nice(Measured(it.value, 1e-15)) == null })
                 steps += SolvedStep(Step.ABOUT, list(stretches(all.map { Root(it.value, Comparison.written(Measured(it.value, 1e-15)).first, true) }, ::holds)))
             return steps
         }

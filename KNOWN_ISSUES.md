@@ -1365,8 +1365,10 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
   when it checks, both are right for either.
 - **`n` over `k` looks like a vector** and is taken for one only beside others that are clearly vectors.
 - **Solutions with a period** (`x = π/6 + 2kπ`, in degrees `x = 30° + k·360°`) are found and checked when the angle is a multiple of x
-  plus a number, and the letter is k, n, m or l. Not built: only the solutions in an interval such as `0 ≤ x ≤ 2π`, and
-  inequalities with a sine.
+  plus a number, and the letter is k, n, m or l. A range such as `0 ≤ x ≤ 2π` has to
+  stand right above or below the equation, before the first step.
+- **Two curves** (`x² + y² = 25, x² - y² = 7`): solved only where one letter can stand alone without a root. Where it is not, or where
+  there is no solution, the lines in between are *not certain*.
 - **An equation that is so for a whole stretch and has several absolute values** (`|x + 1| + |x - 2| = 3`) is not solved.
 - **Several letters:** products are found by a common factor, `a² - b²`, and terms of one degree in two letters. `x + y = 3` alone is
   not solved for either letter. A formula is turned round for at most five letters; an even root there means the positive one.

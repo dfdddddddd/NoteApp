@@ -174,7 +174,7 @@ class WorkingHelp(private val lines: List<MathExpr?>, checks: List<LineCheck>, p
         val (beside, asked) = begun.partition(::isCondition)
         return if (beside.isNotEmpty() && asked.size == 1) begun else null
     }
-    private fun isCondition(line: MathExpr) = line is MathExpr.Relation && try { MathSolver.isCondition(Statement.of(line, meaning)) } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
+    private fun isCondition(line: MathExpr) = line is MathExpr.Relation && try { MathSolver.bounds(Statement.of(line, meaning)) != null } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
 
     fun solution(): List<SolvedStep>? = if (isTables) MatrixSolver.solve(lines.filterNotNull(), isUnitKnown)?.let(shown) else if (isMeasured) QuantitySolver.solve(measured, isUnitKnown)?.let(shown) else if (isDifferential) DifferentialSolver.solve(DifferentialSolver.problem(lines.filterNotNull())) else if (isStatistics) StatisticsSolver.solve(lines.filterNotNull()) else if (isComplex) ComplexSolver.solve(ComplexSolver.problem(lines.filterNotNull())) else if (problem.isEmpty()) null else solve(problem.singleOrNull()?.let(::task)?.let(::listOf) ?: problem)?.takeIf { steps -> steps.any { MathPrinter.latex(it.line) != MathPrinter.latex(steps[0].line) } }
 
