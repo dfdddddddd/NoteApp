@@ -20,6 +20,7 @@ import platform.UIKit.UIViewController
 /** The app, as the Swift that starts it sees it: see `iosApp/iosApp/NoteAppMain.swift`. */
 class NoteAppScreen(boxes: SealedBoxes, private val vibration: PencilVibration) {
     private var pending by mutableStateOf<FileRef?>(null)
+    private var invite by mutableStateOf<String?>(null)
 
     init {
         val folders = AppleFolders.ofThisDevice()
@@ -28,12 +29,12 @@ class NoteAppScreen(boxes: SealedBoxes, private val vibration: PencilVibration) 
     }
 
     fun makeScreen(): UIViewController = ComposeUIViewController {
-        InChosenLanguage { AppWindow(pending, onImportHandled = { pending = null }) }
+        InChosenLanguage { AppWindow(pending, onImportHandled = { pending = null }, invite, onInviteHandled = { invite = null }) }
     }.also {
         AppScreen.root = it
         listenToPencil(it.view, vibration)
     }
 
-    /** A `.inknote` that was tapped in Files, in a mail or in another app. */
-    fun open(url: NSURL) { pending = UrlRef(url) }
+    /** A `.inknote` that was tapped in Files, in a mail or in another app, or an invitation the camera has read. */
+    fun open(url: NSURL) { if (url.isFileURL()) pending = UrlRef(url) else invite = url.absoluteString }
 }

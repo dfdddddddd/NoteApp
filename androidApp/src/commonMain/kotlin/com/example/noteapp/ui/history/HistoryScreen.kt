@@ -292,6 +292,12 @@ private fun Pages(state: HistoryViewModel.UiState, modifier: Modifier) {
         }
         return
     }
+    PagesOf(view, modifier)
+}
+
+/** All pages of [view], one under the other. */
+@Composable
+internal fun PagesOf(view: VersionView, modifier: Modifier) {
     BoxWithConstraints(modifier.testTag(HISTORY_PAGES_TAG), Alignment.TopCenter) {
         val widthPx = with(LocalDensity.current) { minOf(maxWidth, WIDEST_PAGE).roundToPx() }.coerceIn(1, MOST_PIXELS)
         LazyColumn(Modifier.widthIn(max = WIDEST_PAGE).fillMaxHeight()) {
@@ -305,7 +311,8 @@ private fun PagePicture(view: VersionView, sheet: ExportSheet, index: Int, width
     val picture by produceState<Bitmap?>(null, view, sheet, widthPx) {
         // A page that cannot be drawn stays empty; the others are still there to see.
         value = try {
-            view.picture(sheet, widthPx)
+            // Closed because a newer one is coming: this one stays until then.
+            view.picture(sheet, widthPx) ?: value
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {

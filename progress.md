@@ -504,3 +504,62 @@ _Last updated 29 December 2026. Branch `claude/project-thread-caxz15`._
 
 - A picture cannot be brought over ink that was not sent to the back.
 - A single note, box or table has no such command in its own menu.
+
+## Writing together without a computer
+
+_Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan is [M13b](docs/milestones/M13b-together-without-a-computer-plan.md)._
+
+### Stages 1 and 2: an Android device hosts, and the others scan
+
+**Done**
+
+- *Write together…*, *Host on this device*: a tablet or phone is the meeting place. A password of its own is made up each time and shown to nobody.
+- The invitation is shown as a QR code. Android scans it in *Join with an invitation*; an iPad reads it with its camera. A tapped invitation opens the app, which asks first.
+- A new address, another Wi-Fi or another host keep the note's secret, so it stays the same note.
+- While the hosted note is on the screen, the screen stays on.
+- Passwords are kept for each server, and none is offered to another.
+- English and Czech.
+
+**Tested, by automatic tests on a computer**
+
+- Two and three copies of the app over real connections: writing at once, a guest who is there before the host, the host leaving and another going on, another network, a port that is taken, a stranger.
+- The server by itself on a simulated Android 14.
+
+**Still to test**
+
+- Between two real devices: the steps are in [WRITE-TOGETHER.md](docs/WRITE-TOGETHER.md#trying-it-between-two-devices).
+- On an iPad: that the camera opens an invitation in the app.
+
+**Not working, or not there**
+
+- An iPad and a computer cannot host this way. A computer can still be the server.
+- The host has to keep NoteApp on the screen.
+
+### Stages 3 and 4: remembered devices, and looking through each other's notes
+
+**Done**
+
+- Devices that met once are remembered on both sides and can be invited into a note by name. The other side is always asked first. *Forget* ends it.
+- A code of twelve letters to type, for five minutes and one use, where there is no camera.
+- For each remembered device: nothing, read, or read and edit. It begins with nothing.
+- The library shows who is looking, and which note they have open. *Stop* ends it.
+- For each note: editing from other devices by nobody, by chosen devices, or by all.
+- Changes that could not be sent are kept and sent later. Nothing else stays with the visitor.
+- English and Czech.
+
+**Tested, by automatic tests on a computer**
+
+- Between copies of the app over real connections: both settings in every combination, a setting changed while somebody looks, a changed app that
+  sends edits anyway, locked and deleted notes, a connection lost with changes on their way and the app restarted in between.
+- The new screens in both languages, with large text, in the dark and on a phone.
+- All tests: 2,576 of the shared part, 1,255 of the Android app, 69 of the computer app and 6 of the server passed. The release build can be shrunk, and the iPad code compiles.
+
+**Still to test**
+
+- Everything between two real devices, above all that they find each other on a real Wi-Fi. The steps are in
+  [WRITE-TOGETHER.md](docs/WRITE-TOGETHER.md#trying-it-between-two-devices).
+
+**Not working, or not there**
+
+- One of the two has to be an Android device. An iPad or a computer can look, let others look, and be invited, but two of them alone cannot meet this way.
+- In a note of another device the pens of the others are not shown while they move.

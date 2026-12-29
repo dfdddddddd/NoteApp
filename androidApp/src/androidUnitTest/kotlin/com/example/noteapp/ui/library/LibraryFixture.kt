@@ -97,6 +97,13 @@ class LibraryFixture(
         writing = koin.get(),
     )
 
+    /** The editor for a note of another device, as the app makes it. */
+    fun lentEditor(sessions: com.example.noteapp.core.format.NoteSessions, store: NoteStore) = NoteEditorViewModel(
+        sessions, store, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
+        koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
+        koin.get<AppTeardownScope>().scope, maths = koin.get(), deflate = JavaDeflate, writing = koin.get(), isLent = true,
+    )
+
     /** The editor, open on [note], told of the library's last-viewed pages as the app tells it. */
     fun editor(note: NoteId): NoteEditorViewModel = ViewModelProvider(
         models,

@@ -1,5 +1,6 @@
 package com.example.noteapp.core.live
 
+import com.example.noteapp.core.common.ActorId
 import com.example.noteapp.core.doc.keepOverwrittenTexts
 import com.example.noteapp.core.doc.referencedAssetNames
 import com.example.noteapp.core.doc.textsOverwrittenBy
@@ -77,6 +78,11 @@ class LiveSession(
     private val onArrived: suspend (NoteStore.OpenNote) -> Unit = {},
     /** Returns once the pen rests, or soon. Only for what takes long enough to be felt under it. */
     private val quiet: suspend () -> Unit = {},
+    /**
+     * Null among those who write together, who are all equal. Otherwise this device lends its own note, and nothing
+     * that comes is taken in while this says no, whatever the app at the other end believes.
+     */
+    private val mayChange: (() -> Boolean)? = null,
 ) {
     private val noteId = invite.noteId
     private val _status = MutableStateFlow(LiveStatus(noteId))
@@ -86,7 +92,13 @@ class LiveSession(
     /** Where the others' pens are, by their number. */
     val pens: StateFlow<Map<Int, LivePen>> = _pens.asStateFlow()
 
-    private val seal = LiveSeal(crypto, invite)
+    private val meeting = invite.meeting(crypto)
+    private val seal = LiveSeal(crypto, meeting)
+    private val takesNothing: Boolean get() = mayChange?.invoke() == false
+
+    private val _delivered = MutableStateFlow(VersionVector.NOTHING)
+    /** For whoever borrows the note: what its owner has for certain, or has sent. */
+    val delivered: StateFlow<VersionVector> = _delivered.asStateFlow()
 
     /** What was changed here and not sent yet. Null for a change that came another way: from the cloud. */
     private val changed = Channel<List<Operation>?>(Channel.UNLIMITED)
@@ -110,7 +122,7 @@ class LiveSession(
             var wait = FIRST_WAIT
             while (true) {
                 val trouble = try {
-                    val connection = connector.connect(invite.url, invite.room(crypto))
+                    val connection = connector.connect(invite.url, meeting.room)
                     wait = FIRST_WAIT
                     try {
                         Meeting(connection, note).also { meeting -> try { meeting.run() } finally { note = meeting.note } }
@@ -132,7 +144,7 @@ class LiveSession(
             _pens.value = emptyMap()
             _status.update { it.copy(connected = false, peers = emptyList(), catchingUp = false) }
             withContext(NonCancellable) {
-                note?.let { it.onCommitted = null; sessions.release(noteId) }
+                note?.let { it.stopListening(listener); sessions.release(noteId) }
                 runCatching { fileSystem.deleteRecursively(scratch) }
             }
         }
@@ -140,11 +152,15 @@ class LiveSession(
 
     private var isTakingIn = false
 
+    private var actor: ActorId? = null
+    private val listener: (List<Operation>) -> Unit = { operations ->
+        // Said holding the note, by whoever changed it: nothing may take long here.
+        if (!isTakingIn) changed.trySend(operations.takeIf { all -> all.all { it.id.actor == actor } })
+    }
+
     private suspend fun open(): NoteStore.OpenNote = sessions.acquire(noteId).also { note ->
-        note.onCommitted = { operations ->
-            // Said holding the note, by whoever changed it: nothing may take long here.
-            if (!isTakingIn) changed.trySend(operations.takeIf { all -> all.all { it.id.actor == note.document.actor } })
-        }
+        actor = note.document.actor
+        note.listen(listener)
     }
 
     private inner class Meeting(private val connection: LiveConnection, var note: NoteStore.OpenNote?) {
@@ -204,6 +220,8 @@ class LiveSession(
                         is LiveMessage.Changes -> onChanges(event.from, message, envelope.parts)
                         is LiveMessage.Need -> onNeed(event.from, message)
                         is LiveMessage.FilePart -> onFilePart(event.from, message, envelope.parts)
+                        is LiveMessage.Got -> _delivered.update { it + message.has }
+                        LiveMessage.Refused -> _status.update { it.copy(isRefused = true) }
                         is LiveMessage.Pen -> _pens.update { pens ->
                             if (message.page == null || event.from !in peers) pens - event.from else pens + (event.from to LivePen(message.page, message.x, message.y))
                         }
@@ -219,12 +237,23 @@ class LiveSession(
         private suspend fun onHello(from: Int, hello: LiveMessage.Hello) {
             peers[from] = hello
             if (!hello.answer) tell(LiveMessage.Hello(name, has, title(), answer = true), from)
+            if (mayChange != null) {
+                // Pictures that whoever comes back still has are asked of them again.
+                if (!takesNothing) { filesAsked.clear(); note?.let { needFiles(it.withDocumentLock { it.state.referencedAssetNames() }, from) } }
+                sayGot(from)
+            }
             askWhoeverHasMore()
             showPeers()
         }
 
+        /** Not before the pictures are here too: whoever hears it may throw theirs away. */
+        private suspend fun sayGot(to: Int = 0) {
+            val note = note ?: return
+            if (mayChange != null && note.withDocumentLock { note.state.referencedAssetNames() }.all { !AssetNames.isValid(it) || note.assetExists(it) }) tell(LiveMessage.Got(has), to)
+        }
+
         private suspend fun askWhoeverHasMore(except: Int? = null) {
-            if (askedOf != null) return
+            if (askedOf != null || takesNothing) return
             val one = peers.entries.firstOrNull { (number, hello) -> number != except && !has.covers(hello.has) }?.key
             if (one != null) ask(one)
             showPeers()
@@ -273,6 +302,7 @@ class LiveSession(
         }
 
         private suspend fun onChanges(from: Int, changes: LiveMessage.Changes, parts: List<ByteArray>) {
+            if (takesNothing) { askedOf = null; return tell(LiveMessage.Refused, from) }
             // What it says goes on from is what it is in this one's note too.
             peers[from]?.let { peers[from] = it.copy(has = it.has + changes.after) }
             if (!has.covers(changes.before)) {
@@ -312,12 +342,14 @@ class LiveSession(
                 merge(note!!)
             }
             has = has + changes.after
+            _delivered.update { operations.fold(it) { all, op -> all + VersionVector(mapOf(op.id.actor to op.id.lamport)) } }
             isArriving = isNew || isArriving
             if (isArriving && !changes.more) {
                 isArriving = false
                 onArrived(note!!)
             }
             needFiles(DocumentState().apply { applyAll(operations) }.referencedAssetNames(), from)
+            sayGot()
         }
 
         private var isArriving = false
@@ -372,6 +404,7 @@ class LiveSession(
                 // Checked against its name, which is made from what is in it.
                 note.storeAsset(part.name, file)
                 fileSystem.delete(file, mustExist = false)
+                sayGot()
             }
         }
     }

@@ -4,6 +4,7 @@ import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.common.NoteJson
 import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.doc.referencedStrokeDataIds
+import com.example.noteapp.core.format.NoteSessions
 import com.example.noteapp.core.format.NoteStore
 import com.example.noteapp.core.oplog.DocumentState
 import com.example.noteapp.core.oplog.OpCodec
@@ -22,6 +23,9 @@ internal fun NoteStore.contiguousVersions(note: NoteStore.OpenNote): VersionVect
     val actor = note.document.actor
     have.seen + if (have.loose.isEmpty()) all else VersionVector(mapOf(actor to all[actor]).filterValues { it > 0 })
 }
+
+/** What is in a note of [store] without a gap. */
+suspend fun NoteSessions.contiguousVersions(store: NoteStore, id: NoteId): VersionVector = withNote(id) { store.contiguousVersions(it) }
 
 /** Splits changes into messages of a bearable size, each complete up to its own `after`. */
 internal fun changesMessages(
@@ -63,4 +67,6 @@ data class LiveStatus(
     val trouble: LiveTrouble? = null,
     /** Changes are on their way here that were made before this device came. */
     val catchingUp: Boolean = false,
+    /** What was written here was turned away by whoever the note belongs to. */
+    val isRefused: Boolean = false,
 )

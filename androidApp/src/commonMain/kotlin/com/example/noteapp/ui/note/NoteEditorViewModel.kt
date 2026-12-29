@@ -242,6 +242,8 @@ class NoteEditorViewModel(
     /** Unpacks files of Office. */
     private val deflate: com.example.noteapp.core.common.Deflate = com.example.noteapp.core.common.StoredOnlyDeflate,
     private val writing: com.example.noteapp.recognition.HandwritingService? = null,
+    /** A note of another device: not in the library here, and to leave no trace in it. */
+    val isLent: Boolean = false,
 ) : ViewModel() {
 
     /** Why a note that is there cannot be shown. */
@@ -510,7 +512,7 @@ class NoteEditorViewModel(
             result.fold(
                 onSuccess = { opened ->
                     open = opened
-                    timeTracker.opened(noteId)
+                    if (!isLent) timeTracker.opened(noteId)
                     val cache = prepared ?: PageInkCache(opened)
                     inkCache = cache
                     val committer = InkCommitter(opened, cache)
@@ -1611,7 +1613,7 @@ class NoteEditorViewModel(
      */
     /** A gesture finished and was committed. */
     private fun onGestureCommitted() {
-        state.value.noteId?.let(timeTracker::activity)
+        if (!isLent) state.value.noteId?.let(timeTracker::activity)
         refreshInkState()
         rememberUsedColor()
     }
@@ -2323,7 +2325,7 @@ class NoteEditorViewModel(
     }
 
     private fun onTextChanged() {
-        state.value.noteId?.let(timeTracker::activity)
+        if (!isLent) state.value.noteId?.let(timeTracker::activity)
         refreshTextState()
         audio?.objectSelected(textController?.selectedObjectId)
     }
@@ -2405,7 +2407,7 @@ class NoteEditorViewModel(
             note.document.revision.collect { revision ->
                 if (open !== note) return@collect
                 val cache = inkCache
-                if (cache != null && revision != opened) librarySearch.noteChanged(note.noteId, cache)
+                if (cache != null && revision != opened && !isLent) librarySearch.noteChanged(note.noteId, cache)
                 if (revision == _state.value.documentRevision) return@collect
                 // Text frames are laid out from the document, so the cache has to go as well -
                 // otherwise a paragraph typed in the other pane would be absent until something
@@ -2560,6 +2562,7 @@ class NoteEditorViewModel(
         // cannot be written - no space left - must not keep the note from being let go.
         runCatching { history?.keep(noteId) }
         sessions.release(noteId)
+        if (isLent) return
         timeTracker.closed(noteId)
         runCatching { repository.registerNote(noteStore.readManifest(noteId)) }
         // The note was left: its single-file copy is brought up to date, in the background.
