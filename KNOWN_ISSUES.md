@@ -786,6 +786,7 @@ are all normal objects, and milestone 8's recognition will read *those*.) Other 
 
 - **Black ink hardly shows on dark paper.** Ink keeps the colour it was written in, on white paper in
   the dark theme too. The colour choice says so when the paper is dark, but the pen is not changed.
+  A new note in the dark theme starts with a black pen on dark paper, so its first line cannot be seen.
 - **Text given a colour by hand keeps it**, so it can be hard to read after the paper is changed.
 - The colours were chosen on a computer screen and have not been seen on a tablet.
 
