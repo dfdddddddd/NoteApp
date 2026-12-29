@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -87,6 +88,10 @@ class TextObjectActions(
     val sendBackward: (ObjectId) -> Unit = {},
     /** A picture back to its own size and shape. */
     val resetSize: (ObjectId) -> Unit = {},
+    /** A picture a quarter turn clockwise, its edges cut off, and words for what is on it. */
+    val turnPicture: (ObjectId) -> Unit = {},
+    val cropPicture: (ObjectId) -> Unit = {},
+    val describePicture: (ObjectId) -> Unit = {},
     /** A picture anchored to the page's text, or freed to move on its own. */
     val setAnchoredToText: (ObjectId, Boolean) -> Unit = { _, _ -> },
     /** Takes a recording off the page without deleting it. */
@@ -112,6 +117,9 @@ const val MENU_MORE_TAG: String = "object-menu-more"
 const val MENU_FORWARD_TAG: String = "object-menu-forward"
 const val MENU_BACKWARD_TAG: String = "object-menu-backward"
 const val MENU_RESET_SIZE_TAG: String = "object-menu-reset-size"
+const val MENU_TURN_TAG: String = "object-menu-turn"
+const val MENU_CROP_TAG: String = "object-menu-crop"
+const val MENU_DESCRIBE_TAG: String = "object-menu-describe"
 const val MENU_TEXT_ANCHOR_TAG: String = "object-menu-text-anchor"
 const val MENU_OFF_PAGE_TAG: String = "object-menu-off-page"
 
@@ -229,6 +237,9 @@ fun TextObjectHandles(
                 onBringForward = { actions.bringForward(target.id) },
                 onSendBackward = { actions.sendBackward(target.id) },
                 onResetSize = { actions.resetSize(target.id) },
+                onTurn = { actions.turnPicture(target.id) },
+                onCrop = { actions.cropPicture(target.id) },
+                onDescribe = { actions.describePicture(target.id) },
                 isPdfPage = target.isPdfPage,
                 isRecording = target.isRecording,
                 isGraph = target.isGraph,
@@ -618,6 +629,9 @@ fun TextObjectMenu(
     /** A graph has a picture's menu, and Edit for its equation. */
     isGraph: Boolean = false,
     onTakeOffPage: () -> Unit = {},
+    onTurn: () -> Unit = {},
+    onCrop: () -> Unit = {},
+    onDescribe: () -> Unit = {},
 ) {
     var exportOpen by remember { mutableStateOf(false) }
     var colourOpen by remember { mutableStateOf(false) }
@@ -632,6 +646,20 @@ fun TextObjectMenu(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (showMore && !isPdfPage && !isRecording && !isGraph) {
+            MenuPill {
+                // Stays open: a photo that is upside down is turned twice.
+                MenuItem(stringResource(Res.string.picture_turn), Res.drawable.ic_rotate_right, MENU_TURN_TAG, enabled = !locked, named = true, onClick = onTurn)
+                MenuItem(stringResource(Res.string.picture_crop), Res.drawable.ic_crop, MENU_CROP_TAG, enabled = !locked, named = true) {
+                    moreOpen = false
+                    onCrop()
+                }
+                MenuItem(stringResource(Res.string.picture_describe), Res.drawable.ic_text_ad, MENU_DESCRIBE_TAG, enabled = !locked, named = true) {
+                    moreOpen = false
+                    onDescribe()
+                }
+            }
+        }
         if (showMore) {
             // A picture's arranging, a row above: the main row stays the four everyday actions.
             MenuPill {
@@ -763,10 +791,8 @@ private fun MenuPill(content: @Composable () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 6.dp,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // On a narrow phone with large letters the names need a second line.
+        FlowRow(Modifier.padding(horizontal = 4.dp)) {
             content()
         }
     }

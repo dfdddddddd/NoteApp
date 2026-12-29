@@ -266,4 +266,41 @@ class ImageObjectTest {
         f.eraseRound(listOf(80f to 180f, 320f to 180f, 320f to 320f, 80f to 320f, 80f to 184f))
         assertFalse(f.note.state.isDeleted(picture), "a locked picture was erased")
     }
+
+    // ------------------------------------------------------------------ turned and cut
+
+    @Test
+    fun aTurnedPictureIsHeldMovedAndTappedWhereItIsSeen() {
+        val f = fixture()
+        val picture = f.addPicture() // 200 x 100 at 100, 200
+        val controller = f.textController!!
+        controller.turnPicture(picture, RectPt(0f, 0f, 595f, 842f))
+        f.syncText()
+
+        val info = controller.describe(picture, f.layout)!!
+        assertEquals(RectPt(150f, 150f, 250f, 350f), info.outer)
+        controller.moveObject(picture, info.transform.copy(x = 300f, y = 400f), f.layout, "m")
+        assertEquals(RectPt(300f, 400f, 400f, 600f), controller.describe(picture, f.layout)!!.outer)
+        val stored = f.note.state.imageContent(picture)!!.transform
+        assertEquals(listOf(200f, 100f, 90f), listOf(stored.width, stored.height, stored.rotationDegrees))
+
+        f.syncText()
+        f.controller.tool = Tool.Pen(BrushSpec.DEFAULT_BALLPOINT)
+        f.tap(350f, 580f)
+        assertEquals(picture, controller.selectedObjectId, "it was not found where it is seen")
+        f.tap(260f, 500f)
+        assertNull(controller.selectedObjectId, "it was found where it was before the turn")
+    }
+
+    @Test
+    fun aCutIsOneStepToUndo() {
+        val f = fixture()
+        val picture = f.addPicture()
+        val half = com.example.noteapp.core.doc.ImageCrop(left = 0.5f)
+        f.textController!!.cropPicture(picture, half)
+        assertEquals(RectPt(200f, 200f, 300f, 300f), f.textController.describe(picture, f.layout)!!.outer)
+        assertEquals(half, f.note.state.imageContent(picture)!!.crop)
+        f.note.document.undo()
+        assertEquals(RectPt(100f, 200f, 300f, 300f), f.textController.describe(picture, f.layout)!!.outer)
+    }
 }

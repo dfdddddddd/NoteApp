@@ -25,7 +25,11 @@ class PictureClipboard {
         val recording: AudioTrack? = null,
         /** Set when what was copied is a graph: [bytes] are then a picture of it, for other apps. */
         val graph: GraphSpec? = null,
-    )
+        val crop: ImageCrop = ImageCrop.WHOLE,
+        val altText: String = "",
+    ) {
+        fun withToken(token: String) = Entry(bytes, extension, transform, token, recording, graph, crop, altText)
+    }
 
     var entry: Entry? = null
         private set
@@ -51,7 +55,10 @@ class PictureClipboard {
          * the page's top-left margin instead; and a copy larger than the page is shrunk to fit,
          * keeping its proportions. [within] is null on an unbounded canvas.
          */
-        fun placementFor(original: Transform, within: RectPt?, marginPoints: Float = 36f): Transform {
+        fun placementFor(original: Transform, within: RectPt?, marginPoints: Float = 36f): Transform =
+            shownPlacementFor(original.asShown(), within, marginPoints).asStored()
+
+        private fun shownPlacementFor(original: Transform, within: RectPt?, marginPoints: Float): Transform {
             val moved = original.copy(
                 x = original.x + PASTE_OFFSET_POINTS,
                 y = original.y + PASTE_OFFSET_POINTS,
@@ -76,10 +83,12 @@ class PictureClipboard {
  * Places a picture from the clipboard, as one undo step. The file must already have been written
  * with `OpenNote.writeAsset`, as for any picture.
  */
-fun NoteDocument.pastePicture(page: com.example.noteapp.core.common.ObjectId, asset: String, placement: Transform) =
+fun NoteDocument.pastePicture(page: com.example.noteapp.core.common.ObjectId, asset: String, placement: Transform, crop: ImageCrop = ImageCrop.WHOLE, altText: String = "") =
     edit("Paste picture") {
         val image = create(type = ObjectTypes.IMAGE, parent = page)
         setText(image, Fields.ASSET, asset)
         setSpec(image, Fields.TRANSFORM, placement)
+        if (!crop.isWhole) setSpec(image, Fields.CROP, crop)
+        if (altText.isNotEmpty()) setText(image, Fields.ALT_TEXT, altText)
         image
     }

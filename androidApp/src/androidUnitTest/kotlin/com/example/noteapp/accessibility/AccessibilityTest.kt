@@ -240,6 +240,12 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("table options") { TableOptionsSheet(TableSpec.of(2, 3), false, {}, {}, {}, {}, {}) }
         show("table menu") { Column { TextObjectMenu(true, false, false, {}, {}, {}, {}, {}) } }
         show("picture menu") { Column { TextObjectMenu(false, false, false, {}, {}, {}, {}, {}, isImage = true, canAnchorToText = true) } }
+        tap(com.example.noteapp.ui.note.text.MENU_MORE_TAG); check("picture menu: arrange")
+        val cat = com.example.noteapp.graphics.decodePicture(ByteArrayOutputStream().also { Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 90, it) }.toByteArray())
+        show { com.example.noteapp.ui.note.image.CropPicture(com.example.noteapp.core.doc.ImageCrop(right = 0.5f), 1, { cat }, {}, {}) }
+        waitFor { has(com.example.noteapp.ui.note.image.CROP_PICTURE_TAG) }
+        check("crop")
+        show("describe") { com.example.noteapp.ui.note.image.DescribePictureDialog("", {}, {}) }
         show("sticky menu") { Column { TextObjectMenu(false, false, false, {}, {}, {}, {}, {}, stickyColor = recent[1]) } }
         show("clear page") { ClearPageDialog(2, {}, {}, {}) }
         val track = AudioTrack(ObjectId("trackAAAAAAAAAAA"), "a".repeat(64) + ".ogg", 125_000, 0)
@@ -265,7 +271,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("written together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
         show("maths") { MathsSheetContent(MathsState(ink, MathReading("2+x", signs), busy = false, corrected = 1), { _, _ -> }, {}, {}, {}) }
         tap(mathsSignTag(2)); check("maths: a sign")
-        allIsWell(atLeast = 29)
+        allIsWell(atLeast = 32)
     }
 
     @Test

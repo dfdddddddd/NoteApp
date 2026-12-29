@@ -367,6 +367,16 @@
     <string name="table_row_height">Row %1$s height</string>
     <string name="object_forward">Forward</string>
     <string name="object_backward">Backward</string>
+    <string name="picture_turn">Rotate</string>
+    <string name="picture_crop">Crop</string>
+    <string name="picture_describe">Describe</string>
+    <string name="picture_of">Picture: %1$s</string>
+    <string name="picture_unreadable">This picture could not be read.</string>
+    <string name="crop_whole">Whole picture</string>
+    <string name="crop_frame">Drag an edge or a corner to choose what is left of the picture</string>
+    <string name="describe_title">Describe the picture</string>
+    <string name="describe_label">What is in it</string>
+    <string name="describe_what_for">The search finds it by these words, and they are read aloud with the note.</string>
     <string name="object_reset_size">Reset size</string>
     <string name="object_off_page">Off page</string>
     <string name="spreadsheet">Spreadsheet</string>

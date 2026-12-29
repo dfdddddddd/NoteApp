@@ -55,6 +55,11 @@ class KeepFullscreenTest {
     fun aMenuKeepsTheBarsHidden() = assertEquals(0, barsWantedBy(true) { Menu() })
 
     @Test
+    fun croppingAPictureKeepsTheBarsHidden() = assertEquals(0, barsWantedBy(true) {
+        com.example.noteapp.ui.note.image.CropPictureDialog(com.example.noteapp.core.doc.ImageCrop.WHOLE, 0, { null }, {}, {})
+    })
+
+    @Test
     fun withFullscreenOffTheBarsStay() = assertEquals(WindowInsets.Type.systemBars(), barsWantedBy(false) { Sheet() })
 
     /** Anything that opens a window has to say so itself, and one that forgets looks fine in every other test. */
@@ -67,6 +72,6 @@ class KeepFullscreenTest {
         val opened = sources.associate { it.name to opens.findAll(it.readText()).count() }.filterValues { it > 0 }
         val kept = sources.associate { it.name to keeps.findAll(it.readText()).count() }.filterValues { it > 0 }
         assertEquals(opened, kept)
-        assertEquals(5, opened.values.sum(), "a new kind of window: open it here too")
+        assertEquals(6, opened.values.sum(), "a new kind of window: open it here too")
     }
 }

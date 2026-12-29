@@ -43,6 +43,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.noteapp.core.doc.quarterTurns
 import com.example.noteapp.core.canvas.CanvasNavigation
 import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.doc.CanvasMode
@@ -122,6 +123,7 @@ import com.example.noteapp.ui.note.tools.TableInsertSheet
 import com.example.noteapp.ui.note.tools.TableOptionsSheet
 import com.example.noteapp.ui.note.tools.ToolbarDock
 import com.example.noteapp.ui.note.tools.label
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -237,6 +239,8 @@ fun NoteEditorScreen(
     var insertOpen by remember { mutableStateOf(false) }
     // The id, not the spec: the same lesson as the page setup sheet, which showed the page as it
     // had been when it opened because it held a copy of it.
+    var pictureToCrop by remember { mutableStateOf<ObjectId?>(null) }
+    var pictureToDescribe by remember { mutableStateOf<ObjectId?>(null) }
     var tableOptionsFor by remember { mutableStateOf<ObjectId?>(null) }
 
     val viewportState = remember { CanvasViewportState() }
@@ -424,7 +428,12 @@ fun NoteEditorScreen(
         canPastePicture = viewModel.hasCopiedPicture || board.hasPicture
     }
     val offerToOtherApps: (com.example.noteapp.core.doc.PictureClipboard.Entry) -> Unit = { entry ->
-        scope.launch { board.offer(entry.bytes, entry.extension)?.let(viewModel::rememberSystemClipboardToken) }
+        scope.launch {
+            val file = withContext(Dispatchers.Default) { runCatching { com.example.noteapp.ui.note.image.PictureCutter.forOtherApps(entry) }.getOrNull() }
+            // One that cannot be cut is not offered whole: the system's clipboard is left alone, and is older than this copy.
+            val token = if (file != null) board.offer(file.first, file.second) else board.token
+            token?.let(viewModel::rememberSystemClipboardToken)
+        }
     }
     val pastePicture: () -> Unit = paste@{
         val page = currentPage?.id ?: return@paste
@@ -923,6 +932,9 @@ fun NoteEditorScreen(
                                 bringForward = viewModel::bringForward,
                                 sendBackward = viewModel::sendBackward,
                                 resetSize = viewModel::resetPictureSize,
+                                turnPicture = viewModel::turnPicture,
+                                cropPicture = { pictureToCrop = it },
+                                describePicture = { pictureToDescribe = it },
                                 setAnchoredToText = viewModel::setPictureAnchoredToText,
                                 takeOffPage = viewModel::takeRecordingOffPage,
                             )
@@ -1200,6 +1212,27 @@ fun NoteEditorScreen(
             onSave = { spec -> graphToEdit = null; viewModel.changeGraph(id, spec) },
             onPicture = null,
             onDismiss = { graphToEdit = null },
+        )
+    }
+
+    pictureToCrop?.let { id ->
+        val picture = remember(id) { viewModel.pictureOf(id) }
+        if (picture == null) LaunchedEffect(id) { pictureToCrop = null }
+        else com.example.noteapp.ui.note.image.CropPictureDialog(
+            crop = picture.crop,
+            quarters = picture.transform.quarterTurns,
+            read = { viewModel.wholePicture(id) },
+            onDone = { part -> pictureToCrop = null; viewModel.cropPicture(id, part) },
+            onDismiss = { pictureToCrop = null },
+        )
+    }
+    pictureToDescribe?.let { id ->
+        val picture = remember(id) { viewModel.pictureOf(id) }
+        if (picture == null) LaunchedEffect(id) { pictureToDescribe = null }
+        else com.example.noteapp.ui.note.image.DescribePictureDialog(
+            initial = picture.altText,
+            onDone = { words -> pictureToDescribe = null; viewModel.describePicture(id, words) },
+            onDismiss = { pictureToDescribe = null },
         )
     }
 

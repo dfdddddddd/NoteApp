@@ -110,6 +110,8 @@ The name is a placeholder. It lives in exactly two places —
   without a paragraph ever changing which page it belongs to.
 * **Graphs** of an equation, such as `y = ax + b`: a slider under it for each letter, and Edit for the
   equation. Or the same graph as a plain picture.
+* **Pictures** can be turned, cut to a part and described in words. What is cut off stays in the note and can be
+  brought back; the search finds a picture by its description.
 * **Excel files**: Insert → Excel sheet brings in every sheet as a table you can go on typing in, cut to the
   filled cells. A sheet too large for a table comes as pages to write on, as a PDF does, and the app says why.
 * **PowerPoint files**: Insert → PowerPoint slides brings in the slides as pages to write on, or as pictures, several
