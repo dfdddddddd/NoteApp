@@ -1,5 +1,6 @@
 package com.example.noteapp.core.ink
 
+import com.example.noteapp.core.doc.RectPt
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -116,6 +117,20 @@ class RulerTest {
         assertTrue(placed.visible)
         assertEquals(200f, placed.centreX)
         assertEquals(RulerState.MAX_LENGTH_POINTS, placed.lengthPoints)
+    }
+
+    @Test
+    fun aRulerThatIsNotInViewIsBroughtToTheMiddleOfIt() {
+        val view = RectPt(-2f, -2f, 300f, 400f)
+        val never = RulerState(visible = true).broughtInto(view)
+        assertEquals(149f, never.centreX)
+        assertEquals(199f, never.centreY)
+
+        val left = RulerState(visible = true, centreX = 90f, centreY = 120f, angleDegrees = 30f)
+        assertEquals(left, left.broughtInto(view))
+        val furtherDown = left.broughtInto(view.movedBy(0f, 2_000f))
+        assertEquals(2_199f, furtherDown.centreY)
+        assertEquals(30f, furtherDown.angleDegrees)
     }
 
     /**

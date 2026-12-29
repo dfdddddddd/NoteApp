@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 
 /// What a tour through the app is made of. A tour does what a person would: it looks for a button by its name, presses
@@ -26,6 +27,8 @@ class Tour: XCTestCase {
 
     /// Without its note the rest of a test would only say again and again that there is none.
     private var stuck = false
+    /// While the controls of one sheet are tried one by one, it stays open whatever happens.
+    private var insideSheet = false
 
     override func setUp() { continueAfterFailure = true; stuck = false }
 
@@ -66,6 +69,8 @@ class Tour: XCTestCase {
             var names: [String] = []
             for spot in spots() where spot.kind != .key && spot.label.count > 1 && !names.contains(spot.label) { names.append(spot.label) }
             say("THERE", names.suffix(60).joined(separator: " ¦ "))
+            // A sheet or window left open would make every step after this one fail as well.
+            if !insideSheet { clear() }
         }
     }
 
@@ -132,6 +137,88 @@ class Tour: XCTestCase {
     }
 
     func isThere(_ name: String) -> Bool { find(name) != nil }
+
+    /// Only what is called exactly this: “Close” and not “Close tab”.
+    func exactly(_ name: String) -> Spot? { spots().last { canBeSeen($0) && fits($0, name) } }
+
+    /// Something whose name has these words in it.
+    func seePart(_ words: String, within seconds: Double = 8) throws {
+        let until = Date(timeIntervalSinceNow: seconds)
+        repeat {
+            if spots().contains(where: { canBeSeen($0) && $0.label.contains(words) }) { return }
+            pause(0.3)
+        } while Date() < until
+        throw Wrong(description: "nothing on the screen says “\(words)”")
+    }
+
+    // MARK: The system's own windows
+
+    /// The words that can be read on the screen, and where they are. The windows for files, photos and sharing belong to
+    /// other programs, and what is in them cannot be asked for by name.
+    func read() -> [(words: String, frame: CGRect)] {
+        guard let picture = XCUIScreen.main.screenshot().image.cgImage else { return [] }
+        let asked = VNRecognizeTextRequest()
+        asked.usesLanguageCorrection = false
+        for level in [VNRequestTextRecognitionLevel.accurate, .fast] {
+            asked.recognitionLevel = level
+            do { try VNImageRequestHandler(cgImage: picture).perform([asked]) } catch { say("COUNT", "reading the screen", "\(error)"); continue }
+            let found = (asked.results ?? []).compactMap { one -> (words: String, frame: CGRect)? in
+                guard let best = one.topCandidates(1).first else { return nil }
+                let b = one.boundingBox
+                return (best.string, CGRect(x: b.minX * screen.width, y: (1 - b.maxY) * screen.height, width: b.width * screen.width, height: b.height * screen.height))
+            }
+            if !found.isEmpty { return found }
+        }
+        return []
+    }
+
+    /// Presses words that can be read in a window of the system. With `right`, only in the part beside its list of places.
+    @discardableResult
+    func press(_ words: String, right: Bool = false, within seconds: Double = 6) -> Bool {
+        let until = Date(timeIntervalSinceNow: seconds)
+        repeat {
+            let found = read().filter { $0.words.lowercased().hasPrefix(words.lowercased()) && (!right || $0.frame.midX > screen.width * 0.45) }
+            if let one = found.last {
+                say("PRESSED", "0 | system | \(one.words)", doing)
+                touch(CGPoint(x: one.frame.midX, y: one.frame.midY)); pause(1.2)
+                return true
+            }
+            pause(0.5)
+        } while Date() < until
+        return false
+    }
+
+    /// Goes to the app's own folder in the system's window for files, and on to `folder` in it.
+    func openAppFolder(_ folder: String? = nil) throws {
+        pause(2)
+        // Where it stands on the 13-inch iPad, should the words not be readable.
+        if !press("On My iPad") { touch(CGPoint(x: 243, y: 641)); pause(1.5) }
+        look("on this iPad")
+        if !press("NoteApp", right: true) { say("COUNT", "to be read", read().map(\.words).joined(separator: " ¦ ")); throw Wrong(description: "the app has no folder in Files") }
+        look("the app's folder")
+        if let folder, !press(folder, right: true) { throw Wrong(description: "there is no folder “\(folder)”") }
+    }
+
+    /// Chooses one of the files the tour brought along.
+    func choose(_ file: String) throws {
+        try openAppFolder("Test files")
+        look("the files")
+        guard press(String(file.split(separator: ".")[0]), right: true) else { throw Wrong(description: "“\(file)” is not among the files") }
+        pause(1)
+        if read().contains(where: { $0.words == "Open" }) { press("Open", right: true) }
+        pause(3)
+    }
+
+    /// Closes the system's window for sharing, by pressing beside it, or for files, by its cross.
+    func leaveSystemWindow() {
+        for _ in 0..<3 {
+            if let close = exactly("header.closeButton") ?? exactly("Close") ?? exactly("Cancel") { touch(close.middle) }
+            else { touch(CGPoint(x: screen.width * 0.12, y: screen.height * 0.5)) }
+            pause(1)
+            if !spots().contains(where: { $0.label == "dismiss popup" || $0.id == "PopoverDismissRegion" || $0.id == "header.closeButton" }) { return }
+        }
+        app.terminate(); start()
+    }
 
     @discardableResult
     func see(_ name: String, within seconds: Double = 8) throws -> Spot {
@@ -214,7 +301,16 @@ class Tour: XCTestCase {
         }
         app.typeText(words)
         pause()
-        _ = spot
+        // All of it has to arrive: a letter that is typed and not there is a fault.
+        let until = Date(timeIntervalSinceNow: 5)
+        var there = ""
+        repeat {
+            guard let field = spots().last(where: { $0.kind == spot.kind && abs($0.frame.midX - spot.frame.midX) < 40 && !$0.value.isEmpty }) else { return }
+            there = field.value
+            if there.contains(words) || spot.kind == .secureTextField { return }
+            pause(0.3)
+        } while Date() < until
+        throw Wrong(description: "“\(words)” was typed and “\(there)” is there")
     }
 
     /// Moves the slider called `name` to a place between 0 and 1, and sees that its value is another one.
@@ -292,8 +388,13 @@ class Tour: XCTestCase {
         let part = rect ?? paperMiddle
         let before = dots(part)
         try body()
-        pause(0.7)
-        let count = different(before, dots(part))
+        pause(0.5)
+        // A slow Mac may need a while; how long is said, for slowness is worth knowing as well.
+        let begun = Date()
+        var count = different(before, dots(part))
+        while count < atLeast, Date().timeIntervalSince(begun) < 5 { pause(0.4); count = different(before, dots(part)) }
+        let took = Date().timeIntervalSince(begun)
+        if took > 0.8, count >= atLeast { say("COUNT", "slow", doing, String(format: "%.1f s", took)) }
         if count < atLeast { throw Wrong(description: "nothing changed on the screen (\(count) dots)") }
     }
 
@@ -370,10 +471,14 @@ class Tour: XCTestCase {
 
     /// Operates every switch, choice and slider in a part of the screen, and looks whether each one does something.
     /// Switches are put back afterwards; of the choices, the one that was chosen is.
-    func tryAll(_ where_: String, in area: CGRect, except: [String] = [], pushes: Int = 6) {
+    func tryAll(_ where_: String, in area: CGRect, except given: [String] = [], pushes: Int = 6) {
+        insideSheet = true
+        defer { insideSheet = false }
+        // The colour of one's own is chosen by changing it, not by opening it.
+        let except = given + ["Close sheet", "Drag handle", "paper-colour-own"]
         var done = Set<String>()
         for round in 0...pushes {
-            let all = spots().filter { canBeSeen($0) && area.contains($0.middle) && !$0.name.isEmpty }
+            let all = spots().filter { canBeSeen($0) && area.contains($0.middle) && !$0.name.isEmpty && $0.frame.height >= 20 && $0.frame.maxY < screen.height - 16 }
             note(all)
             var chosen: [Spot] = []
             for spot in all where !except.contains(where: { spot.label.hasPrefix($0) || spot.id.hasPrefix($0) }) {
@@ -401,7 +506,8 @@ class Tour: XCTestCase {
                     if !spot.on, done.insert(key).inserted, spot.enabled {
                         step("\(where_): choice “\(spot.label.prefix(60))”") {
                             say("PRESSED", "\(spot.kind.rawValue) | \(spot.id) | \(spot.label)", doing)
-                            guard let here = find(spot.id.isEmpty ? spot.label : spot.id) else { throw Wrong(description: "it went away") }
+                            // Another choice can take it away, as an endless page has no landscape.
+                            guard let here = find(spot.id.isEmpty ? spot.label : spot.id) else { say("COUNT", "went away", spot.label); return }
                             touch(here.middle)
                             let now = find(spot.id.isEmpty ? spot.label : spot.id)
                             try check(now == nil || now!.on, "it was pressed and is not the chosen one")

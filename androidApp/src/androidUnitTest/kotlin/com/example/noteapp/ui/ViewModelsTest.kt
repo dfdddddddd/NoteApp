@@ -391,6 +391,28 @@ class ViewModelsTest {
         assertEquals(emptyList(), search.search("shopping"))
     }
 
+    @Test
+    fun theListFollowsANoteThatIsRenamedWhileItIsOpenAndOneThatIsLeft() {
+        val id = noteOnDisk(1, "Pages")
+        repository.registerNote(store.readManifest(id))
+        val other = noteOnDisk(2, "Another")
+        val list = library()
+        val shown = { list.state.value.notes.single { it.id == id }.let { it.title to it.pageCount } }
+        assertEquals("Pages" to 1, shown())
+
+        val note = editor(id)
+        note.setTitle("Pages renamed")
+        note.addPage()
+        waitFor("the edits") { note.state.value.let { it.title == "Pages renamed" && it.pages.size == 2 } }
+        note.fileInLibrary()
+        waitFor("the open note's new name") { shown() == ("Pages renamed" to 2) }
+
+        note.addPage()
+        waitFor("the third page") { note.state.value.pages.size == 3 }
+        note.open(other)
+        waitFor("what was done before the note was left") { shown() == ("Pages renamed" to 3) }
+    }
+
     // ---- finding handwriting -------------------------------------------------------------------
 
     /** Reads every line as "Hi", once the model is on the device. */

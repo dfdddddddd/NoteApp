@@ -35,6 +35,8 @@ final class InkTour: Tour {
             step("favourite “\(pen.label)”") {
                 touch(try see(pen.label).middle)
                 say("PRESSED", "\(pen.kind.rawValue) | \(pen.id) | \(pen.label)", step1)
+                // The pen that is already in use opens its settings.
+                if isThere("Smoothing") { closeSheet() }
                 try writes("favourite \(pen.label)")
             }
         }
@@ -67,7 +69,7 @@ final class InkTour: Tour {
                 try tap(style, scrolling: middleOfScreen)
                 if style != "Solid line" {
                     if style != "Dots" { try slide("Length of a dash", to: 0.5, scrolling: middleOfScreen) }
-                    try slide("Space between", to: 0.4, scrolling: middleOfScreen)
+                    try slide("Space between", to: 0.75, scrolling: middleOfScreen)
                 }
                 look("sheet \(style)")
                 closeSheet()
@@ -118,6 +120,11 @@ final class InkTour: Tour {
         step("recent colours are kept") { try tap("Colour"); look(); closeSheet() }
     }
 
+    /// An unbroken ballpoint line, whatever was set before.
+    private func plainPen(_ kind: String = "Ballpoint") throws {
+        try openPen(); try tap(kind); try tap("Solid line", scrolling: middleOfScreen); closeSheet()
+    }
+
     private func fill() throws {
         for y in [0.25, 0.35, 0.45] { try draw(wave(from: at(0.25, y), to: at(0.75, y))) }
     }
@@ -131,7 +138,7 @@ final class InkTour: Tour {
 
     func test3Eraser() throws {
         start()
-        step("make a note to erase in") { try newNote("Eraser", ["Blank"]); try fill() }
+        step("make a note to erase in") { try newNote("Eraser", ["Blank"]); try plainPen(); try fill() }
         let end = { CGRect(x: self.at(0.66, 0).x, y: self.at(0, 0.25).y - 24, width: 80, height: 48).integral }
         step("whole stroke") {
             try eraser("Whole stroke"); closeSheet()
@@ -154,8 +161,7 @@ final class InkTour: Tour {
             try changes { try tap("Undo") }
         }
         step("only the highlighter") {
-            let pen = try see("Highlighter pen")
-            touch(pen.middle)
+            try plainPen("Highlighter")
             try draw([at(0.25, 0.36), at(0.75, 0.36)])
             look("highlighter over ink")
             try eraser("Whole stroke")
@@ -163,6 +169,7 @@ final class InkTour: Tour {
             try changes { try draw([at(0.5, 0.3), at(0.5, 0.4)]) }
             look("highlighter erased")
             try eraser("Whole stroke"); try tap("Erase highlighter only"); closeSheet()
+            try plainPen()
         }
         step("lay a tape") {
             try tap("Cover tape")
@@ -210,7 +217,7 @@ final class InkTour: Tour {
 
     func test4Lasso() throws {
         start()
-        step("make a note to select in") { try newNote("Lasso", ["Blank"]); try fill() }
+        step("make a note to select in") { try newNote("Lasso", ["Blank"]); try plainPen(); try fill() }
         for way in ["Just touch", "Circle whole"] {
             step("lasso: \(way)") {
                 try tap("Lasso select")
@@ -265,10 +272,10 @@ final class InkTour: Tour {
 
     func test5RulerShapesBar() throws {
         start()
-        step("make a note for the ruler") { try newNote("Ruler and shapes", ["Blank"]) }
+        step("make a note for the ruler") { try newNote("Ruler and shapes", ["Blank"]); try plainPen() }
         step("ruler on") { try changes { try tap("Ruler") }; look() }
-        step("a line along the ruler") { try changes { try draw(wave(from: at(0.3, 0.43), to: at(0.7, 0.43), height: 6)) }; look() }
-        step("move the ruler") { try changes { try drawAll([[at(0.45, 0.5), at(0.45, 0.65)], [at(0.55, 0.5), at(0.55, 0.62)]]) }; look() }
+        step("a line along the ruler") { try changes { try draw(wave(from: at(0.3, 0.495), to: at(0.7, 0.495), height: 5)) }; look() }
+        step("move the ruler") { try changes { try drawAll([[at(0.45, 0.54), at(0.45, 0.7)], [at(0.6, 0.54), at(0.6, 0.62)]]) }; look() }
         step("ruler off") { try changes { try tap("Ruler") } }
         step("shapes on") {
             if try !see("Snap shapes").on { try tap("Snap shapes") }
@@ -310,8 +317,9 @@ final class InkTour: Tour {
         }
         step("drag the toolbar to the top") {
             let grip = try see("toolbar-handle")
-            try draw([grip.middle, at(0.4, 0.4), CGPoint(x: screen.midX, y: paper.minY + 10)], seconds: 1)
+            try draw([grip.middle, grip.middle, at(0.4, 0.6), at(0.4, 0.4), CGPoint(x: screen.midX, y: paper.minY + 10)], seconds: 1.6, hold: 0.3)
             look()
+            try check(try see("toolbar-handle").frame.midY < screen.height * 0.4, "it did not go to the top")
             try tap("toolbar-handle"); try tap("At the bottom")
         }
     }

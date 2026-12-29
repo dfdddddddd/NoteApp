@@ -1,5 +1,6 @@
 package com.example.noteapp.core.ink
 
+import com.example.noteapp.core.doc.RectPt
 import com.example.noteapp.core.doc.Vec2
 import kotlin.math.PI
 import kotlin.math.abs
@@ -150,7 +151,22 @@ data class RulerState(
         lengthPoints = acrossPoints.coerceIn(MIN_LENGTH_POINTS, MAX_LENGTH_POINTS),
     )
 
+    /**
+     * This ruler where it can be seen: as it is when the middle of its edge is well inside [view],
+     * and else brought to the middle of it. One that was never moved lies on the corner of the first
+     * page, and one that was moved can be on a page far away; both looked as if there were none.
+     */
+    fun broughtInto(view: RectPt): RulerState {
+        val marginX = view.width * VIEW_MARGIN
+        val marginY = view.height * VIEW_MARGIN
+        val isInView = centreX in view.left + marginX..view.right - marginX && centreY in view.top + marginY..view.bottom - marginY
+        return if (isInView) this else movedTo((view.left + view.right) / 2f, (view.top + view.bottom) / 2f)
+    }
+
     companion object {
+        /** How much of the view at each side does not count as seeing the ruler. */
+        private const val VIEW_MARGIN: Float = 0.08f
+
         /** About 21 cm: a real ruler, so it spans an A4 page's width. */
         const val DEFAULT_LENGTH_POINTS: Float = 595f
         const val MIN_LENGTH_POINTS: Float = 120f

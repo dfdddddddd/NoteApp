@@ -2535,6 +2535,20 @@ class NoteEditorViewModel(
     /** The open note's ink, for reading its handwriting without loading it a second time. */
     private var inkCache: PageInkCache? = null
 
+    /** Writes what the library shows of this note into its index while the note stays open, when it is different. */
+    fun fileInLibrary() {
+        val note = open?.takeIf { !isLent } ?: return
+        viewModelScope.launch(ioDispatcher) {
+            runCatching {
+                val manifest = note.withDocumentLock { note.manifest() }
+                val filed = repository.note(note.noteId) ?: return@launch
+                val isSame = filed.title == manifest.title && filed.pageCount == manifest.pageCount && filed.strokeCount == manifest.strokeCount &&
+                    filed.canvasMode == manifest.canvasMode && filed.modifiedAtMillis == manifest.modifiedAtMillis
+                if (!isSame) repository.registerNote(manifest)
+            }
+        }
+    }
+
     private suspend fun closeCurrent() {
         documentJob?.cancel()
         documentJob = null

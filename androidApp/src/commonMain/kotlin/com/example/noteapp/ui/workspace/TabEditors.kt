@@ -47,6 +47,9 @@ class TabEditors<T : ViewModel>(
 
     val liveCount: Int get() = holders.size
 
+    /** The editors there are, of tabs on screen or behind others. */
+    val live: List<T> get() = holders.values.map { it.editor }
+
     fun editorFor(tabId: TabId): T {
         holders[tabId]?.let { return it.editor }
         val store = ViewModelStore()

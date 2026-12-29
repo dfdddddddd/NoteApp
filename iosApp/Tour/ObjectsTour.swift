@@ -2,23 +2,6 @@ import XCTest
 
 /// Everything the Insert menu puts on a page, and every entry of the menus that belong to it.
 final class ObjectsTour: Tour {
-    /// The system's window for choosing a file. It shows what was used lately, or a folder.
-    private func choose(_ file: String) throws {
-        pause(2)
-        look("the system's window")
-        if (try? see(file, within: 3)) == nil {
-            for place in ["Browse", "On My iPad", "NoteApp", "Test files"] {
-                if let spot = find(place) { touch(spot.middle); pause(1.2) }
-                if isThere(file) { break }
-            }
-        }
-        let stem = String(file.split(separator: ".")[0])
-        touch(try see(isThere(file) ? file : stem, within: 6).middle)
-        pause(1)
-        if let open = find("Open") { touch(open.middle) }
-        pause(3)
-    }
-
     private func menu(_ tag: String) throws { try tap(tag) }
 
     func test1TextAndTables() throws {
@@ -79,14 +62,8 @@ final class ObjectsTour: Tour {
         tryAll("table options", in: CGRect(x: 0, y: screen.height * 0.3, width: screen.width, height: screen.height * 0.68), except: ["table-export"], pushes: 2)
         step("close the table options") { clear(); closeSheet() }
         step("menu of the table") { clear(); look(); try menu("object-menu-export"); look(); _ = try see("object-menu-export-xlsx") }
-        step("export the table as a sheet") { try tap("object-menu-export-xlsx"); pause(2); look(); leaveShare() }
-        step("export the table as a picture") { if !isThere("object-menu-export-png") { try menu("object-menu-export") }; try tap("object-menu-export-png"); pause(2); look(); leaveShare() }
-    }
-
-    /// Closes the system's window for sharing or saving.
-    private func leaveShare() {
-        for name in ["header.closeButton", "Close", "Cancel"] { if let spot = find(name) { touch(spot.middle); pause(1); return } }
-        touch(CGPoint(x: 20, y: screen.height - 20)); pause(1)
+        step("export the table as a sheet") { try tap("object-menu-export-xlsx"); pause(2); look(); leaveSystemWindow() }
+        step("export the table as a picture") { if !isThere("object-menu-export-png") { try menu("object-menu-export") }; try tap("object-menu-export-png"); pause(2); look(); leaveSystemWindow() }
     }
 
     func test2Graphs() throws {
@@ -126,8 +103,10 @@ final class ObjectsTour: Tour {
             try insert("Picture"); look("where from")
             try tap("Photos"); pause(3); look("Photos")
             let pictures = spots().filter { $0.kind == .image && $0.frame.width > 60 && $0.frame.width < 400 }
-            guard let first = pictures.first else { throw Wrong(description: "Photos shows no pictures") }
-            try changes { touch(first.middle); pause(4) }
+            // The newest are at the top left, under the bar of the window.
+            let first = pictures.first?.middle ?? CGPoint(x: screen.width * 0.3, y: screen.height * 0.42)
+            touch(first); pause(4); look("a photo was pressed")
+            _ = try see("object-menu")
             look()
         }
         step("a picture from Files") { clear(); try insert("Picture"); try tap("Files"); try choose("picture.png"); look(); _ = try see("object-menu") }

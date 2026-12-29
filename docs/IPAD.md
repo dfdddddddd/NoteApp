@@ -22,7 +22,17 @@ from Windows or Linux.
 
 **What it costs.** Nothing in a public repository. In a private one Macs count tenfold, so the 2000 free minutes a
 month are about 200 on a Mac. That is why it **starts only when asked**, never runs twice at once, and is stopped
-after 45 minutes.
+after 75 minutes. When GitHub has no Mac free, a run ends as *cancelled* after a while: start it again.
+
+### Trying every button in a simulated iPad
+
+**Actions ▸ iPad tour ▸ Run workflow** goes through the whole app as a person would: it presses the buttons, draws with
+every pen, erases, selects, sets every setting, and looks at the screen after each step. Five parts run side by side,
+about half an hour each: pens and tools, things that are inserted, the library, the menu of a note, the settings. On a
+`claude/` branch a push that changes `iosApp/TOUR-REQUEST` starts it.
+
+Each part says at the end which steps failed and why, and which buttons it saw and never pressed. The pictures are in
+the files at the bottom of the run, for seven days. The steps themselves are in `iosApp/Tour`.
 
 ## 2. Put it on the iPad
 

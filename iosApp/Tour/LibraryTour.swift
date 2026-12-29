@@ -4,8 +4,17 @@ import XCTest
 final class LibraryTour: Tour {
     private var list: CGRect { CGRect(x: screen.width * 0.35, y: screen.height * 0.2, width: screen.width * 0.55, height: screen.height * 0.6) }
 
+    /// The note in the list, and not a tab of the same name.
+    private func rowOf(_ note: String) throws -> Spot {
+        for push in 0..<8 {
+            if let row = spots().last(where: { $0.id.hasPrefix("library-note-") && !$0.id.hasPrefix("library-note-menu") && $0.label.hasPrefix(note) && $0.frame.height > 20 && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }) { return row }
+            self.push(list, up: push < 4)
+        }
+        throw Wrong(description: "“\(note)” is not in the list")
+    }
+
     private func menuOf(_ note: String, _ entry: String) throws {
-        let row = try reach(note, scrolling: list)
+        let row = try rowOf(note)
         let buttons = spots().filter { $0.id.hasPrefix("library-note-menu") && $0.frame.width > 2 }
         guard let dots = buttons.min(by: { hypot($0.frame.midX - row.frame.maxX, $0.frame.midY - row.frame.midY) < hypot($1.frame.midX - row.frame.maxX, $1.frame.midY - row.frame.midY) }) else { throw Wrong(description: "no note has a menu") }
         say("PRESSED", "\(dots.kind.rawValue) | library-note-menu | \(dots.label)", "menu of \(note)")
@@ -35,10 +44,7 @@ final class LibraryTour: Tour {
             }
         }
         step("a new note from a PDF") {
-            try library(); try tap("library-menu"); look("library menu"); try tap("library-new-from-pdf"); pause(2); look()
-            if !isThere("two-pages.pdf") && !isThere("two-pages") { for place in ["Browse", "On My iPad", "NoteApp", "Test files"] { if let spot = find(place) { touch(spot.middle); pause(1.2) } } }
-            try tap(isThere("two-pages.pdf") ? "two-pages.pdf" : "two-pages"); pause(1)
-            if let open = find("Open") { touch(open.middle) }
+            try library(); try tap("library-menu"); look("library menu"); try tap("library-new-from-pdf"); try choose("two-pages.pdf")
             _ = try see("Lasso select", within: 15); pause(2); look()
         }
     }
@@ -86,25 +92,21 @@ final class LibraryTour: Tour {
         step("version history") { try menuOf("Renamed", "Version history"); pause(1); look(); try tap("Back") }
         step("open beside this one") { try menuOf("Renamed", "Open beside this one"); pause(1.5); look(); if isThere("Pane options") { try tap("Pane options"); if isThere("Close pane") { try tap("Close pane") } }; try library() }
         step("save a copy") {
-            try menuOf("Renamed", "Save a copy"); pause(2); look()
-            for place in ["Browse", "On My iPad", "NoteApp"] { if let spot = find(place) { touch(spot.middle); pause(1.2) } }
-            look("where to save"); try tap("Open"); pause(2); look(); try library()
+            try menuOf("Renamed", "Save a copy"); try openAppFolder(); press("Open", right: true); pause(2); look(); try library()
         }
         step("import that copy") {
-            try tap("library-menu"); try tap("library-import"); pause(2)
-            for place in ["Browse", "On My iPad", "NoteApp"] { if let spot = find(place) { touch(spot.middle); pause(1.2) } }
-            look(); try tap(isThere("Renamed.inknote") ? "Renamed.inknote" : "Renamed"); pause(1)
-            if let open = find("Open") { touch(open.middle) }
-            pause(3); look()
+            try tap("library-menu"); try tap("library-import"); try openAppFolder()
+            guard press("Renamed", right: true) else { throw Wrong(description: "the copy is not there") }
+            press("Open", right: true, within: 1.5); pause(3); look()
         }
         step("swipe to the right: favourite") {
             try library(); try tap("List view")
-            let row = try reach("Renamed", scrolling: list)
+            let row = try rowOf("Renamed")
             try draw([CGPoint(x: row.frame.minX + 40, y: row.frame.midY), CGPoint(x: row.frame.minX + 520, y: row.frame.midY)], seconds: 0.4)
             pause(1); look()
         }
         step("swipe to the left: trash, and undo") {
-            let row = try reach("Renamed", scrolling: list)
+            let row = try rowOf("Renamed")
             try draw([CGPoint(x: screen.width - 160, y: row.frame.midY), CGPoint(x: 330, y: row.frame.midY)], seconds: 0.4)
             look(); try tap("Undo", within: 4); _ = try see("Renamed")
         }
@@ -121,7 +123,7 @@ final class LibraryTour: Tour {
     func test4FoldersAndMany() throws {
         start()
         step("go to the library") { try library() }
-        step("new folder") { try tap("library-new-folder"); app.typeText("School"); look(); try tap("Create"); _ = try see("School") }
+        step("new folder") { try tap("library-new-folder"); try type("School", into: "Name"); look(); try tap("Create"); _ = try see("School") }
         step("menu of a folder") { try hold("School"); look(); try tap("Colour and icon"); _ = try see("Done"); look() }
         for icon in ["school", "book", "science", "calculate", "translate", "code", "draw", "music", "sport", "work", "money", "shopping", "home", "food", "travel", "pets", "favourite", "folder"] {
             step("folder icon \(icon)") { try tap("\(icon) icon", scrolling: middleOfScreen) }
@@ -130,7 +132,7 @@ final class LibraryTour: Tour {
         step("a folder colour of one's own") { try tap("folder-colour-own", scrolling: middleOfScreen); look() }
         step("keep the look") { try tap("Done"); look() }
         step("rename a folder") { try hold("School"); try tap("Rename"); try type("Studies", into: "Name", instead: true); try tap(isThere("Rename") ? "Rename" : "Save"); _ = try see("Studies") }
-        step("folder in a folder") { try hold("Studies"); try tap("New folder inside"); app.typeText("Maths"); try tap("Create"); pause(1); look() }
+        step("folder in a folder") { try hold("Studies"); try tap("New folder inside"); try type("Maths", into: "Name"); try tap("Create"); pause(1); look() }
         step("open a folder and make a note there") { try tap("Studies"); look() }
         step("choose several notes") { try tap("library-scope-all"); try tap("List view"); try tap("library-menu"); try tap("library-select"); look(); try tap("library-select-all"); look(); try tap("library-select-all") }
         step("choose two and move them") {

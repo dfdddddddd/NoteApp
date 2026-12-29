@@ -2,23 +2,16 @@ import XCTest
 
 /// The menu of a note: its pages, searching, exporting, recording, versions, the lock and maths.
 final class PagesTour: Tour {
-    private func leaveSystemWindow() {
-        for _ in 0..<2 {
-            for name in ["header.closeButton", "Close", "Cancel"] { if let spot = find(name) { touch(spot.middle); pause(1); break } }
-            if isThere("Note menu") { return }
-            touch(CGPoint(x: 20, y: screen.height - 20)); pause(1)
-        }
-    }
-
     func test1Pages() throws {
         start()
         step("make a note with pages") { try newNote("Pages", ["Lined"]); try draw(wave(from: at(0.3, 0.3), to: at(0.7, 0.3))) }
         step("the menu of the note") { try tap("Note menu"); look(); touch(at(0.2, 0.8)) }
-        step("add a page") { try noteMenu("Add page"); _ = try see("Page 2 of 2"); look() }
-        step("duplicate a page") { try noteMenu("Duplicate page"); pause(1); _ = try see("Page 3 of 3"); look() }
+        step("add a page") { try noteMenu("Add page"); try seePart("of 2"); look() }
+        step("duplicate a page") { try noteMenu("Duplicate page"); pause(1); try seePart("of 3"); look() }
         step("page sidebar") { if isThere("Show pages") { try tap("Show pages") }; pause(1); look(); try tap("Hide pages"); try tap("Show pages") }
         step("show this page in the library") { try noteMenu("Show this page in the library"); look() }
         step("rename") { try noteMenu("Rename"); try type("Pages renamed", into: "Name", instead: true); look(); try tap(isThere("Rename") ? "Rename" : "Save"); _ = try see("Pages renamed") }
+        step("the library knows the new name and the pages") { try library(); try seePart("Pages renamed,"); try seePart("3 pages"); look(); try tap("tab-library"); touch(try see("Pages renamed").middle); pause(1.5); _ = try see("Note menu") }
         step("page setup") { try noteMenu("Page setup"); _ = try see("Ruling"); look() }
         tryAll("page setup", in: CGRect(x: 0, y: screen.height * 0.2, width: screen.width, height: screen.height * 0.78), except: ["Use for the whole note"], pushes: 4)
         step("use the setup for the whole note") { try tap("Use for the whole note", scrolling: middleOfScreen); pause(1); look(); closeSheet() }
@@ -75,9 +68,8 @@ final class PagesTour: Tour {
             }
         }
         step("save to a folder") {
-            clear(); try noteMenu("Export and share"); try tap("PDF, picture"); try tap("export-format-PDF"); try tap("export-folder"); pause(2)
-            for place in ["Browse", "On My iPad", "NoteApp"] { if let spot = find(place) { touch(spot.middle); pause(1.2) } }
-            look(); try tap("Open"); pause(4); look()
+            clear(); try noteMenu("Export and share"); try tap("PDF, picture"); try tap("export-format-PDF"); try tap("export-folder")
+            try openAppFolder(); press("Open", right: true); pause(4); look()
         }
         step("share the note itself") { clear(); try noteMenu("Export and share"); try tap("Share…"); pause(4); look(); leaveSystemWindow() }
         step("save a copy of the note") { clear(); try noteMenu("Export and share"); try tap("Save a copy"); pause(2); look(); leaveSystemWindow() }
@@ -94,11 +86,13 @@ final class PagesTour: Tour {
             pause(2); _ = try see("audio-stop"); try draw(wave(from: at(0.3, 0.4), to: at(0.7, 0.4))); pause(2); look()
         }
         step("stop") { try tap("audio-stop"); _ = try see("audio-play"); look() }
-        for tag in ["audio-play", "audio-play", "audio-replay", "audio-tap-to-jump", "audio-add-to-note"] { step(tag) { try tap(tag); pause(1); look() } }
+        for tag in ["audio-play", "audio-play", "audio-replay", "audio-tap-to-jump"] { step(tag) { try tap(tag); pause(1); look() } }
         step("tap writing to listen") { touch(at(0.5, 0.4)); pause(1); look() }
         step("place in the recording") { let bar = try see("audio-seek"); touch(CGPoint(x: bar.frame.minX + bar.frame.width * 0.7, y: bar.frame.midY)); look() }
-        for index in -1..<4 { step("colour \(index) of the recording") { try tap("audio-color-\(index)") } }
         step("fold and open the player") { try tap("audio-collapse"); look(); try tap("audio-pill"); _ = try see("audio-play") }
+        step("take it off the page") { try tap("audio-remove-from-note"); _ = try see("audio-add-to-note"); look() }
+        for index in -1..<4 { step("colour \(index) of the recording") { try tap("audio-color-\(index)") } }
+        step("put it on the page again") { try tap("audio-add-to-note"); pause(1); look(); _ = try see("audio-remove-from-note") }
         step("take it off the page and delete it") { try tap("audio-remove-from-note"); try tap("audio-delete"); pause(1); look(); try tap("Undo"); look() }
     }
 
@@ -110,7 +104,7 @@ final class PagesTour: Tour {
             guard let version = spots().last(where: { $0.id.hasPrefix("history-version") }) else { throw Wrong(description: "there are no versions") }
             say("PRESSED", "\(version.kind.rawValue) | history-version | \(version.label)", "version"); touch(version.middle); pause(1); look()
         }
-        step("name a version") { try tap("history-menu"); look(); try tap("Name this version"); app.typeText("First"); look(); try tap("Save"); _ = try see("First") }
+        step("name a version") { try tap("history-menu"); look(); try tap("Name this version"); try type("First", into: "Name"); look(); try tap("Save"); _ = try see("First") }
         step("take the name off") { try tap("history-menu"); try tap("Take the name off") }
         step("save it as a new note") { try tap("history-menu"); try tap("Save as a new note"); pause(1); look() }
         step("restore it") { try tap("history-restore"); pause(1.5); look() }
@@ -153,7 +147,10 @@ final class PagesTour: Tour {
             try draw(loop(CGRect(x: x - 40, y: y - 40, width: 340, height: 150)), seconds: 1.4)
             try tap("More for the selection"); look(); try tap("read-maths"); _ = try see("maths-sheet", within: 30); pause(3); look()
         }
-        step("correct a sign") { try tap("maths-sign-0"); look() }
-        for tag in ["maths-solve", "maths-hint", "maths-check", "maths-copy", "maths-copy-text", "maths-help"] { step(tag) { try tap(tag, scrolling: middleOfScreen); pause(1.5); look() } }
+        step("correct the signs") {
+            for sign in ["maths-sign-0", "maths-sign-2"] { try tap(sign); look(); try tap("maths-choice-1", scrolling: middleOfScreen); pause(1) }
+            look()
+        }
+        for tag in ["maths-solve", "maths-hint", "maths-check", "maths-copy", "maths-copy-text", "maths-show-on-page"] { step(tag) { try tap(tag, scrolling: middleOfScreen); pause(1.5); look() } }
     }
 }

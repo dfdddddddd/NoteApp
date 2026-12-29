@@ -2,6 +2,7 @@ package com.example.noteapp.ui.note.canvas
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,14 @@ fun NoteCanvas(
     // this device, it is unsupported for the whole session, and retrying would mean a failed
     // allocation every time the note changed.
     var lowLatencyFailed by remember(controller) { mutableStateOf(false) }
+
+    // Only as it is switched on: afterwards it is where it was put, also when the page is moved away from under it.
+    LaunchedEffect(ruler.visible) {
+        val view = viewportState.viewport?.takeIf { viewportState.isReady } ?: return@LaunchedEffect
+        if (!ruler.visible) return@LaunchedEffect
+        val seen = ruler.broughtInto(view.visiblePageRect(viewportState.widthPx, viewportState.heightPx))
+        if (seen != ruler) onRulerChange(seen)
+    }
 
     if (hasLowLatencyInk && lowLatency && !lowLatencyFailed) {
         PlatformInkSurface(

@@ -386,7 +386,8 @@ fun DrawScope.drawRuler(
     if (length <= 0f) return
     val normalX = -dy / length
     val normalY = dx / length
-    val depth = RULER_DEPTH_PX
+    // As deep as it is for a finger that picks it up, see [RulerState.grabs].
+    val depth = RulerState.DEPTH_POINTS * viewport.scale
 
     val slab = ComposePath()
     slab.moveTo(startScreen.x, startScreen.y)
@@ -441,8 +442,6 @@ private fun com.example.noteapp.core.doc.ArgbColor.toCompose(): Color = Color(pa
 
 /** About 5 mm on a typical tablet: a finger target that does not swamp a small selection. */
 private const val HANDLE_RADIUS_PX = 11f
-
-private const val RULER_DEPTH_PX = 74f
 
 /**
  * What the text layer needs in order to draw itself.

@@ -113,6 +113,7 @@ More in the [record](docs/milestones/M12-desktop.md).
   over an original PDF, links in the original stop working.
 * A file is saved by choosing its folder; the name is given by the app. iOS offers nothing else for a file still to be written.
 * The locked notes' switch says *fingerprint* also on an iPad that looks at the face.
+* Partly erasing a dotted or dashed line moves the dots of the part behind the gap: each part begins its pattern anew.
 * When the app is left, iOS gives it half a minute for syncing. A big file may have to wait until it is opened again.
 * Android and iPad may show a different thickness for the same pressure. The two are matched by calculation, not by eye.
 * Signed with a free Apple account it runs for seven days, then has to be signed again.

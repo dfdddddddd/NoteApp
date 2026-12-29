@@ -117,12 +117,15 @@ fun WorkspaceScreen(
     LaunchedEffect(openTabs, visibleTabs) { editors.retain(openTabs, visibleTabs) }
 
     // The library's rows (titles, counts, modified times) are read from the index, which editors
-    // only update when a note is released - so a pane turning back to the library would otherwise
-    // show the list as it was before the editing session. Refreshing whenever a library pane
-    // appears keeps what the user sees in step with what they just did.
+    // only update when a note is released - and a note behind another tab is not. So as a library
+    // appears, the notes that are still open are written into the index first, and the list follows
+    // the index from there on.
     val libraryVisible = tree.leaves.any { it.showsLibrary }
     LaunchedEffect(libraryVisible) {
-        if (libraryVisible) libraryViewModel.refresh()
+        if (libraryVisible) {
+            editors.live.forEach { it.fileInLibrary() }
+            libraryViewModel.refresh()
+        }
     }
 
     LaunchedEffect(message) {

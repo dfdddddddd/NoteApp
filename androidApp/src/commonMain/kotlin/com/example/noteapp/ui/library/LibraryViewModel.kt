@@ -58,6 +58,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -221,6 +223,11 @@ class LibraryViewModel(
         }
         // What other devices did shows up as soon as it is here.
         viewModelScope.launch { sync.reports.collect { refresh() } }
+        // A note is written into the index some time after it was left, on another thread, and the list
+        // on the screen would go on showing its old name and number of pages.
+        viewModelScope.launch {
+            repository.changes.onEach { delay(SEVERAL_CHANGES_MILLIS) }.flowOn(ioDispatcher).collect { refresh() }
+        }
         viewModelScope.launch { sync.removed.collect { _notesRemoved.emit(it) } }
         viewModelScope.launch {
             handwriting.state.collect { _state.update { now -> now.copy(handwriting = it) } }
@@ -983,6 +990,8 @@ class LibraryViewModel(
     companion object {
         private const val RECENT_LIMIT = 24
         private const val IMPORT_SCRATCH_FILE = "import.inknote"
+        /** Notes that are written one after the other are read once. */
+        private const val SEVERAL_CHANGES_MILLIS = 120L
         private const val RELEASE_WAIT_ROUNDS = 20
         private const val RELEASE_WAIT_MILLIS = 150L
 
