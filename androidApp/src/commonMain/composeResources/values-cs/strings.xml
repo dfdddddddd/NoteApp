@@ -1542,7 +1542,7 @@
     <!-- Writing a note together with others -->
     <string name="together_title">Psát společně</string>
     <string name="together_write">Psát společně…</string>
-    <string name="together_about">Ostatní vidí, co píšete, hned jak to píšete, a vy vidíte je. Setkáváte se na vlastním serveru: na počítači, kde běží NoteApp nebo jeho serverový program. Ten nemůže číst, co přes něj prochází.</string>
+    <string name="together_about">Ostatní vidí, co píšete, hned jak to píšete, a vy vidíte je. Setkáváte se na zařízení někoho z vás, nebo na vlastním serveru. Ten nemůže číst, co přes něj prochází.</string>
     <string name="together_where">Začíná se z nabídky poznámky a připojit se jde z nabídky knihovny.</string>
     <string name="together_server">Adresa serveru</string>
     <string name="together_server_hint">Například 192.168.1.20</string>
@@ -1575,6 +1575,17 @@
     <string name="together_own_server_detail">Ostatní ve stejné síti se tu mohou setkat, dokud NoteApp běží.</string>
     <string name="together_own_server_on">Adresa: %1$s · Heslo: %2$s</string>
     <string name="together_port_taken">Port 8474 na tomto počítači používá jiný program.</string>
+    <string name="together_host">Hostit na tomto zařízení</string>
+    <string name="together_host_about">Nic dalšího není potřeba. Ostatní musí být na stejné Wi-Fi nebo na hotspotu tohoto zařízení.</string>
+    <string name="together_use_server">Použít raději server</string>
+    <string name="together_hosting">Toto zařízení hostí. Nechte NoteApp na obrazovce, jinak se ostatní odpojí.</string>
+    <string name="together_host_starting">Spouští se…</string>
+    <string name="together_host_no_network">Toto zařízení není v žádné síti, ke které by se ostatní připojili. Připojte se k Wi-Fi nebo zapněte hotspot.</string>
+    <string name="together_host_failed">Toto zařízení teď nemůže hostit. Zavřete a otevřete NoteApp a zkuste to znovu.</string>
+    <string name="together_host_stopped">Toto zařízení poznámku hostilo a teď nehostí. Chcete-li psát dál společně, hostěte ji znovu.</string>
+    <string name="together_host_again">Hostit znovu</string>
+    <string name="together_host_stop">Přestat hostit</string>
+    <string name="together_host_address">Pokud se sem ostatní nedostanou, zvolte jinou adresu a pozvěte je znovu:</string>
     <string name="words_together">spolupráce naživo sdílení server pozvánka ostatní lidé společně</string>
 
     <!-- Asking a language model -->

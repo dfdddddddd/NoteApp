@@ -48,5 +48,8 @@ class TogetherBook(private val fileSystem: FileSystem, private val file: Path, p
 
     fun inviteFor(id: NoteId): LiveInvite? = state.value.invites[id.value]?.let(LiveInvite::parse)?.takeIf { it.noteId == id }
     fun keep(invite: LiveInvite) = update { it.copy(invites = it.invites + (invite.noteId.value to invite.text())) }
-    fun forget(id: NoteId) = update { it.copy(invites = it.invites - id.value) }
+    fun forget(id: NoteId) = update { it.copy(invites = it.invites - id.value, hosted = it.hosted - id.value) }
+
+    fun isHosted(id: NoteId): Boolean = id.value in state.value.hosted
+    fun setHosted(id: NoteId, isHosted: Boolean) = update { it.copy(hosted = if (isHosted) it.hosted + id.value else it.hosted - id.value) }
 }

@@ -15,6 +15,8 @@ import io.ktor.websocket.readText
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.security.SecureRandom
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -37,7 +39,10 @@ class RelayServer(
 ) {
     val relay = Relay(password, limits)
 
-    private val server = embeddedServer(CIO, port = port, host = host) {
+    /** What goes wrong with the network inside the server is for it alone: on Android it would end the whole app. */
+    private val scope = CoroutineScope(CoroutineExceptionHandler { _, _ -> })
+
+    private val server = scope.embeddedServer(CIO, port = port, host = host) {
         install(WebSockets) {
             pingPeriodMillis = 20_000
             timeoutMillis = 40_000
@@ -90,10 +95,13 @@ class RelayServer(
         private const val HERE_EVERY = 15_000L
 
         /** Where others on the same network find this computer. */
-        fun addresses(): List<String> = runCatching {
+        fun addresses(): List<String> = addressesByInterface().map { it.second }
+
+        /** The same, each after the name of the way it is reached by. */
+        fun addressesByInterface(): List<Pair<String, String>> = runCatching {
             NetworkInterface.getNetworkInterfaces().asSequence().filter { it.isUp && !it.isLoopback && !it.isVirtual }
-                .flatMap { it.inetAddresses.asSequence() }.filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress }
-                .map { it.hostAddress }.toList()
+                .flatMap { way -> way.inetAddresses.asSequence().filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress }.map { way.name to it.hostAddress } }
+                .toList()
         }.getOrDefault(emptyList())
 
         /** Easy to type on a tablet, and as hard to guess as is needed where each guess costs a second. */

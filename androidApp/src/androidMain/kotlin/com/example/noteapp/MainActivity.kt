@@ -7,11 +7,13 @@ import android.content.IntentSender
 import android.net.Uri
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +22,7 @@ import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.di.inject
 import com.example.noteapp.storage.LibraryLocation
 import com.example.noteapp.storage.StorageStartup
+import com.example.noteapp.together.TogetherService
 import com.example.noteapp.ui.note.ink.SPenEvents
 import com.example.noteapp.ui.AppRoot
 import com.example.noteapp.ui.storage.StorageGateContent
@@ -47,6 +50,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         runCatching { inject<com.example.noteapp.stats.NoteTimeTracker>().pauseAll() }
+    }
+
+    /** Closed for good, not turned round or left for a moment: then others no longer meet on this device. */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) runCatching { inject<TogetherService>().stopHosting() }
     }
 
     /** The language chosen in Settings, on the Androids that leave that to the app. */
@@ -94,6 +103,12 @@ class MainActivity : ComponentActivity() {
         // The window is the activity's, so fullscreen is decided here once, for the library,
         // the settings screen and every open note alike.
         FullscreenEffect(enabled = current.fullscreen)
+        val together: TogetherService = remember { inject() }
+        val keepsAwake by together.keepsAwake.collectAsState()
+        DisposableEffect(keepsAwake) {
+            if (keepsAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        }
 
         CompositionLocalProvider(LocalFullscreen provides current.fullscreen) {
             NoteAppTheme(

@@ -2,6 +2,7 @@ package com.example.noteapp.ui.together
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,6 +34,7 @@ import com.example.noteapp.language.appText
 import com.example.noteapp.platform.copyText
 import com.example.noteapp.resources.*
 import com.example.noteapp.resources.Res
+import com.example.noteapp.together.Hosting
 import com.example.noteapp.together.Joining
 import com.example.noteapp.together.MeetingPlace
 import com.example.noteapp.together.TogetherService
@@ -64,6 +67,11 @@ const val TOGETHER_END_TAG: String = "together-end"
 const val TOGETHER_AGAIN_TAG: String = "together-again"
 const val TOGETHER_JOIN_FIELD_TAG: String = "together-join-field"
 const val TOGETHER_JOIN_TAG: String = "together-join"
+const val TOGETHER_HOST_TAG: String = "together-host"
+const val TOGETHER_HOST_STOP_TAG: String = "together-host-stop"
+const val TOGETHER_USE_SERVER_TAG: String = "together-use-server"
+/** Before the address. */
+const val TOGETHER_ADDRESS_TAG: String = "together-address-"
 const val TOGETHER_OWN_SERVER_TAG: String = "together-own-server"
 
 @Composable
@@ -77,6 +85,14 @@ fun LiveStatus.words(): String = when (summary()) {
     TogetherState.PASSWORD -> stringResource(Res.string.together_wrong_password)
     TogetherState.NOBODY_THERE -> stringResource(Res.string.together_nobody)
     TogetherState.FULL -> stringResource(Res.string.together_full)
+}
+
+@Composable
+private fun Hosting.words(): String = when (this) {
+    Hosting.STARTING -> stringResource(Res.string.together_host_starting)
+    Hosting.ON -> stringResource(Res.string.together_hosting)
+    Hosting.NO_NETWORK -> stringResource(Res.string.together_host_no_network)
+    Hosting.FAILED -> stringResource(Res.string.together_host_failed)
 }
 
 private val TogetherState.isTrouble: Boolean get() = this != TogetherState.WITH_OTHERS && this != TogetherState.ALONE && this != TogetherState.CONNECTING
@@ -99,7 +115,17 @@ private fun TogetherService.statusOf(noteId: NoteId?): LiveStatus? {
 /** In the note's bar, only while it is written together. */
 @Composable
 fun TogetherButton(together: TogetherService, noteId: NoteId?, onOpen: () -> Unit) {
-    val status = together.statusOf(noteId) ?: return
+    val status = together.statusOf(noteId)
+    val hosting by together.hosting.collectAsState()
+    if (status == null) {
+        // Asked to host, and nobody can come yet.
+        val how = hosting[noteId]?.takeIf { it != Hosting.ON } ?: return
+        IconAction(
+            Res.drawable.ic_group, "${stringResource(Res.string.together_title)}. ${how.words()}", onOpen, Modifier.testTag(TOGETHER_BUTTON_TAG),
+            tint = if (how == Hosting.STARTING) null else MaterialTheme.colorScheme.error,
+        )
+        return
+    }
     val isTrouble = status.summary().isTrouble
     IconAction(
         Res.drawable.ic_group, "${stringResource(Res.string.together_title)}. ${status.words()}", onOpen, Modifier.testTag(TOGETHER_BUTTON_TAG),
@@ -122,6 +148,7 @@ private fun Field(value: String, label: String, tag: String, onChange: (String) 
 fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Unit) = AppSheet(onDismiss) {
     val book by together.book.content.collectAsState()
     val invite = remember(book) { together.book.inviteFor(noteId) }
+    val hosting = together.hosting.collectAsState().value[noteId]
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SheetTitle(stringResource(Res.string.together_title))
         if (invite == null) {
@@ -129,7 +156,16 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
             var password by remember { mutableStateOf(together.book.passwordOf(book.server)) }
             var name by remember { mutableStateOf(book.name) }
             var isWrong by remember { mutableStateOf(false) }
+            var usesServer by remember { mutableStateOf(!together.canHost) }
             Said(stringResource(Res.string.together_about))
+            if (!usesServer) {
+                Field(name, stringResource(Res.string.together_name), TOGETHER_NAME_TAG, { name = it })
+                Button({ together.host(noteId, name) }, Modifier.testTag(TOGETHER_HOST_TAG), enabled = name.isNotBlank()) { Text(stringResource(Res.string.together_host)) }
+                hosting?.let { Said(it.words(), isTrouble = it == Hosting.NO_NETWORK || it == Hosting.FAILED, Modifier.testTag(TOGETHER_STATUS_TAG)) }
+                    ?: Said(stringResource(Res.string.together_host_about))
+                TextButton({ usesServer = true }, Modifier.testTag(TOGETHER_USE_SERVER_TAG)) { Text(stringResource(Res.string.together_use_server)) }
+                return@Column
+            }
             Field(server, stringResource(Res.string.together_server), TOGETHER_SERVER_TAG, { server = it; isWrong = false }, stringResource(Res.string.together_server_hint), KeyboardType.Uri)
             if (isWrong) Said(stringResource(Res.string.together_bad_server), isTrouble = true)
             Field(password, stringResource(Res.string.together_password), TOGETHER_PASSWORD_TAG, { password = it }, type = KeyboardType.Password)
@@ -137,6 +173,11 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
             Button({ isWrong = together.begin(noteId, server, name, password) == null }, Modifier.testTag(TOGETHER_BEGIN_TAG), enabled = server.isNotBlank() && name.isNotBlank()) {
                 Text(stringResource(Res.string.together_begin))
             }
+        } else if (noteId.value in book.hosted && hosting != Hosting.ON) {
+            Said(hosting?.words() ?: stringResource(Res.string.together_host_stopped), isTrouble = hosting == Hosting.NO_NETWORK || hosting == Hosting.FAILED, Modifier.testTag(TOGETHER_STATUS_TAG))
+            if (hosting == null || hosting == Hosting.FAILED) Button({ together.host(noteId, book.name) }, Modifier.testTag(TOGETHER_HOST_TAG)) { Text(stringResource(Res.string.together_host_again)) }
+            if (hosting == Hosting.NO_NETWORK) HostStop(together, noteId)
+            EndRow(together, noteId, onDismiss)
         } else {
             val status = together.statusOf(noteId) ?: LiveStatus(noteId)
             val summary = status.summary()
@@ -147,15 +188,37 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
                 Button({ together.book.keepPassword(invite.server, password); together.again(noteId) }, Modifier.testTag(TOGETHER_AGAIN_TAG)) { Text(stringResource(Res.string.together_try_again)) }
             } else if (summary.isTrouble) {
                 TextButton({ together.again(noteId) }, Modifier.testTag(TOGETHER_AGAIN_TAG)) { Text(stringResource(Res.string.together_try_again)) }
+                // Whoever hosted has gone. Anyone who has the note can be next.
+                if (together.canHost && hosting == null) TextButton({ together.host(noteId, book.name) }, Modifier.testTag(TOGETHER_HOST_TAG)) { Text(stringResource(Res.string.together_host)) }
             }
+            if (hosting != null) Said(hosting.words())
             Text(stringResource(Res.string.together_invitation), style = MaterialTheme.typography.titleSmall)
             Said(stringResource(Res.string.together_invitation_about))
             SelectionContainer { Said(invite.text(), modifier = Modifier.testTag(TOGETHER_INVITE_TAG)) }
             MenuRow(stringResource(Res.string.together_copy), { copyText(appText(Res.string.together_invitation), invite.text(), secret = true) }, icon = Res.drawable.ic_content_copy)
-            MenuRow(stringResource(Res.string.together_end), { together.end(noteId); onDismiss() }, Modifier.testTag(TOGETHER_END_TAG), icon = Res.drawable.ic_close, danger = true)
-            Said(stringResource(Res.string.together_end_about))
+            if (hosting != null) {
+                val addresses = together.hostAddresses
+                if (addresses.size > 1) {
+                    Said(stringResource(Res.string.together_host_address))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (address in addresses) FilterChip(address == invite.server, { together.hostAt(noteId, address) }, { Text(address) }, Modifier.testTag(TOGETHER_ADDRESS_TAG + address))
+                    }
+                }
+                HostStop(together, noteId)
+            }
+            EndRow(together, noteId, onDismiss)
         }
     }
+}
+
+@Composable
+private fun HostStop(together: TogetherService, noteId: NoteId) =
+    MenuRow(stringResource(Res.string.together_host_stop), { together.stopHosting(noteId) }, Modifier.testTag(TOGETHER_HOST_STOP_TAG), icon = Res.drawable.ic_close)
+
+@Composable
+private fun EndRow(together: TogetherService, noteId: NoteId, onDismiss: () -> Unit) {
+    MenuRow(stringResource(Res.string.together_end), { together.end(noteId); onDismiss() }, Modifier.testTag(TOGETHER_END_TAG), icon = Res.drawable.ic_close, danger = true)
+    Said(stringResource(Res.string.together_end_about))
 }
 
 /** For the invitation that somebody was sent. Stays until the note is here. */

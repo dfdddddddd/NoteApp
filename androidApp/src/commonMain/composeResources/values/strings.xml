@@ -1490,7 +1490,7 @@
     <!-- Writing a note together with others -->
     <string name="together_title">Write together</string>
     <string name="together_write">Write together…</string>
-    <string name="together_about">Others see what you write as you write it, and you see theirs. You meet on your own server: a computer that runs NoteApp or its server program. It cannot read what passes through it.</string>
+    <string name="together_about">Others see what you write as you write it, and you see theirs. You meet on the device of one of you, or on your own server. What passes through a server cannot be read there.</string>
     <string name="together_where">It is started from the menu of a note, and joined from the menu of the library.</string>
     <string name="together_server">Server address</string>
     <string name="together_server_hint">For example 192.168.1.20</string>
@@ -1523,6 +1523,17 @@
     <string name="together_own_server_detail">Others on the same network can meet here while NoteApp is running.</string>
     <string name="together_own_server_on">Address: %1$s · Password: %2$s</string>
     <string name="together_port_taken">Another program is using port 8474 on this computer.</string>
+    <string name="together_host">Host on this device</string>
+    <string name="together_host_about">Nothing else is needed. The others have to be on the same Wi-Fi, or on this device's hotspot.</string>
+    <string name="together_use_server">Use a server instead</string>
+    <string name="together_hosting">This device is hosting. Keep NoteApp on the screen, or the others are cut off.</string>
+    <string name="together_host_starting">Starting…</string>
+    <string name="together_host_no_network">This device is on no network that others could join. Connect to Wi-Fi or switch on the hotspot.</string>
+    <string name="together_host_failed">This device cannot host just now. Close and open NoteApp and try again.</string>
+    <string name="together_host_stopped">This device hosted this note and does not now. Host it again to go on writing together.</string>
+    <string name="together_host_again">Host again</string>
+    <string name="together_host_stop">Stop hosting</string>
+    <string name="together_host_address">If the others cannot get here, choose another address and invite them again:</string>
     <string name="words_together">collaboration real time share live server invite other people</string>
 
     <!-- Asking a language model -->

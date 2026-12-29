@@ -16,6 +16,8 @@ data class LivePlans(
     val isServer: Boolean = false,
     /** What those who begin a meeting on this computer need. */
     val ownPassword: String = "",
+    /** The notes that were last written together with this device as the meeting place. */
+    val hosted: Set<String> = emptySet(),
 ) {
     fun writeTo(fileSystem: FileSystem, file: Path) {
         val temporary = file.parent!! / "${file.name}.tmp"

@@ -25,6 +25,8 @@ import com.example.noteapp.sync.GoogleDriveProvider
 import com.example.noteapp.sync.JavaNasLine
 import com.example.noteapp.sync.NasProvider
 import com.example.noteapp.sync.OneDriveProvider
+import com.example.noteapp.together.DeviceHost
+import com.example.noteapp.together.HostPlace
 import com.example.noteapp.watch.DataLayerLine
 import com.example.noteapp.watch.WatchDrawing
 import com.example.noteapp.watch.WatchLookout
@@ -89,6 +91,10 @@ val androidModule: Module get() = module {
         WatchLookout(get(), get(), get<AppTeardownScope>().scope) { WatchWorker.enqueue(context) }
     }
 
+    single<HostPlace> {
+        val context = androidContext()
+        DeviceHost(get<AppTeardownScope>().scope) { DeviceHost.addressesOf(context) }
+    }
     single<com.example.noteapp.together.KeptSecret> {
         com.example.noteapp.sync.SecretInFile(File(androidContext().noBackupFilesDir, "together-password"), com.example.noteapp.sync.SecretBox("noteapp-together"))
     }

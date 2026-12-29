@@ -37,6 +37,7 @@ import com.example.noteapp.storage.NoteCopies
 import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
 import com.example.noteapp.sync.SyncService
+import com.example.noteapp.together.HostPlace
 import com.example.noteapp.together.TogetherBook
 import com.example.noteapp.together.TogetherService
 import kotlinx.coroutines.CoroutineScope
@@ -245,14 +246,15 @@ val appModule: Module get() = module {
 
     single<LiveConnector> {
         val book: TogetherBook = get()
-        KtorLiveConnector(get(), get<CoreConfig>().crypto, password = book::passwordOf)
+        val host: HostPlace? = getOrNull()
+        KtorLiveConnector(get(), get<CoreConfig>().crypto) { url -> host?.passwordOf(url) ?: book.passwordOf(url) }
     }
 
     single {
         val quiet: PenQuiet = get()
         TogetherService(
             book = get(), store = get(), sessions = get(), repository = get(), crypto = get<CoreConfig>().crypto,
-            connector = get(),
+            connector = get(), host = getOrNull(),
             fileSystem = get(), scratch = get<AppPlaces>().cache / "together", scope = get<AppTeardownScope>().scope,
             // Not for as long as sync waits: they are writing at the same time, and do not want to stop for it.
             quiet = { withTimeoutOrNull(TOGETHER_WAITS_MILLIS) { quiet.await(BETWEEN_STROKES_MILLIS) } },

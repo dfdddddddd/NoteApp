@@ -115,6 +115,7 @@ class WriteTogetherTest {
         compose.onNodeWithTag(TOGETHER_BUTTON_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Note menu").performClick()
         compose.onNodeWithTag(noteActionTag(NoteAction.TOGETHER)).performClick()
+        compose.onNodeWithTag(TOGETHER_USE_SERVER_TAG).performScrollTo().performClick()
         compose.onNodeWithTag(TOGETHER_NAME_TAG).performScrollTo().performTextReplacement("Anna")
         compose.onNodeWithTag(TOGETHER_SERVER_TAG).performScrollTo().performTextReplacement("not an address")
         compose.onNodeWithTag(TOGETHER_BEGIN_TAG).performScrollTo().performClick()
