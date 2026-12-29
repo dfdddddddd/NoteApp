@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -148,9 +149,11 @@ fun FindBar(
                     )
                     IconAction(Res.drawable.ic_match_case, stringResource(Res.string.find_exact), { onExact(!state.exact) }, active = state.exact)
                 }
+                // No room lost above and below the words: large letters need all of the row.
+                val low = PaddingValues(horizontal = 12.dp)
                 Row(Modifier.fillMaxWidth().height(REPLACE_ROWS / 2).padding(horizontal = 8.dp), Arrangement.End, Alignment.CenterVertically) {
-                    TextButton(onReplace, Modifier.testTag(REPLACE_ONE_TAG), enabled = state.canReplace) { Text(stringResource(Res.string.find_replace), maxLines = 1) }
-                    TextButton(onReplaceAll, Modifier.testTag(REPLACE_ALL_TAG), enabled = state.canReplaceAll) { Text(stringResource(Res.string.find_replace_all), maxLines = 1) }
+                    TextButton(onReplace, Modifier.testTag(REPLACE_ONE_TAG), enabled = state.canReplace, contentPadding = low) { Text(stringResource(Res.string.find_replace), maxLines = 1) }
+                    TextButton(onReplaceAll, Modifier.testTag(REPLACE_ALL_TAG), enabled = state.canReplaceAll, contentPadding = low) { Text(stringResource(Res.string.find_replace_all), maxLines = 1) }
                 }
             }
             if (state.unread) {
