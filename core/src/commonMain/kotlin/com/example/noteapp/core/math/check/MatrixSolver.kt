@@ -85,13 +85,71 @@ internal object MatrixSolver {
                 val key = MatrixMeaning.key(first)
                 val table = key?.let { relation.links.map { it.body }.firstOrNull { table(it) != null } }
                 if (key != null && table != null) { meaning.known[key] = meaning.of(table) as Worth.Grid; tables[key] = table }
+                if (OwnVectors.of(relation, meaning) != null) { task = relation; continue }
                 if (!meaning.mentions(relation)) continue
                 if (key != null) { if (table(relation.links[0].body) == null) task = relation.links[0].body; continue }
                 task = if (relation.links.size == 1 && isEquation(relation)) relation else first.takeIf(meaning::mentions) ?: relation.links[0].body
             }
+            barred(lines)?.let { return it }
             val asked = task ?: return null
             steps += SolvedStep(Step.GIVEN, asked)
+            OwnVectors.of(asked, meaning)?.let { return own(it) }
+            meaning.rankOf(asked)?.let { return rank(asked, it) }
             return try { if (asked is MathExpr.Relation) equation(asked) else value(asked); steps.takeIf { it.size > 1 } } catch (none: NoInverse) { steps + none.steps }
+        }
+
+        /** The last table with a bar in it, as the equations it stands for. */
+        private fun barred(lines: List<MathExpr>): List<SolvedStep>? {
+            val table = lines.firstNotNullOfOrNull { line -> (if (line is MathExpr.Relation) line.first ?: line.links[0].body else line).let { it as? MathExpr.Matrix }?.takeIf { it.bar != null } } ?: return null
+            val columns = table.rows[0].size - 1
+            if (table.bar != columns) return null
+            val rows = table.rows.map { row -> row.map { by.of(it).number() ?: return null } }
+            val letters = lines.filter { it !is MathExpr.Matrix || it.kind == MathExpr.Matrix.Kind.CASES }.flatMap { try { Statement.of(it, by).vars } catch (_: Unclear) { emptySet() } }
+            return listOf(SolvedStep(Step.GIVEN, table)) + Elimination.solve(table, rows, Elimination.names(columns, letters))
+        }
+
+        private fun table(rows: List<List<Rational>>) = Elimination.written(rows, MathExpr.Matrix(listOf(listOf(ZERO))))
+        private fun similar(tables: List<MathExpr>) = MathExpr.Relation(tables[0], tables.drop(1).map { Link(Sign.SIMILAR, it) })
+
+        private fun rank(asked: MathExpr, of: MathExpr): List<SolvedStep>? {
+            val rows = Elimination.numbers(meaning.of(of) as? Worth.Grid ?: return null) ?: return null
+            val turns = Elimination.turns(rows, rows[0].size)
+            for (turn in turns) add(turn.step, similar(listOf(if (turn === turns[0]) of else table(turns[turns.indexOf(turn) - 1].rows), table(turn.rows))))
+            add(Step.RANK, MathExpr.Relation(asked, listOf(Link(Sign.EQUAL, MathExpr.Number("${Elimination.rank(rows)}")))))
+            return steps
+        }
+
+        /** First the lambdas, then for each of them the vectors that come to nothing in `A - lambda E`. */
+        private fun own(of: OwnVectors): List<SolvedStep>? {
+            val less = Sum(listOf(Sum.Term(null, of.table), Sum.Term(Sum.Sign.MINUS, MathExpr.Product(listOf(Factor(Times.NOTHING, of.value), Factor(Times.NOTHING, MathExpr.Symbol("E")))))))
+            val condition = MathExpr.Relation(MathExpr.FunctionCall("det", MathExpr.Group(Bracket.ROUND, less, Bracket.ROUND)), listOf(Link(Sign.EQUAL, ZERO)))
+            add(Step.EIGENVALUES, condition)
+            equation(condition)
+            val found = (steps.lastOrNull { it.step == Step.RESULT } ?: steps.last()).line.let { if (it is MathExpr.Listing) it.items else listOf(it) }.map { line -> (line as? MathExpr.Relation)?.takeIf { it.first == of.value && it.links.size == 1 && it.links[0].sign == Sign.EQUAL }?.links?.get(0)?.body ?: return if (steps.last().step == Step.NO_SOLUTION) steps else null }
+            val name = of.vector
+            var index = 0
+            for (value in found) {
+                val exact = by.of(value).number()
+                val vectors = if (exact == null) irrational(of, value) else {
+                    val rows = of.rows.mapIndexed { y, row -> row.mapIndexed { x, it -> if (x == y) it - exact else it } }
+                    val turns = Elimination.turns(rows, rows.size)
+                    steps += SolvedStep(Step.FOR_EIGENVALUE, if (turns.isEmpty()) table(rows) else similar(listOf(table(rows)) + turns.map { table(it.rows) }), MathExpr.Relation(of.value, listOf(Link(Sign.EQUAL, value))))
+                    Elimination.solutions(rows.map { it + Rational.ZERO })!!.along.map { along -> column(Elimination.tidied(along).map(MathSolver::number)) }
+                } ?: return null
+                val letters = Elimination.free(vectors.size, emptyList())
+                val all = sum(vectors.mapIndexed { i, it -> true to MathExpr.Product(listOf(Factor(Times.NOTHING, MathSolver.name(letters[i])), Factor(Times.NOTHING, it))) })
+                val called = if (found.size == 1) name else MathExpr.Subscript(name, MathExpr.Number("${++index}"))
+                steps += SolvedStep(Step.EIGENVECTOR, MathExpr.Relation(called, listOf(Link(Sign.EQUAL, all))), MathExpr.Relation(of.value, listOf(Link(Sign.EQUAL, value))))
+            }
+            return steps
+        }
+
+        private fun column(of: List<MathExpr>) = MathExpr.Matrix(of.map { listOf(it) })
+
+        /** With two rows it can be read off the first: `(b; lambda - a)`. */
+        private fun irrational(of: OwnVectors, value: MathExpr): List<MathExpr>? {
+            if (of.rows.size != 2 || of.rows[0][1].isZero) return null
+            return listOf(column(listOf(MathSolver.number(of.rows[0][1]), if (of.rows[0][0].isZero) value else simple(sum(listOf(true to value, false to MathSolver.number(of.rows[0][0])))))))
         }
 
         private fun letters(of: MathExpr) = when (val worth = meaning.of(of)) { is Worth.Grid -> worth.all.flatMap { it.vars }.toSet(); is Worth.One -> worth.calc.vars; is Worth.Unit -> throw Unclear() }

@@ -220,6 +220,36 @@ enum class Step {
     INNER,
     /** The slope along one letter, with the others as if they were numbers. */
     PARTIAL,
+    /** The numbers of the equations alone, in rows. */
+    AS_TABLE,
+    SWAP_ROWS,
+    /** So much of one row taken from those below that zeros come there. */
+    SUBTRACT_ROWS,
+    /** From the last row up, each with what is known by then. */
+    SUBSTITUTE_BACK_ROWS,
+    /** One letter that may be any number. */
+    PARAMETER,
+    /** As many as there are rows that are not zero. */
+    RANK,
+    /** Where `A - lambda E` has the determinant 0 it leaves some vectors as they are, but for their length. */
+    EIGENVALUES,
+    /** One of the lambdas put into `A - lambda E`. */
+    FOR_EIGENVALUE,
+    EIGENVECTOR,
+    /** From one point to another. */
+    BETWEEN_POINTS,
+    /** A vector at right angles to the plane. */
+    NORMAL,
+    /** A line or a plane by its equation. */
+    AS_EQUATION,
+    PARALLEL,
+    LIES_IN,
+    /** Neither parallel nor meeting. */
+    SKEW,
+    /** The point or the line that both have. */
+    INTERSECTION,
+    DISTANCE,
+    ANGLE,
 }
 
 /** One line of a solution, and [by] what was multiplied, divided or raised, or which unknown went. */
@@ -237,7 +267,7 @@ object MathSolver {
         when {
             // Nobody said which function.
             equations.any { it is Statement.Compare && it.sides.any { side -> side.any { part -> part is Calc.Var && part.call != null } } } -> null
-            equations.size > 1 -> withConditions(problem, equations, isUnitKnown) ?: system(problem, equations) ?: MoreTasks.system(problem, equations.map { it as? Statement.Compare ?: throw Unclear() })
+            equations.size > 1 -> withConditions(problem, equations, isUnitKnown) ?: system(problem, equations) ?: equations.map { it as? Statement.Compare ?: throw Unclear() }.let { all -> MoreTasks.system(problem, all) ?: Elimination.system(problem.singleOrNull() ?: MathExpr.Matrix(problem.map { listOf(it) }, MathExpr.Matrix.Kind.CASES), all) }
             says.single() is Statement.Value && (says[0] as Statement.Value).of.isTask -> CalculusSolver.solve(problem[0])
             says.single().let { it is Statement.Compare && it.isEquation && it.first is Calc.Var && it.links[0].second.isTask } -> CalculusSolver.solve(problem[0])
             says.single() is Statement.Value -> value(problem[0], (says[0] as Statement.Value).of)

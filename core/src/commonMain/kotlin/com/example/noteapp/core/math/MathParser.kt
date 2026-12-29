@@ -541,7 +541,7 @@ class MathParser(private val decimalComma: Boolean = false) {
                         else -> null
                     }
                 }
-                if (kind != null) return MathExpr.Matrix(plain.rows, kind).from(start)
+                if (kind != null) return MathExpr.Matrix(plain.rows, kind, plain.bar).from(start)
             }
             return MathExpr.Group(open, body, close).from(start)
         }
@@ -551,9 +551,15 @@ class MathParser(private val decimalComma: Boolean = false) {
             val name = tokens[at++].text.substring(7).dropLast(1)
             val kind = if (name == "array") MathExpr.Matrix.Kind.PLAIN else MathExpr.Matrix.Kind.entries.firstOrNull { it.environment == name }
                 ?: run { at = start; fail(MathParse.Problem.UNKNOWN_SIGN) }
-            if (name == "array" && take("{")) while (!take("}")) { if (at >= tokens.size) fail(MathParse.Problem.NOT_CLOSED); at++ }
+            var bar: Int? = null
+            if (name == "array" && take("{")) {
+                var columns = 0
+                while (!take("}")) { if (at >= tokens.size) fail(MathParse.Problem.NOT_CLOSED); if (tokens[at].text == "|") { if (columns > 0) bar = columns } else columns++; at++ }
+            }
             val rows = arrayListOf(ArrayList<MathExpr>())
             while (true) {
+                // Written by hand, the bar is a column by itself.
+                if (peek() == "|" && tokens.getOrNull(at + 1)?.text.let { it == "&" || it == "\\\\" || it?.startsWith("\\end{") == true }) { at++; if (rows.last().isNotEmpty()) bar = rows.last().size; if (take("&")) continue }
                 val cell = if (peek() == "&" || peek() == "\\\\" || peek()?.startsWith("\\end{") == true) MathExpr.Missing().from(at) else within { listing() }
                 rows.last() += cell
                 if (take("&")) continue
@@ -566,7 +572,7 @@ class MathParser(private val decimalComma: Boolean = false) {
             }
             expect("\\end{$name}")
             val width = rows.maxOf { it.size }
-            return MathExpr.Matrix(rows.map { row -> row + List(width - row.size) { MathExpr.Missing() } }, kind).from(start)
+            return MathExpr.Matrix(rows.map { row -> row + List(width - row.size) { MathExpr.Missing() } }, kind, bar?.takeIf { it < width }).from(start)
         }
     }
 

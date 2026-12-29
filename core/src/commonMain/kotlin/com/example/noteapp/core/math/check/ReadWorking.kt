@@ -103,7 +103,7 @@ class ReadWorking(private val reading: MathReading, private val angles: Angles =
         private fun hasLooseComma(expr: MathExpr): Boolean = expr is MathExpr.Listing && (expr.items.any { it is MathExpr.Listing } || expr.items.any { it is MathExpr.Relation } && expr.items.any { it is MathExpr.Number }) ||
             expr is MathExpr.Matrix && expr.parts.any { it is MathExpr.Listing } || expr.parts.any(::hasLooseComma)
         private fun MathToken.isDigit() = text.singleOrNull()?.isDigit() == true
-        private fun isUnderstood(expr: MathExpr) = if (MatrixMeaning.isAbout(expr) || QuantityMeaning.isAbout(listOf(expr)) || ComplexMeaning.isAbout(listOf(expr)) || StatisticsMeaning.isAbout(listOf(expr))) !hasLooseComma(expr) else try { Statement.of(expr); true } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
+        private fun isUnderstood(expr: MathExpr) = if (Scene.isPoint(expr) || MatrixMeaning.isAbout(expr) || QuantityMeaning.isAbout(listOf(expr)) || ComplexMeaning.isAbout(listOf(expr)) || StatisticsMeaning.isAbout(listOf(expr))) !hasLooseComma(expr) else try { Statement.of(expr); true } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
     }
 }
 
@@ -115,7 +115,7 @@ internal object Unfinished {
      * equation as well. An `x =` is not finished yet and stays as it is.
      */
     fun finished(lines: List<MathExpr?>): List<MathExpr?> = 
-        (lines.any { it != null && MatrixMeaning.isAbout(it) } || QuantityMeaning.isAbout(lines.filterNotNull())).let { isTables -> lines.mapIndexed { i, line -> if (line is MathExpr.Relation) finished(line, lines.getOrNull(i + 1), isTables) else line } }
+        (lines.any { it != null && MatrixMeaning.isAbout(it) } || Scene.of(lines.filterNotNull()) != null || QuantityMeaning.isAbout(lines.filterNotNull())).let { isTables -> lines.mapIndexed { i, line -> if (line is MathExpr.Relation) finished(line, lines.getOrNull(i + 1), isTables) else line } }
 
     /** `x/2 - 1` can be written as one fraction, but that is not what anybody would ask for. */
     private fun isShortened(expr: MathExpr): Boolean {
@@ -145,17 +145,18 @@ class WorkingHelp(private val lines: List<MathExpr?>, checks: List<LineCheck>, p
     private fun solve(problem: List<MathExpr>): List<SolvedStep>? = MathSolver.solve(problem, isUnitKnown)?.let(shown)
     private fun solve(problem: MathExpr) = solve(listOf(problem))
     /** Matrices and vectors have a way of their own. */
-    private val isTables = lines.any { it != null && MatrixMeaning.isAbout(it) }
+    private val isGeometry = Scene.of(lines.filterNotNull()) != null
+    private val isTables = !isGeometry && lines.any { it != null && MatrixMeaning.isAbout(it) }
     /** Physics, with units. */
-    private val isMeasured = !isTables && QuantityMeaning.isAbout(lines.filterNotNull())
+    private val isMeasured = !isTables && !isGeometry && QuantityMeaning.isAbout(lines.filterNotNull())
     private val measured = if (isMeasured) QuantitySolver.problem(lines, checks) else emptyList()
     /** An equation for a function, with its slopes. */
-    private val isDifferential = !isTables && !isMeasured && Slopes.find(lines.filterNotNull(), isAlone = true) != null
+    private val isDifferential = !isTables && !isGeometry && !isMeasured && Slopes.find(lines.filterNotNull(), isAlone = true) != null
     /** With `i`, or an equation for a z that no real number solves. */
-    private val isComplex = !isTables && !isMeasured && lines.filterNotNull().let { all -> ComplexMeaning.isAbout(all) || all.isNotEmpty() && ComplexSolver.isMeant(all[0]) }
+    private val isComplex = !isTables && !isGeometry && !isMeasured && lines.filterNotNull().let { all -> ComplexMeaning.isAbout(all) || all.isNotEmpty() && ComplexSolver.isMeant(all[0]) }
     /** How likely something is, or what a row of numbers has in common. */
-    private val isStatistics = !isTables && !isMeasured && !isDifferential && !isComplex && lines.filterNotNull().let { all -> StatisticsMeaning.isAbout(all) || all.lastOrNull()?.let(StatisticsSolver::isWays) == true }
-    private val isCalculus = !isComplex && !isDifferential && !isStatistics && lines.any { it != null && Meaning.isCalculus(it) }
+    private val isStatistics = !isTables && !isGeometry && !isMeasured && !isDifferential && !isComplex && lines.filterNotNull().let { all -> StatisticsMeaning.isAbout(all) || all.lastOrNull()?.let(StatisticsSolver::isWays) == true }
+    private val isCalculus = !isComplex && !isGeometry && !isDifferential && !isStatistics && lines.any { it != null && Meaning.isCalculus(it) }
 
     /** As far as it is right. */
     private val good = lines.zip(checks).takeWhile { (_, check) -> check.verdict != Verdict.WRONG }
@@ -176,7 +177,7 @@ class WorkingHelp(private val lines: List<MathExpr?>, checks: List<LineCheck>, p
     }
     private fun isCondition(line: MathExpr) = line is MathExpr.Relation && try { MathSolver.bounds(Statement.of(line, meaning)) != null } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
 
-    fun solution(): List<SolvedStep>? = if (isTables) MatrixSolver.solve(lines.filterNotNull(), isUnitKnown)?.let(shown) else if (isMeasured) QuantitySolver.solve(measured, isUnitKnown)?.let(shown) else if (isDifferential) DifferentialSolver.solve(DifferentialSolver.problem(lines.filterNotNull())) else if (isStatistics) StatisticsSolver.solve(lines.filterNotNull()) else if (isComplex) ComplexSolver.solve(ComplexSolver.problem(lines.filterNotNull())) else if (problem.isEmpty()) null else solve(problem.singleOrNull()?.let(::task)?.let(::listOf) ?: problem)?.takeIf { steps -> steps.any { MathPrinter.latex(it.line) != MathPrinter.latex(steps[0].line) } }
+    fun solution(): List<SolvedStep>? = if (isGeometry) Geometry.solve(lines.filterNotNull())?.let(shown) else if (isTables) MatrixSolver.solve(lines.filterNotNull(), isUnitKnown)?.let(shown) else if (isMeasured) QuantitySolver.solve(measured, isUnitKnown)?.let(shown) else if (isDifferential) DifferentialSolver.solve(DifferentialSolver.problem(lines.filterNotNull())) else if (isStatistics) StatisticsSolver.solve(lines.filterNotNull()) else if (isComplex) ComplexSolver.solve(ComplexSolver.problem(lines.filterNotNull())) else if (problem.isEmpty()) null else solve(problem.singleOrNull()?.let(::task)?.let(::listOf) ?: problem)?.takeIf { steps -> steps.any { MathPrinter.latex(it.line) != MathPrinter.latex(steps[0].line) } }
 
     /** Something to be worked out: a slope, an integral, a limit or a sum. */
     private fun isTask(expr: MathExpr): Boolean = read(expr)?.isTask == true
@@ -201,10 +202,10 @@ class WorkingHelp(private val lines: List<MathExpr?>, checks: List<LineCheck>, p
     private val last: MathExpr? = good.lastOrNull { (line, check) -> (line !is MathExpr.Relation || line.first != null) && (check.above != null || line in problem || isCalculus && !Meaning.isCalculus(line)) }?.first
 
     /** It has not yet come to plain equations. */
-    private val isAboutTables = isTables && MatrixSolver.isLastOfTables(lines) || isMeasured || isComplex || isDifferential || isStatistics
+    private val isAboutTables = isGeometry || isTables && MatrixSolver.isLastOfTables(lines) || isMeasured || isComplex || isDifferential || isStatistics
 
     /** All that was to be found has been. */
-    val isDone: Boolean = if (isMeasured) checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && QuantitySolver.isWorkedOut(lines.last(), lines.filterNotNull()) else if (isDifferential) DifferentialSolver.isWorkedOut(lines.filterNotNull(), checks) else if (isStatistics) checks.none { it.verdict == Verdict.WRONG } && StatisticsSolver.isWorkedOut(lines.lastOrNull()) else if (isComplex) checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && ComplexSolver.isWorkedOut(lines.last(), solution()) else if (isAboutTables) checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && solution()?.first()?.line !is MathExpr.Relation && (lines.last() as? MathExpr.Relation)?.links?.last()?.body?.let(MatrixSolver::isWorkedOut) == true else checks.none { it.verdict == Verdict.WRONG } && (checks.any { it.above != null } || reached != null && checks.lastOrNull()?.verdict == Verdict.RIGHT) &&
+    val isDone: Boolean = if (isGeometry) checks.none { it.verdict == Verdict.WRONG } && checks.lastOrNull()?.verdict == Verdict.RIGHT && nextOfTables() == null else if (isMeasured) checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && QuantitySolver.isWorkedOut(lines.last(), lines.filterNotNull()) else if (isDifferential) DifferentialSolver.isWorkedOut(lines.filterNotNull(), checks) else if (isStatistics) checks.none { it.verdict == Verdict.WRONG } && StatisticsSolver.isWorkedOut(lines.lastOrNull()) else if (isComplex) checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && ComplexSolver.isWorkedOut(lines.last(), solution()) else if (isAboutTables) checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && solution()?.first()?.line !is MathExpr.Relation && (lines.last() as? MathExpr.Relation)?.links?.last()?.body?.let(MatrixSolver::isWorkedOut) == true else checks.none { it.verdict == Verdict.WRONG } && (checks.any { it.above != null } || reached != null && checks.lastOrNull()?.verdict == Verdict.RIGHT) &&
         try { if (reached != null) !isTask(reached) && lines.firstOrNull()?.let(::task) != null else last?.let { Statement.of(it) }?.let { it.values() != null || isPoint(it) } == true } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
 
     /** `x = 2, y = 1`: a number for each letter. */

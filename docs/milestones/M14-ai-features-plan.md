@@ -328,7 +328,18 @@ that is not divided by the determinant, the middle sign of a cross product, a le
 - Letters stand for numbers unless a line said that they are tables: `A B = B A` alone is no mistake.
 - A test solves random tables and lets the checker look at every line of it.
 
-**Not built:** eigenvectors, rank, elimination on a table with a bar in it (Gauss written as a matrix), lines and planes.
+**Turned row by row** (`Elimination.kt`). `(1 2 | 3; 4 5 | 6)` is a system written as a table; the long line between the columns is read from
+handwriting too. It is solved with zeros below the first number of each row and then from the last row up. A system written as equations goes
+this way as well when it has no solution, or endless ones: `x = 6 - t, y = t`. After `~` the checker compares what can be made of the rows,
+so any order of steps is fine. `h(A)` and `rank A` are the rank. `A v = λ v` finds the eigenvalues and then the eigenvectors of each;
+`v_1 = (1; -1)` below such a line is checked by multiplying.
+
+**Points, lines and planes** (`Geometry.kt`). `A = [1; 2; 3]`, `p: x = 1 + t, y = 2 - t, z = 3t`, `ρ: 2x - y + 3z = 5`, `p: AB` and
+`ρ = ABC` give a name to something. Asked are `p ∩ ρ`, a distance (`|Aρ|`, `d(A, p)`, `v(A, p)`) and an angle (`∠(p, q)`). Two or three
+lines or planes with nothing asked are taken to ask for what they have in common. Statements such as `p ∥ q`, `p ⟂ ρ` and `A ∈ p` are checked.
+
+**Not built:** eigenvectors for eigenvalues that are not fractions, where there are more than two rows; letters inside a table that is turned
+row by row; circles, spheres and conics as named things.
 
 ### 8.9 Physics with units
 

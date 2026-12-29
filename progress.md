@@ -88,3 +88,26 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 
 - A double integral over a region that only has a name, and polar coordinates.
 - Lowest and highest points of a function of two letters.
+
+#### 3. Matrices, lines and planes (branch `claude/maths-matrices`)
+
+**Done**
+
+- Systems written as a table with a bar, solved row by row and checked. Systems with no solution or with endless ones are solved too.
+- The rank of a matrix, and eigenvalues with their eigenvectors.
+- Points, lines and planes: what they have in common, distances, angles, a line or a plane through points.
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the maths part: 297. Two failed at first, in new tests; after the fix the new tests were run again and passed. Made-up problems (over 200) go through the checker line by line.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: the long line in a table, `∩`, `∥` and a name with a colon.
+
+**Not working, or not there**
+
+- Letters inside a table that is turned row by row.
+- Eigenvectors of three rows and more when the eigenvalues have roots in them.
+- Circles, spheres and conics.

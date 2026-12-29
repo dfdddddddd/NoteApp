@@ -59,7 +59,15 @@ internal class MatrixMeaning(private val by: Meaning) {
 
     /** Whether there is something in it that is no single number. */
     fun mentions(expr: MathExpr): Boolean = expr is MathExpr.Matrix && expr.kind != MathExpr.Matrix.Kind.CASES || isArrow(expr) || areVectors(expr) || expr is MathExpr.Binomial || key(expr) in known ||
-        expr is MathExpr.FunctionCall && expr.name == "det" || expr !is MathExpr.Subscript && expr.parts.any(::mentions)
+        expr is MathExpr.FunctionCall && expr.name in OF_TABLES || expr !is MathExpr.Subscript && expr.parts.any(::mentions)
+
+    /** `h(A)` in Czech books and `rank A` elsewhere. An h that was given a meaning is something else. */
+    fun rankOf(expr: MathExpr): MathExpr? = when {
+        expr is MathExpr.FunctionCall && expr.name == "rank" && expr.power == null -> expr.argument
+        expr is MathExpr.Product && expr.factors.size == 2 && expr.factors[0].body == MathExpr.Symbol("h") && expr.factors[1].times == Times.NOTHING && "h" !in known ->
+            (expr.factors[1].body as? MathExpr.Group)?.takeIf { it.open == Bracket.ROUND && (key(it.body) in known || it.body is MathExpr.Matrix) }?.body
+        else -> null
+    }
 
     fun one(expr: MathExpr): Calc = calc(of(expr)) ?: throw SizesDoNotFit(expr)
 
@@ -72,6 +80,7 @@ internal class MatrixMeaning(private val by: Meaning) {
 
     fun of(expr: MathExpr): Worth {
         key(expr)?.let { key -> known[key]?.let { return it } }
+        rankOf(expr)?.let { table -> return Worth.One(Calc.Num(Rational.of(Elimination.rank(Elimination.numbers(of(table) as? Worth.Grid ?: throw Unclear()) ?: throw Unclear()).toLong()))) }
         return when (expr) {
             is MathExpr.Matrix -> when (expr.kind) {
                 MathExpr.Matrix.Kind.CASES, MathExpr.Matrix.Kind.DOUBLE_BAR -> throw Unclear()
@@ -208,6 +217,7 @@ internal class MatrixMeaning(private val by: Meaning) {
         private const val MOST_TIMES = 12L
         /** What stands for the matrix that changes nothing, in Czech and German books and in English ones. */
         private val UNITS = setOf("E", "I")
+        private val OF_TABLES = setOf("det", "rank")
 
         fun isArrow(expr: MathExpr) = expr is MathExpr.Accent && (expr.kind == MathExpr.Accent.Kind.VECTOR || expr.kind == MathExpr.Accent.Kind.LONG_ARROW)
 
@@ -224,7 +234,7 @@ internal class MatrixMeaning(private val by: Meaning) {
         }
 
         /** Something in it can only be of matrices or vectors. */
-        fun isAbout(expr: MathExpr): Boolean = expr is MathExpr.Matrix && expr.kind != MathExpr.Matrix.Kind.CASES || isArrow(expr) || areVectors(expr) || expr is MathExpr.FunctionCall && expr.name == "det" || expr.parts.any(::isAbout)
+        fun isAbout(expr: MathExpr): Boolean = expr is MathExpr.Matrix && expr.kind != MathExpr.Matrix.Kind.CASES || isArrow(expr) || areVectors(expr) || expr is MathExpr.FunctionCall && expr.name in OF_TABLES || expr.parts.any(::isAbout)
     }
 }
 
@@ -248,13 +258,22 @@ internal class Matrices(
     private val meaning = MatrixMeaning(by)
     private var thread: Thread? = null
 
+    fun know(points: Map<String, Worth.Grid>) { meaning.known += points }
+
     /** Null for a line that has nothing to do with matrices. */
     fun next(at: Int, expr: MathExpr): Found? = try { found(at, expr) } catch (wrong: SizesDoNotFit) {
         thread = null
         Found.Check(LineCheck(Verdict.WRONG, Slip.SIZES, wrong.part))
     }
 
+    /** A matrix whose vectors are looked for that it only makes longer or shorter, and what they are called. */
+    private var own: OwnVectors? = null
+
     private fun found(at: Int, expr: MathExpr): Found? {
+        OwnVectors.of(expr, meaning)?.let { own = it; thread = null; return Found.Check(LineCheck(Verdict.START)) }
+        if (own == null) OwnVectors.ofDeterminant(expr, meaning)?.let { own = it }
+        own?.checked(expr, meaning)?.let { thread = null; return Found.Check(LineCheck(it, part = expr.takeIf { _ -> it == Verdict.WRONG })) }
+        if (expr is MathExpr.Relation && expr.links.all { it.sign == Sign.SIMILAR }) return Found.Check(similar(at, expr))
         if (expr is MathExpr.Listing && expr.items.all { it is MathExpr.Relation && it.first != null } && expr.items.any { isAbout(it as MathExpr.Relation) }) {
             // `A = (...), B = (...)`
             val checks = expr.items.map { (relation(at, it as MathExpr.Relation) as? Found.Check ?: throw Unclear()).check }
@@ -266,6 +285,23 @@ internal class Matrices(
         val worth = meaning.of(expr)
         thread = Thread(at, expr, worth)
         return Found.Check(if (before != null && isSame(before.worth, worth)) LineCheck(Verdict.RIGHT, above = before.at) else LineCheck(Verdict.START))
+    }
+
+    /** `A ~ (...)`: one row added to another. */
+    private fun similar(at: Int, line: MathExpr.Relation): LineCheck {
+        val before = if (line.first == null) thread ?: throw Unclear() else null
+        val parts = listOfNotNull(line.first) + line.links.map { it.body }
+        val worths = listOfNotNull(before?.worth) + parts.map(meaning::of)
+        val tables = worths.map { Elimination.numbers(it as? Worth.Grid ?: throw Unclear()) ?: throw Unclear() }
+        thread = Thread(at, parts.last(), worths.last())
+        for (i in 1 until tables.size) {
+            if (tables[i][0].size != tables[i - 1][0].size) throw SizesDoNotFit(line)
+            if (Elimination.isSame(tables[i - 1], tables[i])) continue
+            // Columns may be added as well where only the rank is asked for.
+            if (Elimination.rank(tables[i - 1]) == Elimination.rank(tables[i])) throw Unclear()
+            return LineCheck(Verdict.WRONG, part = parts[i - if (before != null) 1 else 0], above = before?.at)
+        }
+        return LineCheck(Verdict.RIGHT, above = before?.at)
     }
 
     private fun isAbout(line: MathExpr.Relation) = meaning.mentions(line) || line.first?.let { name -> MatrixMeaning.key(name) != null && line.links[0].body.let(::isTable) } == true
@@ -426,6 +462,62 @@ internal class Matrices(
     }
 
     private fun <T> attempted(what: () -> T?): T? = try { what() } catch (_: Unclear) { null } catch (_: ArithmeticException) { null }
+}
+
+/** `A v = lambda v`: which vectors keep their direction. [table] is of numbers, [vector] the letter for them. */
+internal class OwnVectors(val table: MathExpr, val rows: List<List<Rational>>, val vector: MathExpr, val value: MathExpr) {
+    private val name = bare(vector)
+
+    /** `v_1 = t (1; 1)`: whether it is one of them. Null for a line about something else. */
+    fun checked(line: MathExpr, meaning: MatrixMeaning): Verdict? {
+        if (line is MathExpr.Listing) return line.items.map { checked(it, meaning) ?: return null }.let { all -> if (Verdict.WRONG in all) Verdict.WRONG else Verdict.RIGHT }
+        val relation = (line as? MathExpr.Relation)?.takeIf { it.links.all { link -> link.sign == Sign.EQUAL } } ?: return null
+        val first = relation.first as? MathExpr.Subscript ?: relation.first?.takeIf { it == vector } ?: return null
+        if (bare(first) != name) return null
+        val sides = relation.links.map { it.body }.filter { !(it is MathExpr.Symbol || it is MathExpr.Subscript || it is MathExpr.Accent) }
+        if (sides.isEmpty()) return null
+        return if (sides.all { isOne(meaning.of(it) as? Worth.Grid ?: return null) }) { MatrixMeaning.key(first)?.let { meaning.known[it] = meaning.of(sides.last()) as Worth.Grid }; Verdict.RIGHT } else Verdict.WRONG
+    }
+
+    private fun isOne(of: Worth.Grid): Boolean {
+        if (!of.isVector || of.all.size != rows.size) throw SizesDoNotFit(null)
+        val letters = of.all.flatMap { it.vars }.distinct()
+        // Whatever stands for the t and s in it.
+        for (seed in 1..2) {
+            val known = letters.withIndex().associate { (i, it) -> it to Measured(1.0 + 0.37 * seed + i * 0.71, 1e-16) }
+            val v = of.all.map { it.at(known) }
+            if (v.any { !it.isThere }) throw Unclear()
+            val largest = v.indices.maxBy { kotlin.math.abs(v[it].value) }
+            if (v[largest].value == 0.0) return false
+            val made = rows.map { row -> row.zip(v) { a, b -> a.toDouble() * b.value }.sum() }
+            val times = made[largest] / v[largest].value
+            // Rounded numbers are as good as they are written.
+            if (made.indices.any { kotlin.math.abs(made[it] - times * v[it].value) > 1e-9 * kotlin.math.abs(v[largest].value) * (1 + rows.maxOf { row -> row.sumOf { a -> kotlin.math.abs(a.toDouble()) } }) }) return false
+        }
+        return true
+    }
+
+    companion object {
+        private fun bare(of: MathExpr): MathExpr = if (of is MathExpr.Subscript) bare(of.base) else if (of is MathExpr.Accent) of.body else of
+        private fun square(of: MathExpr, meaning: MatrixMeaning) = if (!meaning.mentions(of)) null else (meaning.of(of) as? Worth.Grid)?.takeIf { it.isSquare && it.height > 1 }?.let(Elimination::numbers)
+        private fun two(of: MathExpr?) = (of as? MathExpr.Product)?.factors?.takeIf { it.size == 2 && it[1].times in listOf(Times.NOTHING, Times.DOT) }?.map { it.body }
+
+        fun of(line: MathExpr, meaning: MatrixMeaning): OwnVectors? {
+            if (line !is MathExpr.Relation || line.links.size != 1 || line.links[0].sign != Sign.EQUAL) return null
+            val (table, vector) = two(line.first) ?: return null
+            val (value, other) = two(line.links[0].body) ?: return null
+            if (vector != other || MatrixMeaning.key(vector) == null || MatrixMeaning.key(value) == null || MatrixMeaning.key(vector) in meaning.known || MatrixMeaning.key(value) in meaning.known) return null
+            return OwnVectors(table, square(table, meaning) ?: return null, vector, value)
+        }
+
+        /** With `det(A - lambda E) = 0` they are most often called v. */
+        fun ofDeterminant(line: MathExpr, meaning: MatrixMeaning): OwnVectors? {
+            val inside = (line as? MathExpr.Relation)?.first.let { first -> (first as? MathExpr.FunctionCall)?.takeIf { it.name == "det" }?.argument ?: (first as? MathExpr.Group)?.takeIf { it.open == Bracket.BAR } }.let { if (it is MathExpr.Group) it.body else it } as? Sum ?: return null
+            if (inside.terms.size != 2 || inside.terms[1].sign != Sum.Sign.MINUS) return null
+            val value = two(inside.terms[1].body)?.get(0) ?: return null
+            return OwnVectors(inside.terms[0].body, square(inside.terms[0].body, meaning) ?: return null, MathExpr.Symbol("v"), value)
+        }
+    }
 }
 
 /** Two numbers in a bracket with nothing beside them that says which: as vectors they add up, as `n over k` they do not. */

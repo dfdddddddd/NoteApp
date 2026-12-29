@@ -95,7 +95,7 @@ object MathPrinter {
             val whole = (if (of is MathExpr.Subscript) of.base else of).let { it is MathExpr.Symbol && it.name != "d" && (it.name.length == 1 || it.name in MathSigns.GREEK || it.style.command != null) || it is MathExpr.Accent }
             join(sign, of?.braced(!whole).orEmpty())
         }
-        is MathExpr.Matrix -> "\\begin{${kind.environment}}" + rows.joinToString("\\\\") { row -> row.joinToString("&") { it.write() } } + "\\end{${kind.environment}}"
+        is MathExpr.Matrix -> if (bar != null) barred(bar) else "\\begin{${kind.environment}}" + rows.joinToString("\\\\") { row -> row.joinToString("&") { it.write() } } + "\\end{${kind.environment}}"
         is MathExpr.Relation -> links.fold(first?.at(if (joinsStatements) RELATION else SUM).orEmpty()) { text, link ->
             joined(text, link.sign.latex, link.body.at(if (joinsStatements) RELATION else SUM))
         }
@@ -154,6 +154,20 @@ object MathPrinter {
         is MathExpr.Subscript -> base.opensWithBracket()
         is MathExpr.Postfix -> body.opensWithBracket()
         else -> false
+    }
+
+    private fun MathExpr.Matrix.barred(at: Int): String {
+        val (open, close) = when (kind) {
+            MathExpr.Matrix.Kind.PLAIN -> null to null
+            MathExpr.Matrix.Kind.ROUND -> "(" to ")"
+            MathExpr.Matrix.Kind.SQUARE -> "[" to "]"
+            MathExpr.Matrix.Kind.CURLY -> "\\{" to "\\}"
+            MathExpr.Matrix.Kind.BAR -> "|" to "|"
+            MathExpr.Matrix.Kind.DOUBLE_BAR -> "\\|" to "\\|"
+            MathExpr.Matrix.Kind.CASES -> "\\{" to "."
+        }
+        val body = "\\begin{array}{${"c".repeat(at)}|${"c".repeat(rows[0].size - at)}}" + rows.joinToString("\\\\") { row -> row.joinToString("&") { it.write() } } + "\\end{array}"
+        return if (open == null) body else "\\left$open$body\\right$close"
     }
 
     /** Whether a dx further on would be taken for that of an integral in it that has none. */

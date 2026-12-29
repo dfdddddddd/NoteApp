@@ -65,7 +65,7 @@ object MathText {
         is MathExpr.Large -> shown("\\${sign.command}") + limits(lower, upper) + body?.let { " ${it.at(PRODUCT)}" }.orEmpty()
         is MathExpr.Integral -> shown("\\${sign.command}") + limits(lower, upper) + body?.let { " ${it.at(PRODUCT)}" }.orEmpty() + listOfNotNull(variable).plus(more).joinToString("") { " ${it.write()}" }
         is MathExpr.Differential -> (if (partial) "∂" else "d") + order?.let { "^${it.at(ATOM)}" }.orEmpty() + of?.at(ATOM).orEmpty()
-        is MathExpr.Matrix -> rows.joinToString("; ", "[", "]") { row -> row.joinToString(", ") { it.write() } }
+        is MathExpr.Matrix -> rows.joinToString("; ", "[", "]") { row -> (if (bar == null) listOf(row) else listOf(row.take(bar), row.drop(bar))).joinToString(" | ") { part -> part.joinToString(", ") { it.write() } } }
         is MathExpr.Relation -> links.fold(first?.at(if (joinsStatements) LOOSE else SUM).orEmpty()) { text, link ->
             "$text ${shown(link.sign.latex)} ${link.body.at(if (joinsStatements) LOOSE else SUM)}".trimStart()
         }

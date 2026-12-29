@@ -261,7 +261,12 @@ class MathLayout(private val glyphs: MathGlyphs) {
                 listOf(space((if (i > 0) size * 0.7f else 0f) + if (left) 0f else slack / 2), cell, space(if (left) slack else slack / 2))
             })
         }
-        val body = stack(lines, size * 0.45f, size)
+        val table = stack(lines, size * 0.45f, size)
+        val body = if (matrix.bar == null) table else Box(table.width, table.ascent, table.descent) { x, y, out ->
+            table.draw(x, y, out)
+            val at = x + widths.take(matrix.bar).sum() + (matrix.bar - 0.5f) * size * 0.7f
+            out += MathPicture.Line(floatArrayOf(at, at), floatArrayOf(y - table.ascent, y + table.descent), thick(size))
+        }
         val (open, close) = when (matrix.kind) {
             MathExpr.Matrix.Kind.PLAIN -> MathExpr.Bracket.NONE to MathExpr.Bracket.NONE
             MathExpr.Matrix.Kind.ROUND -> MathExpr.Bracket.ROUND to MathExpr.Bracket.ROUND

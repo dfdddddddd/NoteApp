@@ -1346,8 +1346,11 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
 - **It can only check what was read right.** A sign read wrong with great certainty makes a right line look
   wrong. Tap the sign to put it right and the lines are checked again.
 - **Two exercises one under the other may be taken for one working** when both use the same letter. Select one at a time.
-- **Matrices and vectors:** no eigenvectors, rank or elimination in a table; up to five rows. Two tables written so close that their brackets
+- **Matrices and vectors:** up to five rows. A table is turned row by row only when it holds numbers and no letters. Eigenvectors of three rows and
+  more need eigenvalues that are fractions. Two tables written so close that their brackets
   cross are misread. A name that the lines read together never explain is taken as a number, so *select the line `A = ...` as well*.
+- **Lines and planes** need a name and a colon (`p: 2x + y = 3`) and numbers that are fractions. In space a z has to be written somewhere.
+  `h(A)` is read as the rank only where A is a matrix.
 - **Physics with units:**
   - The app does not know any formulas. Write the one you use. It then rearranges it and puts the numbers in.
   - The law has to be among the lines that were selected, and so do the numbers. A mistake is only found where both are there.

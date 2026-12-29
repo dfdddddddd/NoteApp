@@ -103,13 +103,13 @@ sealed class MathExpr {
 
     data class Binomial(val over: MathExpr, val under: MathExpr) : MathExpr()
 
-    data class Matrix(val rows: List<List<MathExpr>>, val kind: Kind = Kind.ROUND) : MathExpr() {
+    data class Matrix(val rows: List<List<MathExpr>>, val kind: Kind = Kind.ROUND, /** So many columns stand before the bar that parts both sides of some equations. */ val bar: Int? = null) : MathExpr() {
         enum class Kind(val environment: String) {
             PLAIN("matrix"), ROUND("pmatrix"), SQUARE("bmatrix"), CURLY("Bmatrix"), BAR("vmatrix"), DOUBLE_BAR("Vmatrix"),
             /** A brace on the left only: a system of equations, or a definition by cases. */
             CASES("cases"),
         }
-        init { require(rows.isNotEmpty() && rows[0].isNotEmpty() && rows.all { it.size == rows[0].size }) { "not a rectangle" } }
+        init { require(rows.isNotEmpty() && rows[0].isNotEmpty() && rows.all { it.size == rows[0].size } && (bar == null || bar in 1 until rows[0].size)) { "not a rectangle" } }
     }
 
     /** `x = 1`, `a < b <= c`. [first] is null in a line that goes on from the one above: `= 7`. */

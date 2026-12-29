@@ -96,7 +96,7 @@ object MathLexer {
         same("-", "−", "–"); same("\\cdot", "·", "⋅", "∙", "\\bullet"); same("\\times", "×"); same("\\div", "÷"); same("*", "\\ast", "∗")
         same("\\pm", "±"); same("\\mp", "∓"); same("\\frac", "\\dfrac", "\\tfrac", "\\cfrac"); same("\\binom", "\\dbinom", "\\tbinom")
         same("\\ne", "\\neq", "≠"); same("\\le", "\\leq", "\\leqslant", "\\leqq", "≤"); same("\\ge", "\\geq", "\\geqslant", "\\geqq", "≥")
-        same("<", "\\lt"); same(">", "\\gt"); same("\\approx", "≈", "\\doteq"); same("\\sim", "∼"); same("\\equiv", "≡"); same("\\cong", "≅")
+        same(":", "\\colon"); same("<", "\\lt"); same(">", "\\gt"); same("\\approx", "≈", "\\doteq"); same("\\sim", "∼"); same("\\equiv", "≡"); same("\\cong", "≅")
         same("\\to", "\\rightarrow", "\\longrightarrow", "→"); same("\\Rightarrow", "\\implies", "\\Longrightarrow", "⇒")
         same("\\Leftrightarrow", "\\iff", "\\Longleftrightarrow", "⇔"); same("\\in", "∈"); same("\\notin", "∉"); same("\\subset", "⊂"); same("\\subseteq", "⊆")
         same("\\cup", "∪"); same("\\cap", "∩"); same("\\setminus", "\\backslash"); same("\\land", "\\wedge", "∧"); same("\\lor", "\\vee", "∨")

@@ -347,4 +347,22 @@ private fun text(step: Step): StringResource = when (step) {
     Step.ONE_BY_ONE -> Res.string.maths_step_one_by_one
     Step.INNER -> Res.string.maths_step_inner
     Step.PARTIAL -> Res.string.maths_step_partial
+    Step.AS_TABLE -> Res.string.maths_step_as_table
+    Step.SWAP_ROWS -> Res.string.maths_step_swap_rows
+    Step.SUBTRACT_ROWS -> Res.string.maths_step_subtract_rows
+    Step.SUBSTITUTE_BACK_ROWS -> Res.string.maths_step_substitute_back_rows
+    Step.PARAMETER -> Res.string.maths_step_parameter
+    Step.RANK -> Res.string.maths_step_rank
+    Step.EIGENVALUES -> Res.string.maths_step_eigenvalues
+    Step.FOR_EIGENVALUE -> Res.string.maths_step_for_eigenvalue
+    Step.EIGENVECTOR -> Res.string.maths_step_eigenvector
+    Step.BETWEEN_POINTS -> Res.string.maths_step_between_points
+    Step.NORMAL -> Res.string.maths_step_normal
+    Step.AS_EQUATION -> Res.string.maths_step_as_equation
+    Step.PARALLEL -> Res.string.maths_step_parallel
+    Step.LIES_IN -> Res.string.maths_step_lies_in
+    Step.SKEW -> Res.string.maths_step_skew
+    Step.INTERSECTION -> Res.string.maths_step_intersection
+    Step.DISTANCE -> Res.string.maths_step_distance
+    Step.ANGLE -> Res.string.maths_step_angle
 }

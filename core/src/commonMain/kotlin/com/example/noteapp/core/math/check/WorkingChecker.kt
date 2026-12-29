@@ -62,7 +62,9 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
     private class Run(private val lines: List<MathExpr?>, isUnitKnown: Boolean) {
         private val meaning = Meaning.fit(lines, isUnitKnown)
         private val calculus = Calculus(lines, meaning) { left, a, sign, right, sameAs, of -> wrongPart(left, a, sign, right, sameAs, of) }
-        private val matrices = if (lines.any { it != null && MatrixMeaning.isAbout(it) }) Matrices(meaning) { left, a, sign, right -> wrongPart(left, a, sign, right) } else null
+        private val geometry = lines.filterNotNull().let { all -> Scene.of(all)?.let { GeometryWorking(all, meaning, it) } }
+        private val matrices = if (geometry != null || lines.any { it != null && MatrixMeaning.isAbout(it) }) Matrices(meaning) { left, a, sign, right -> wrongPart(left, a, sign, right) } else null
+        private val rows = if (lines.any { line -> line != null && line.has { it is MathExpr.Matrix && it.bar != null } }) RowsWorking(lines, meaning) else null
         private val quantities = lines.filterNotNull().let { all -> if (QuantityMeaning.isAbout(all)) Quantities(meaning, all) else null }
         private val complex = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && ComplexMeaning.isAbout(all)) ComplexWorking(isUnitKnown) else null }
         private val slopes = if (matrices == null && quantities == null) Slopes.find(lines.filterNotNull())?.let { DifferentialEquations(it, isUnitKnown) } else null
@@ -122,7 +124,7 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
             clearSystem()
             when (val says = line.says) {
                 is Statement.Compare -> if (says.isEquation && says.vars.size > 1) { system += says; equations += line.expr }
-                is Statement.AllOf -> { system += says.of.filterIsInstance<Statement.Compare>(); (line.expr as? MathExpr.Matrix)?.rows?.forEach { equations += it[0] } }
+                is Statement.AllOf -> { system += says.of.filterIsInstance<Statement.Compare>(); (line.expr as? MathExpr.Matrix)?.takeIf { it.kind == MathExpr.Matrix.Kind.CASES }?.rows?.forEach { equations += it[0] } }
                 else -> Unit
             }
             oneByOne = null
@@ -149,6 +151,8 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
             if (complex != null) return complex.next(at, expr)
             if (statistics != null) return statistics.next(at, expr)
             if (matrices == null && areVectorsAfterAll(expr)) throw Unclear()
+            geometry?.next(expr)?.let { matrices!!.know(geometry.points); end = null; forget(); return it }
+            rows?.next(at, expr, system)?.let { end = null; forget(); return it }
             val table = matrices?.next(at, expr)
             if (table is Matrices.Found.Check) { end = null; forget(); return table.check }
             var says = (table as? Matrices.Found.Says)?.let { found ->
