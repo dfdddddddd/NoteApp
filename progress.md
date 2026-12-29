@@ -435,3 +435,25 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 - A group with anything but writing in it can only be moved, not turned or resized.
 - Copy, Cut, Duplicate and the colour act on the writing only.
+
+### 4. Turning handwriting into typed text
+
+**Done**
+
+- Select writing with the lasso, then the menu with three dots, *Turn into typed text*. Android only: the computer and the iPad have no recogniser, so the button is not there.
+- What was read is shown first and can be corrected. It then takes the place of the ink, or goes below it if the ink is to be kept.
+- What could not be read stays as ink. One undo brings everything back.
+- English and Czech wording.
+
+**Tested, by automatic tests on a computer**
+
+- RESULTS4
+
+**Still to test**
+
+- On a real tablet, with the real recogniser: how well it reads, and whether the size of the text fits the writing.
+
+**Not working, or not there**
+
+- Not on Windows, Linux or the iPad.
+- The text does not take the colour of the pen, and does not move with a sticky note it lies on.

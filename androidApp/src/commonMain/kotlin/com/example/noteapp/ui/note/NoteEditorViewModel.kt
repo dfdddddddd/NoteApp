@@ -107,6 +107,7 @@ import com.example.noteapp.core.library.LibraryRepository
 import com.example.noteapp.core.math.MathReading
 import com.example.noteapp.core.recognition.InkStroke
 import com.example.noteapp.core.recognition.forRecognition
+import com.example.noteapp.core.recognition.typeWriting
 import com.example.noteapp.core.search.NoteSearchText
 import com.example.noteapp.core.settings.AppSettings
 import com.example.noteapp.core.settings.PreviewPage
@@ -237,6 +238,7 @@ class NoteEditorViewModel(
     private val assistantService: com.example.noteapp.assistant.AssistantService? = null,
     /** Unpacks files of Office. */
     private val deflate: com.example.noteapp.core.common.Deflate = com.example.noteapp.core.common.StoredOnlyDeflate,
+    private val writing: com.example.noteapp.recognition.HandwritingService? = null,
 ) : ViewModel() {
 
     /** Why a note that is there cannot be shown. */
@@ -267,6 +269,8 @@ class NoteEditorViewModel(
         val selectionCount: Int = 0,
         /** How many pictures, boxes and the like are selected along with the ink, or without any. */
         val selectedObjects: Int = 0,
+        /** Handwriting that was read to be typed, shown to be looked over first. */
+        val readWriting: com.example.noteapp.core.recognition.ReadWriting? = null,
         val canGroup: Boolean = false,
         val canUngroup: Boolean = false,
         /** Where it is, for the menu beside it. Null when that is not known. */
@@ -811,6 +815,60 @@ class NoteEditorViewModel(
         val wanted = selection?.selectedIds?.toSet().orEmpty()
         val ink = inkCache?.strokesInDrawOrder(page).orEmpty().filter { it.id in wanted }.forRecognition()
         if (ink.isEmpty()) _state.update { it.copy(message = appText(Res.string.maths_no_ink)) } else { mathsPage = page; selectedMaths?.open(ink) }
+    }
+
+    private var writingPage: ObjectId? = null
+    private var typing: kotlinx.coroutines.Job? = null
+
+    /** Reads the handwriting in the selection to be typed text. Nothing changes until [typeWriting]. */
+    fun readWritingToType() {
+        val reader = writing ?: return
+        val page = selection?.pageId ?: return
+        val wanted = selection?.selectedIds?.toSet().orEmpty()
+        val ink = inkCache?.strokesInDrawOrder(page).orEmpty().filter { it.id in wanted }.forRecognition()
+        if (ink.isEmpty()) return say(appText(Res.string.maths_no_ink))
+        typing?.cancel()
+        typing = viewModelScope.launch {
+            if (!obtainModel()) return@launch
+            val read = withContext(ioDispatcher) { reader.readForTyping(ink) }
+            if (read == null) return@launch say(appText(Res.string.typing_nothing))
+            writingPage = page
+            _state.update { it.copy(readWriting = read, message = null) }
+        }
+    }
+
+    /** Puts the [text] that was read, as it was put right, on the page: in place of the handwriting, or below it. */
+    fun typeWriting(text: String, keep: Boolean) {
+        val read = _state.value.readWriting ?: return
+        _state.update { it.copy(readWriting = null) }
+        val page = writingPage ?: return
+        val document = open?.document ?: return
+        val width = _state.value.layout.page(page)?.size?.widthPoints
+        viewModelScope.launch {
+            val box = withContext(ioDispatcher) { documentLock.withLock { document.typeWriting(page, read, text, keep, width) } } ?: return@launch
+            selection?.clear()
+            inkCache?.refresh(page)
+            textController?.selectObject(box)
+            refreshAfterTextStructureChange()
+        }
+    }
+
+    fun leaveWriting() {
+        _state.update { it.copy(readWriting = null) }
+    }
+
+    /** Waits for the model of the language, and says so when it has to come from the network or cannot be had. */
+    private suspend fun obtainModel(): Boolean = kotlinx.coroutines.coroutineScope {
+        val language = com.example.noteapp.recognition.RecognitionLanguages.nameOf(handwriting.language)
+        say(appText(Res.string.reading_started))
+        val slow = launch {
+            kotlinx.coroutines.delay(SLOW_MODEL_MILLIS)
+            say(appText(Res.string.reading_model_first, language))
+        }
+        val ready = handwriting.obtain()
+        slow.cancel()
+        if (!ready) say(appText(Res.string.reading_model_failed, language))
+        ready
     }
 
     /** Where the maths is that was read last. */
@@ -1479,19 +1537,8 @@ class NoteEditorViewModel(
      */
     fun readHandwritingNow() {
         val noteId = state.value.noteId ?: return
-        val language = com.example.noteapp.recognition.RecognitionLanguages.nameOf(handwriting.language)
-        say(appText(Res.string.reading_started))
         viewModelScope.launch {
-            val slow = launch {
-                kotlinx.coroutines.delay(SLOW_MODEL_MILLIS)
-                say(appText(Res.string.reading_model_first, language))
-            }
-            val ready = handwriting.obtain()
-            slow.cancel()
-            if (!ready) {
-                say(appText(Res.string.reading_model_failed, language))
-                return@launch
-            }
+            if (!obtainModel()) return@launch
             val reading = librarySearch.readNow(noteId, inkCache)
             val text = reading?.recognition?.text().orEmpty().lines().filter { it.isNotBlank() }.joinToString(" · ")
             say(

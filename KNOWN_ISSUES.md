@@ -79,7 +79,6 @@ What remains open:
 | Missing | Arrives in |
 |---|---|
 | A new note from a PDF; scanning several pages into one note | not yet scheduled |
-| Converting handwriting to typed text | not yet scheduled |
 | A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
 
@@ -166,6 +165,14 @@ moved. Copy, Cut, Duplicate and the colour act on the ink of a group; a picture 
 grouping a group with something else makes one group of all. Something locked is not grouped, and stays where it is when its
 group is moved. A group with a picture anchored to the text cannot be dragged to another page. Tested on a computer, not on
 a device.
+
+### Turning handwriting into typed text is for Android only
+
+It uses Google's recogniser, which there is only for Android. On Windows, Linux and the iPad the button is not shown. The
+recogniser reads a line at a time, in the language chosen in Settings, and each line becomes a paragraph. What it can make nothing
+of stays as ink, but a drawing inside the loop may be read as letters: that is why the text is shown first. The text takes the usual
+colour, not that of the pen, and its size is worked out from the height of the writing. Text made from ink on a sticky note lies on the note
+but does not move with it. Tested with a stand-in for the recogniser, never with the real one.
 
 ### Writing together has not been between two real devices
 

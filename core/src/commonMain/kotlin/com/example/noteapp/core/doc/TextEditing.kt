@@ -55,7 +55,12 @@ fun NoteDocument.addTextBox(
     frame: TextFrameSpec = TextFrameSpec.BOX,
     initial: RichParagraph = RichParagraph.EMPTY,
     more: List<RichParagraph> = emptyList(),
-): ObjectId = edit("Add text box") {
+): ObjectId = edit("Add text box") { addTextBoxIn(page, bounds, listOf(initial) + more, frame) }
+
+/** The same as a part of a larger edit. [paragraphs] is one at least. */
+internal fun NoteDocument.Editor.addTextBoxIn(
+    page: ObjectId, bounds: RectPt, paragraphs: List<RichParagraph>, frame: TextFrameSpec = TextFrameSpec.BOX,
+): ObjectId {
     val box = create(type = ObjectTypes.TEXT_BOX, parent = page)
     setSpec(
         box,
@@ -68,8 +73,8 @@ fun NoteDocument.addTextBox(
         ),
     )
     setSpec(box, Fields.TEXT_FRAME, frame)
-    more.fold(createParagraph(box, initial)) { above, next -> createParagraph(box, next, after = above) }
-    box
+    paragraphs.drop(1).fold(createParagraph(box, paragraphs.first())) { above, next -> createParagraph(box, next, after = above) }
+    return box
 }
 
 fun NoteDocument.setTextFrame(frame: ObjectId, spec: TextFrameSpec) = edit("Change text frame") {

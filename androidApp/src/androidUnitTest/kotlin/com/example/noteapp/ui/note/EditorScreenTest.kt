@@ -665,4 +665,17 @@ class EditorScreenTest {
         compose.onNodeWithTag(com.example.noteapp.ui.note.tools.UNGROUP_TAG).performClick()
         waitFor { editor.state.value.canGroup }
     }
+
+    @Test
+    @Config(qualifiers = "w390dp-h800dp-mdpi")
+    fun selectedWritingCanBeTurnedIntoTypedTextFromTheMenu() {
+        open(pages = 1)
+        val page = editor.state.value.pages.single().id
+        val stroke = draw(page, 100f)
+        editor.selectLasso()
+        editor.selection!!.selectStrokes(page, listOf(stroke))
+        waitFor { editor.state.value.selectionAt != null }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("More for the selection") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(com.example.noteapp.ui.note.tools.SELECTION_MENU_TAG))).performClick()
+        compose.onNodeWithTag(com.example.noteapp.ui.note.tools.TYPE_WRITING_TAG).assertExists()
+    }
 }

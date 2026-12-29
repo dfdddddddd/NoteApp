@@ -63,6 +63,8 @@ fun SelectionBar(
     /** Null where there is nothing to group, or no group. */
     onGroup: (() -> Unit)? = null,
     onUngroup: (() -> Unit)? = null,
+    /** Null where handwriting is not read: anywhere but on Android. */
+    onType: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     // An outline, as it is mostly over the paper now and is as white as that.
@@ -93,6 +95,7 @@ fun SelectionBar(
                 IconAction(Res.drawable.ic_more_vert, stringResource(Res.string.selection_more), { more = true }, size)
                 AppMenu(more, { more = false }) {
                     fun act(action: () -> Unit): () -> Unit = { more = false; action() }
+                    if (onType != null) MenuRow(stringResource(Res.string.typing_menu), act(onType), Modifier.testTag(TYPE_WRITING_TAG), icon = Res.drawable.ic_match_case)
                     if (onReadMaths != null) MenuRow(stringResource(Res.string.maths_read), act(onReadMaths), Modifier.testTag(READ_MATHS_TAG), icon = Res.drawable.ic_calculate)
                     if (onAssistant != null) MenuRow(stringResource(Res.string.assistant_menu), act(onAssistant), Modifier.testTag(ASK_ASSISTANT_TAG), icon = Res.drawable.ic_auto_awesome)
                     MenuRow(stringResource(Res.string.selection_duplicate), act(onDuplicate), icon = Res.drawable.ic_library_add)
@@ -107,6 +110,7 @@ fun SelectionBar(
 }
 
 const val SELECTION_MENU_TAG = "selection-menu"
+const val TYPE_WRITING_TAG = "type-writing"
 const val GROUP_TAG = "group"
 const val UNGROUP_TAG = "ungroup"
 const val PASTE_INK_TAG = "paste-ink"
