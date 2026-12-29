@@ -83,7 +83,7 @@ class NasProvider(
         }
         kept = account
         refusedAt = null
-        line?.close()
+        // The one from before is left to end by itself: a run may still be sending over it.
         line = fresh
         state.value = userOf(account)
     }

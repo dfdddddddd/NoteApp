@@ -81,7 +81,6 @@ What remains open:
 | Grouping a selection (needs a group object type in the format) | not yet scheduled; it was listed for 6 and is not in it |
 | Rotating, cropping and describing a picture from the screen; a new note from a PDF; scanning several pages into one note | not yet scheduled |
 | Find and replace in typed text; converting handwriting to typed text | not yet scheduled |
-| Sync with a NAS | after 9 |
 | A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
 
@@ -1196,6 +1195,20 @@ you also have elsewhere.
 * **Some accounts may refuse OneDrive uploads in pieces**; a file up to 250 MB is then sent whole, and a
   larger one cannot be sent.
 * **Every device needs this version or later.** An older one does not sync at all.
+
+### On your own NAS
+
+* **No real NAS has been tried**, only Apache, nginx, an https server in front of Apache, and WsgiDAV, all on one computer. How
+  to set it up, and what to try, is in [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md#a-nas-or-a-server-of-your-own).
+* **On an iPad the connection has never run**, only been compiled; above all not the question about a certificate.
+* **WebDAV cannot say what is new**, so the whole list of files is fetched when something changed: about half a megabyte for
+  a thousand files. Over mobile data that adds up. While the folder's own date says that nothing changed it is spared,
+  for up to 15 minutes, on servers where that date has been seen to be right.
+* **A big file starts from the beginning** when the connection breaks in the middle of it.
+* **A server that cannot rename files, or that wants the password in another way than *Basic*, is refused.**
+* **After a wrong password the NAS is asked only every 15 minutes**, so that it does not shut the device out. Signing in again is not held up.
+* **On Linux the password is in a file that only its owner can read**, not encrypted. The other systems encrypt it.
+* **Android 17 asks for a permission for the home network** once the app is built for it (target 37). Now it is built for 36, and is not asked.
 
 ---
 

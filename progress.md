@@ -204,6 +204,34 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 - A question mark may not be read from handwriting. `v =` does the same.
 - More than two unwritten formulas in a row, vectors with units, areas and volumes of shapes.
 
+## Sync with a NAS
+
+_Last updated 29 December 2026. Branch `claude/project-thread-ef9cue`._
+
+**Done**
+
+- Settings, Sync, *Use your own NAS*: address, folder, user and password. Any make that speaks WebDAV. English and Czech.
+- Merging, conflicts, locked notes and trying again are the same as with Google Drive and OneDrive; only the place is new.
+- A file arrives under another name, is measured there, and only then gets its own. So a connection that breaks leaves no half file that counts.
+- An emptied or missing folder on the NAS removes nothing here. A missing one is reported, not made anew.
+- A certificate the NAS made itself is shown with its fingerprint before the password is sent. Without https only in one's own network.
+- No new library. Setup for Synology, QNAP, Asustor, Nextcloud and others: [SYNC-SETUP.md](docs/SYNC-SETUP.md).
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the core, the Android app and the computer app: 3720 run, 1 failed. It was one about accessibility, disturbed by the search still running after an earlier test, and passed when run again. The release build shrinks without errors.
+- The app twice, as two computers, with Apache, nginx, an https server in front of Apache, and WsgiDAV between them: writing on both, a file of 12 MB, a wrong password. That found one fault, with the https server in front, which is mended.
+- Two devices whose connection breaks at random hundreds of times, with the app started anew in between: every stroke was on both in the end.
+
+**Still to test**
+
+- With a real NAS, on real devices: the list is at the end of [SYNC-SETUP.md](docs/SYNC-SETUP.md).
+- Everything on an iPad. It compiles; the connection and the question about a certificate have never run there.
+
+**Not working, or not there**
+
+- See *On your own NAS* in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 ## Galaxy Watch
 
 _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan is [M14c](docs/milestones/M14c-watch-plan.md)._
