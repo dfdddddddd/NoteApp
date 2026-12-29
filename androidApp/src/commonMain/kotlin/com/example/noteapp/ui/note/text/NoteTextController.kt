@@ -487,6 +487,13 @@ class NoteTextController(
         return selectObject(caught.id)
     }
 
+    /** Everything a loop goes right round, for making a group of it. */
+    fun objectsIn(pageId: ObjectId, loop: LassoPath): List<ObjectId> =
+        pickableOn(pageId).filter { loop.shareOf(it.bounds) >= com.example.noteapp.core.ink.LassoSelection.WHOLE_FRACTION }.map { it.id }
+
+    /** Where something that floats is on its page, as it is seen. */
+    fun boundsOf(pageId: ObjectId, id: ObjectId): RectPt? = pickableOn(pageId).firstOrNull { it.id == id }?.bounds
+
     /** What the circling eraser takes along with the ink. See [com.example.noteapp.ui.note.canvas.TextGestures]. */
     fun takeErasableIn(pageId: ObjectId, loop: LassoPath): List<ObjectId> {
         val gone = pickableOn(pageId).filter { thing ->
@@ -528,7 +535,7 @@ class NoteTextController(
         if (info.isImage && note.state.isAnchoredToText(id)) {
             val paragraph = TextAnchoring.paragraphFor(proposed.y, paragraphTopsOn(info.page.id))
             if (paragraph != null) {
-                note.moveAnchoredToText(id, proposed.asStored(), paragraph.paragraph, paragraph.top, coalesceKey)
+                note.moveAnchoredToText(id, proposed.asStored(), paragraph.paragraph, paragraph.top, coalesceKey, from = placementOf(id))
                 return true
             }
         }

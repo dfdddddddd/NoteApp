@@ -268,6 +268,10 @@ class NoteEditorViewModel(
         val layout: CanvasLayout = CanvasLayout.of(CanvasMode.PAGED, emptyList()),
         val ruler: RulerState = RulerState(),
         val selectionCount: Int = 0,
+        /** How many pictures, boxes and the like are selected along with the ink, or without any. */
+        val selectedObjects: Int = 0,
+        val canGroup: Boolean = false,
+        val canUngroup: Boolean = false,
         /** Where it is, for the menu beside it. Null when that is not known. */
         val selectionAt: SelectionPlace? = null,
         /** It is being dragged, or another loop is being drawn: no time for a menu. */
@@ -347,7 +351,7 @@ class NoteEditorViewModel(
         val isTyping: Boolean get() = tool is Tool.Text
         val isTaping: Boolean get() = tool is Tool.Tape
         val eraser: EraserSettings get() = (tool as? Tool.Eraser)?.settings ?: palette.eraser
-        val hasSelection: Boolean get() = selectionCount > 0
+        val hasSelection: Boolean get() = selectionCount > 0 || selectedObjects > 0
     }
 
     /**
@@ -508,6 +512,7 @@ class NoteEditorViewModel(
                     val committer = InkCommitter(opened, cache)
                     selection = SelectionSession(cache, committer, clipboard).apply {
                         coverage = preferences.selectionCoverage
+                        objectBounds = { page, id -> textController?.boundsOf(page, id) }
                         onChanged = ::onSelectionChanged
                     }
                     textController = NoteTextController(
@@ -690,12 +695,13 @@ class NoteEditorViewModel(
 
     /** Not where it is dragged to: that would be another state for every sample of the pen. */
     private fun UiState.withSelection(): UiState {
-        val session = selection ?: return copy(selectionCount = 0, selectionAt = null, selectionBusy = false)
+        val session = selection ?: return copy(selectionCount = 0, selectedObjects = 0, selectionAt = null, selectionBusy = false)
         if (session.isDragging || session.isDrawingLasso) return copy(selectionCount = session.count, selectionBusy = true)
         val page = session.pageId
         val bounds = session.committedBounds()
         return copy(
             selectionCount = session.count, selectionBusy = false,
+            selectedObjects = session.objectCount, canGroup = session.canGroup, canUngroup = session.canUngroup,
             selectionAt = if (page != null && bounds != null) SelectionPlace(page, bounds) else null,
         )
     }
@@ -741,6 +747,10 @@ class NoteEditorViewModel(
     fun sendSelectionToBack() = afterSelectionEdit { it.sendToBack() }
 
     fun straightenSelection() = afterSelectionEdit { it.straighten() }
+
+    fun groupSelection() = afterSelectionEdit { it.group() }
+
+    fun ungroupSelection() = afterSelectionEdit { it.ungroup() }
 
     /** The maths in what is selected. */
     val selectedMaths: com.example.noteapp.ui.math.MathsOfSelection? = maths?.let { reader ->

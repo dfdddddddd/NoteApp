@@ -118,6 +118,7 @@ The name is a placeholder. It lives in exactly two places —
   to a page, that can be moved, resized and deleted.
 * **A new note from a PDF**, made in the library, and **several pages scanned** one after the other, each on a page of
   its own.
+* **Groups**: draw a loop round writing, pictures, boxes and notes, and tap Group. Moving one of them then moves all.
 * Tables: insert and delete rows and columns, merge and split cells, Tab between them — and Tab in
   the last cell adds a row.
 * Cut, copy and paste with formatting intact, inside a note and between notes.

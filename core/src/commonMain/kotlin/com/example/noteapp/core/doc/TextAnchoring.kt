@@ -97,9 +97,14 @@ fun NoteDocument.moveAnchoredToText(
     paragraph: ObjectId,
     paragraphTop: Float,
     coalesceKey: String? = null,
+    /** Where it is now, which the text decides and not what was stored last. */
+    from: Transform = state.transformOfObject(image),
 ) {
     if (state.isLocked(image)) return
+    val (dx, dy) = placed.asShown().x - from.asShown().x to placed.asShown().y - from.asShown().y
+    val group = state.carriedWith(listOf(image))
     edit("Move", coalesceKey) {
+        if (dx != 0f || dy != 0f) carry(group, dx, dy, moved = listOf(image))
         setSpec(image, Fields.TRANSFORM, placed)
         set(image, Fields.TEXT_ANCHOR, FieldValue.Ref(paragraph))
         setFloat(image, Fields.TEXT_ANCHOR_DY, placed.y - paragraphTop)

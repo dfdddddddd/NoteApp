@@ -93,10 +93,13 @@ fun NoteDocument.setObjectTransform(
     // Ink drawn on a sticky note is carried by the note: moved by the same amount, in the same
     // transaction, so one undo (or one drag) is one step for both.
     val ink = if (state.stickyColorOf(target) != null) state.inkAttachedTo(target) else emptyList()
-    val dx = transform.x - before.x
-    val dy = transform.y - before.y
+    // How far it is moved as it is seen: a turned picture that is stretched changes its stored corner too.
+    val dx = transform.asShown().x - before.asShown().x
+    val dy = transform.asShown().y - before.asShown().y
+    val group = state.carriedWith(ink + target)
     edit("Move", coalesceKey) {
         setSpec(target, Fields.TRANSFORM, transform)
+        if (dx != 0f || dy != 0f) carry(group, dx, dy, moved = ink + target)
         if (ink.isNotEmpty() && (dx != 0f || dy != 0f)) {
             val shift = StrokeTransform.translate(dx, dy)
             for (stroke in ink) {

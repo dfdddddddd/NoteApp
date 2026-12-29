@@ -1071,6 +1071,9 @@ fun NoteEditorScreen(
                     SelectionMenuHost(state.selectionAt, state.layout, { viewportState.viewport }, barTop) {
                         SelectionBar(
                             count = state.selectionCount,
+                            objects = state.selectedObjects,
+                            onGroup = if (state.canGroup) viewModel::groupSelection else null,
+                            onUngroup = if (state.canUngroup) viewModel::ungroupSelection else null,
                             onCopy = viewModel::copySelection,
                             onCut = viewModel::cutSelection,
                             onPaste = pasteInk.takeIf { copied > 0 },

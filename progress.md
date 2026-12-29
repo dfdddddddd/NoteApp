@@ -425,3 +425,29 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 - Only quarter turns, no other angles.
 - An older version of the app shows a cropped picture whole and squeezed. The crop is not lost.
+
+### 3. Grouping
+
+**Done**
+
+- A loop round several things, writing, pictures, boxes, sticky notes or tables, shows them as one selection with a new button, *Group*. *Ungroup* is in the same place.
+- Moving any one of a group moves all of it, with the lasso or by the handle of a picture. One undo takes it back.
+- A group can be dragged to another page, is copied with its page, and stays together when the eraser splits a line in it.
+- FORMAT.md has the new object type `group`. Older notes open as before, and an older app shows a group as separate things.
+- English and Czech wording.
+
+**Tested, by automatic tests on a computer**
+
+- 2,550 tests of the shared part, with the PowerPoint and NAS work in: all passed.
+- 1,203 tests of the app: all passed.
+- The desktop version builds. The iPad version was not built.
+
+**Still to test**
+
+- On a real tablet: dragging a group with a large picture in it, by pen and by finger.
+- A group made on one device and moved on another at the same time.
+
+**Not working, or not there**
+
+- A group with anything but writing in it can only be moved, not turned or resized.
+- Copy, Cut, Duplicate and the colour act on the writing only.

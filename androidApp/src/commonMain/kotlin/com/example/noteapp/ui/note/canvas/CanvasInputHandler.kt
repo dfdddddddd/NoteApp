@@ -836,7 +836,8 @@ class CanvasInputHandler(
         // stop a fraction short of where the finger was lifted, and a loop would stay that much open.
         if (mode == Mode.DRAG_SELECTION) {
             moveSelectionDrag(event)
-            selection.endDrag(layout::landing)
+            val objects = selection.movingObjects.isNotEmpty()
+            if (selection.endDrag(layout::landing) && objects) text?.objectsMoved()
             return
         }
         moveSelect(event)
@@ -848,6 +849,13 @@ class CanvasInputHandler(
         // A box or a table the loop touched becomes the selected object; strokes are the selection
         // session's business, so a loop can do both. But once it has caught ink, an object has to
         // be gone round to be meant too: words circled on an imported page are not the page.
+        val inside = text?.objectsIn(page, loop).orEmpty()
+        selection.circle(page, inside)
+        // Of several things none is the one with the handles: they are selected together.
+        if (selection.objectCount > 1) {
+            text?.clearObjectSelection()
+            return
+        }
         val caught = text?.selectObjectIn(page, loop, wholly = strokes > 0) == true
         if (!caught) text?.clearObjectSelection()
     }
@@ -1306,6 +1314,12 @@ interface TextGestures {
 
     /** What [takeErasableIn] gave has been deleted. */
     fun objectsErased()
+
+    /** The pictures, tables, boxes and the like that [loop] goes right round. */
+    fun objectsIn(pageId: ObjectId, loop: LassoPath): List<ObjectId> = emptyList()
+
+    /** Things on the page were moved together with the ink they are grouped with. */
+    fun objectsMoved() = Unit
 
     /** Drops the object selection, so its handles go away. */
     fun clearObjectSelection()
