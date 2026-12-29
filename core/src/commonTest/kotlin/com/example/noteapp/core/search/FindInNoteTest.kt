@@ -20,6 +20,14 @@ class FindInNoteTest {
     }
 
     @Test
+    fun askedToBeExactAccentsAndCaseMatter() {
+        assertEquals(listOf(4..6), FindInNote("cas", exact = true).placesIn("čas cas Cas"))
+        assertEquals(listOf(0..2), FindInNote(" čas ", exact = true).placesIn("čas cas Cas"))
+        assertEquals(1, FindInNote("Cas", exact = true).placesIn(line("cas Cas")).size)
+        assertTrue(FindInNote("Cas", exact = true).placesIn(line("cos", "cas")).isEmpty())
+    }
+
+    @Test
     fun wordsHaveToFollowEachOther() {
         val law = FindInNote("  Second   LAW ")
         assertEquals(1, law.placesIn("the second law, not the second or a law").size)

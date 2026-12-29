@@ -180,6 +180,22 @@
     <string name="find_searching">Hledám…</string>
     <string name="find_previous">Předchozí výskyt</string>
     <string name="find_next">Další výskyt</string>
+    <string name="find_replace">Nahradit</string>
+    <string name="find_replace_all">Nahradit vše</string>
+    <string name="find_replace_with">Nahradit textem</string>
+    <string name="find_exact">Rozlišovat diakritiku a velká písmena</string>
+    <plurals name="find_replaced">
+        <item quantity="one">Nahrazeno %1$d×.</item>
+        <item quantity="few">Nahrazeno %1$d×.</item>
+        <item quantity="many">Nahrazeno %1$d×.</item>
+        <item quantity="other">Nahrazeno %1$d×.</item>
+    </plurals>
+    <plurals name="find_replace_locked">
+        <item quantity="one">%1$d místo je zamčené a zůstalo beze změny.</item>
+        <item quantity="few">%1$d místa jsou zamčená a zůstala beze změny.</item>
+        <item quantity="many">%1$d místa je zamčeno a zůstalo beze změny.</item>
+        <item quantity="other">%1$d míst je zamčených a zůstalo beze změny.</item>
+    </plurals>
     <string name="find_close">Zavřít hledání</string>
     <string name="find_unread">Rukopis v této poznámce ještě nebyl přečten.</string>
     <string name="find_read_now">Přečíst teď</string>
