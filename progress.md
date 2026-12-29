@@ -276,3 +276,32 @@ _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan 
 
 - Both apps have to be built on the same computer, or the watch gets nothing: the system goes by the signing key.
 - The screen goes dark when the watch decides, also while reading.
+
+## Features in the note editor
+
+_Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step has its own pull request._
+
+### 1. Find and replace
+
+**Done**
+
+- The search in a note has a new button, *Replace*. Ctrl+H opens it straight away.
+- *Replace* changes the place the search stands on and goes to the next. *Replace all* changes every one. One undo takes back all of it.
+- Bold, colour and size stay. Locked boxes and tables are left alone, and the app says how many.
+- The search takes no notice of accents and capitals. A switch beside the field makes it do so, for changing `cas` but not `čas`.
+- English and Czech wording.
+
+**Tested, by automatic tests on a computer**
+
+- 2,471 tests of the shared part: all passed.
+- 1,172 tests of the app: one failed. The two buttons were cut off with the largest text on a phone. That is put right, and the accessibility and search tests pass again.
+- The desktop version builds. The iPad version was not built.
+
+**Still to test**
+
+- On a real tablet and phone: whether the bar leaves enough of the page above the keyboard, and Enter on a real keyboard.
+
+**Not working, or not there**
+
+- Handwriting and text in PDFs cannot be replaced.
+- A phrase that goes over from one page to the next is not found.

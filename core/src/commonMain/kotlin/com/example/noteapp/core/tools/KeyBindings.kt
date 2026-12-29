@@ -89,6 +89,9 @@ enum class KeyCommand {
 
     FIND,
 
+    /** The same search, with the line for what to put in place of the words. */
+    REPLACE,
+
     COPY,
     CUT,
     PASTE,
@@ -311,6 +314,7 @@ object KeyBindings {
             KeyName.DIGIT_9 -> action(KeyCommand.ZOOM_TO_FIT)
             KeyName.DIGIT_8 -> action(KeyCommand.ZOOM_TO_WIDTH)
             KeyName.F -> if (shift) null else action(KeyCommand.FIND)
+            KeyName.H -> if (shift) null else action(KeyCommand.REPLACE)
 
             // Formatting chords are only bound while text is being edited. On the canvas Ctrl-B
             // should do nothing rather than silently formatting a text frame the user is not in.

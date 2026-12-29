@@ -385,6 +385,7 @@ class KeyBindingsTest {
     fun ctrlFSearchesTheNoteFromTheCanvasAndFromText() {
         for (context in KeyContext.entries) {
             assertEquals(KeyCommand.FIND, KeyBindings.resolve(KeyStroke.ctrl(KeyName.F), context)?.command, "$context")
+            assertEquals(KeyCommand.REPLACE, KeyBindings.resolve(KeyStroke.ctrl(KeyName.H), context)?.command, "$context")
         }
         assertFalse(KeyCommand.FIND.isTextCommand || KeyCommand.FIND.isWorkspaceCommand)
     }

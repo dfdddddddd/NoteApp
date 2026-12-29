@@ -186,6 +186,18 @@
     <string name="find_searching">Searching…</string>
     <string name="find_previous">Previous match</string>
     <string name="find_next">Next match</string>
+    <string name="find_replace">Replace</string>
+    <string name="find_replace_all">Replace all</string>
+    <string name="find_replace_with">Replace with</string>
+    <string name="find_exact">Match accents and capitals</string>
+    <plurals name="find_replaced">
+        <item quantity="one">Replaced %1$d time.</item>
+        <item quantity="other">Replaced %1$d times.</item>
+    </plurals>
+    <plurals name="find_replace_locked">
+        <item quantity="one">%1$d place is locked and was left as it is.</item>
+        <item quantity="other">%1$d places are locked and were left as they are.</item>
+    </plurals>
     <string name="find_close">Close search</string>
     <string name="find_unread">The handwriting in this note has not been read yet.</string>
     <string name="find_read_now">Read it now</string>
