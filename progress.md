@@ -256,9 +256,9 @@ _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan 
 
 **Done**
 
-- A new app for Wear OS 3 and later, made first for the 480 pixel round screen of a Galaxy Watch Ultra: a list with the note changed last at the top, and the pages of a note.
+- A new app for Wear OS 3 and later, made first for a round screen of 480 pixels: a list with the note changed last at the top, and the pages of a note.
 - A page opens as large as fits in the circle with no corner cut off. A tap zooms in there, a drag moves, a double tap shows it whole again.
-- The bezel or crown goes from page to page, and up and down while zoomed in. The Ultra has only the touch bezel, which can be switched off, so a swipe up or down changes the page too.
+- The bezel or crown goes from page to page, and up and down while zoomed in. Some watches have only the touch bezel, which can be switched off, so a swipe up or down changes the page too.
 - Notes are kept as files on the watch. A page that has changed shows its old picture until the new one is there. What the phone took away is deleted, also while it is open.
 - A phone refuses to install the watch app, which has the same id as the phone app and would replace it.
 - English and Czech. How to use it, install it over Wi-Fi and what to try: [WATCH.md](docs/WATCH.md).

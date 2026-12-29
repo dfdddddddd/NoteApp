@@ -60,7 +60,7 @@ Putting a stroke into the note went from 20 ms to under 5.
 
 ### 1.5 Measured on a tablet
 
-Version 0.9.4 on a Samsung tablet, Android 16, 1752 × 2800, 60 Hz, 12 000 strokes. A typical frame:
+Version 0.9.4 on a large Android tablet at 60 Hz, 12 000 strokes. A typical frame:
 
 | | Every stroke | Pictures |
 |---|---|---|
@@ -158,7 +158,7 @@ paper and nothing in between, and so did not show it. Two causes, both older tha
 A third thing went along: the ring under a hovering pen had the whole note drawn again as it moved. It is
 drawn with the selection now, in the ordinary way of drawing. (The low-latency way draws its page as one.)
 
-Counted here, at the tablet's 1752 × 2800:
+Counted here, at that tablet's resolution:
 
 | In one frame | Before | Now |
 |---|---|---|
