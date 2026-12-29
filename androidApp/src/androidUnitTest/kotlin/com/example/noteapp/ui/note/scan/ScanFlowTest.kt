@@ -247,4 +247,17 @@ class ScanFlowTest {
         val page = BitmapFactory.decodeByteArray(inserted!!.first, 0, inserted!!.first.size)
         assertEquals(600 to 400, page.width to page.height)
     }
+
+    @Test
+    fun thePageCanBeInsertedAndTheNextAskedFor() {
+        var next: ByteArray? = null
+        compose.setContent { ScanFlow(photoBytes(), onInsert = { bytes, extension -> inserted = bytes to extension }, onCancel = {}, onInsertAndNext = { bytes, _ -> next = bytes }) }
+        waitFor(SCAN_NEXT_TAG)
+        compose.onNodeWithTag(SCAN_NEXT_TAG).performClick()
+        waitFor(SCAN_AND_NEXT_TAG)
+        compose.onNodeWithTag(SCAN_AND_NEXT_TAG).performClick()
+        compose.waitUntil(timeoutMillis = 15_000) { next != null }
+        assertNotNull(ScanPhotos.decode(next!!))
+        assertNull(inserted)
+    }
 }

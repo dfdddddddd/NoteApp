@@ -99,6 +99,8 @@ actual fun FileAccess.open(file: FileRef): Source? {
     }
 }
 
+actual fun FileAccess.nameOf(file: FileRef): String? = file.ref.url.lastPathComponent
+
 actual fun FileAccess.create(file: FileRef): Sink? = file.ref.writing()
 
 private fun UrlRef.writing(): Sink? {

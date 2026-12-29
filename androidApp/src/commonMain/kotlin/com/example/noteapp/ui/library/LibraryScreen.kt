@@ -127,6 +127,7 @@ fun searchResultTag(noteId: String): String = "library-search-result-$noteId"
 const val LIBRARY_MENU_TAG: String = "library-menu"
 const val LIBRARY_PLACES_TAG: String = "library-places"
 const val IMPORT_NOTE_TAG: String = "library-import"
+const val PDF_NOTE_TAG: String = "library-new-from-pdf"
 const val SELECT_NOTES_TAG: String = "library-select"
 const val SELECT_ALL_TAG: String = "library-select-all"
 const val MOVE_SELECTED_TAG: String = "library-move-selected"
@@ -193,6 +194,11 @@ fun LibraryScreen(
     val importLauncher = rememberFilePicker { picked ->
         if (picked != null) viewModel.importPackage(picked, files)
     }
+
+    val pdfLauncher = rememberFilePicker(anySource = true) { picked ->
+        if (picked != null) viewModel.createNoteFromPdf(picked, files)
+    }
+    val onFromPdf = { pdfLauncher(listOf("application/pdf")) }
 
     // Whoever asked for a picture as a folder icon, told its name once there is one.
     var iconAskedFor by remember { mutableStateOf<((String) -> Unit)?>(null) }
@@ -301,6 +307,7 @@ fun LibraryScreen(
                 onAsk = { asking = it },
                 onShowPlaces = { scope.launch { drawer.open() } },
                 onImport = { importLauncher(listOf("*/*")) },
+                onFromPdf = onFromPdf,
                 chosen = chosen,
                 openNotes = openNotes,
             )
@@ -349,6 +356,7 @@ fun LibraryScreen(
                 batchFolderLauncher()
             },
             ownIcons = look.ownIcons,
+            onFromPdf = onFromPdf,
             onAddIcon = { onAdded ->
                 iconAskedFor = onAdded
                 iconLauncher(OwnFolderIcons.MIME_TYPES)
@@ -371,6 +379,7 @@ private fun LibraryBody(
     onAsk: (Asking) -> Unit,
     onShowPlaces: () -> Unit,
     onImport: () -> Unit,
+    onFromPdf: () -> Unit,
     chosen: List<NoteEntry>,
     openNotes: (@Composable () -> Unit)?,
 ) {
@@ -404,8 +413,8 @@ private fun LibraryBody(
             when {
                 state.selecting -> SelectionBar(state, chosen, wide, viewModel, onAsk)
                 state.searching -> SearchBar(state.query, viewModel::setQuery, viewModel::stopSearching)
-                wide -> WideBar(state, settings.noteGrouping, viewModel, onAsk, onImport, folderActions)
-                else -> NarrowBar(state, settings.noteGrouping, viewModel, onAsk, onImport, onShowPlaces, folderActions, openNotes)
+                wide -> WideBar(state, settings.noteGrouping, viewModel, onAsk, onImport, onFromPdf, folderActions)
+                else -> NarrowBar(state, settings.noteGrouping, viewModel, onAsk, onImport, onFromPdf, onShowPlaces, folderActions, openNotes)
             }
             if (wide && state.showsPlace && !state.searching) state.currentFolder?.let { PlaceTitle(it) { viewModel.navigateUp() } }
             if (!wide && !state.searching && !state.selecting) FolderPills(state, viewModel, drag, libraryLook::iconOf)
@@ -441,6 +450,7 @@ private fun LibraryBody(
                                 note = { onAsk(Asking.NewNote) },
                                 folder = { onAsk(Asking.NewFolder(state.currentFolder)) },
                                 import = onImport,
+                                fromPdf = onFromPdf,
                             ),
                             drag = drag, contentPadding = padding,
                         )
@@ -491,6 +501,7 @@ private fun WideBar(
     viewModel: LibraryViewModel,
     onAsk: (Asking) -> Unit,
     onImport: () -> Unit,
+    onFromPdf: () -> Unit,
     folderActions: FolderActions,
 ) {
     Row(
@@ -527,7 +538,7 @@ private fun WideBar(
             ViewToggle(state.view, viewModel::setView)
         }
         SyncButton(viewModel)
-        LibraryMenu(state, viewModel, onAsk, onImport, folderActions)
+        LibraryMenu(state, viewModel, onAsk, onImport, onFromPdf, folderActions)
     }
 }
 
@@ -538,6 +549,7 @@ private fun NarrowBar(
     viewModel: LibraryViewModel,
     onAsk: (Asking) -> Unit,
     onImport: () -> Unit,
+    onFromPdf: () -> Unit,
     onShowPlaces: () -> Unit,
     folderActions: FolderActions,
     openNotes: (@Composable () -> Unit)?,
@@ -588,7 +600,7 @@ private fun NarrowBar(
         openNotes?.invoke()
         // A phone's bar has room for it only when something is wrong. Otherwise it is in the menu.
         SyncButton(viewModel, onlyInTrouble = true)
-        LibraryMenu(state, viewModel, onAsk, onImport, folderActions, withSync = true)
+        LibraryMenu(state, viewModel, onAsk, onImport, onFromPdf, folderActions, withSync = true)
     }
 }
 
@@ -699,6 +711,7 @@ private fun LibraryMenu(
     viewModel: LibraryViewModel,
     onAsk: (Asking) -> Unit,
     onImport: () -> Unit,
+    onFromPdf: () -> Unit,
     folderActions: FolderActions,
     withSync: Boolean = false,
 ) {
@@ -713,6 +726,7 @@ private fun LibraryMenu(
                 MenuDivider()
             }
             if (state.scope != LibraryScope.TRASH) {
+                MenuRow(stringResource(Res.string.new_note_from_pdf), { open = false; onFromPdf() }, Modifier.testTag(PDF_NOTE_TAG), icon = Res.drawable.ic_picture_as_pdf)
                 MenuRow(stringResource(Res.string.library_import), { open = false; onImport() }, Modifier.testTag(IMPORT_NOTE_TAG), icon = Res.drawable.ic_download)
                 if (LocalTogether.current != null) {
                     MenuRow(stringResource(Res.string.together_join), { open = false; onAsk(Asking.Join) }, Modifier.testTag(JOIN_NOTE_TAG), icon = Res.drawable.ic_group)
@@ -902,6 +916,7 @@ private fun LibraryQuestion(
     onExportToFolder: (ExportOptions) -> Unit,
     ownIcons: List<String>,
     onAddIcon: ((String) -> Unit) -> Unit,
+    onFromPdf: () -> Unit,
 ) {
     val files = rememberFileAccess()
     val done = { onAsk(null) }
@@ -913,6 +928,7 @@ private fun LibraryQuestion(
                 viewModel.createNote(title, canvasMode, pageSize, background, axis)
                 done()
             },
+            onFromPdf = { done(); onFromPdf() },
         )
 
         Asking.Join -> LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, done) }

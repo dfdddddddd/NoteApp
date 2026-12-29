@@ -24,7 +24,9 @@ import com.example.noteapp.core.doc.beginAudioTrack
 import com.example.noteapp.core.doc.contentOf
 import com.example.noteapp.core.doc.deleteAudioTrack
 import com.example.noteapp.core.doc.finishAudioTrack
+import com.example.noteapp.core.doc.pageSize
 import com.example.noteapp.core.doc.pages
+import com.example.noteapp.core.doc.pdfPageOf
 import com.example.noteapp.core.doc.setObjectLocked
 import com.example.noteapp.core.format.NoteSessions
 import com.example.noteapp.core.format.NoteStore
@@ -319,6 +321,43 @@ class ViewModelsTest {
 
         val left = directory.walkTopDown().filter { it.isFile }.map { it.name }.toSet() - before
         assertTrue(left.none { "import" in it || it.endsWith(".inknote") }, "left behind: $left")
+    }
+
+    private fun libraryReading(sizes: List<Pair<Float, Float>>?) = model {
+        LibraryViewModel(
+            koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
+            pdfImporter = { note -> com.example.noteapp.ui.note.pdf.PdfImporter(note, inspect = { sizes ?: error("damaged") }) },
+        )
+    }.also { vm -> waitFor("the library to load") { !vm.state.value.loading } }
+
+    private fun pdfFile(text: String): Uri = Uri.parse("content://files/Lecture%203.pdf").also { uri ->
+        shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { text.byteInputStream() }
+    }
+
+    @Test
+    fun aPdfBecomesANoteWithoutAnEmptyPage() {
+        val vm = libraryReading(listOf(595f to 842f, 960f to 540f))
+        vm.createNoteFromPdf(pdfFile("%PDF-1.7 made"), context.contentResolver)
+        waitFor("the note") { vm.state.value.notes.size == 1 }
+
+        store.open(vm.state.value.notes.single().id, ActorId("actorAAAAAAA")).use { note ->
+            val pages = note.state.pages()
+            assertEquals(listOf(0, 1), pages.map { note.state.pdfPageOf(it)!!.index })
+            assertEquals(listOf(595f, 960f), pages.map { note.state.pageSize(it).widthPoints })
+            assertTrue(note.assetExists(note.state.pdfPageOf(pages[0])!!.asset))
+        }
+    }
+
+    @Test
+    fun aPdfThatCannotBeReadMakesNoNoteAndSaysWhy() {
+        val vm = libraryReading(null)
+        for (text in listOf("%PDF-1.7 broken", "not a pdf")) {
+            vm.createNoteFromPdf(pdfFile(text), context.contentResolver)
+            waitFor("the message") { vm.state.value.message != null }
+            assertEquals(emptyList(), store.listNoteIds())
+            vm.dismissMessage()
+        }
+        assertEquals(emptyList(), vm.state.value.notes)
     }
 
     /** Indexing reads the whole note first, which takes long enough for it to be thrown away. */

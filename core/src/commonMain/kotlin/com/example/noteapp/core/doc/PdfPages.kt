@@ -58,14 +58,32 @@ fun NoteDocument.addPdfPages(asset: String, pageSizes: List<PageSize>): List<Obj
     }
 }
 
+/**
+ * Makes a new note the PDF [asset]: its one empty page becomes the first of the PDF, and the others follow.
+ * As [addPdfPages], which leaves what is in a note where it is, in every other way.
+ */
+fun NoteDocument.becomePdf(asset: String, pageSizes: List<PageSize>) {
+    require(pageSizes.size in 1..MAX_PDF_IMPORT_PAGES) { "${pageSizes.size} pages cannot be imported" }
+    edit("Import PDF") {
+        val first = state.pages().single()
+        setSpec(first, Fields.PAGE_SIZE, pageSizes[0])
+        showPdf(first, asset, 0)
+        for (index in 1..pageSizes.lastIndex) pdfPage(asset, index, pageSizes[index])
+    }
+}
+
 /** A new page of the note that shows page [index] of [asset]. */
 internal fun NoteDocument.Editor.pdfPage(asset: String, index: Int, size: PageSize): ObjectId {
     val page = create(type = ObjectTypes.PAGE, parent = DocumentState.ROOT)
     setSpec(page, Fields.PAGE_SIZE, size)
+    showPdf(page, asset, index)
+    return page
+}
+
+private fun NoteDocument.Editor.showPdf(page: ObjectId, asset: String, index: Int) {
     val marker = create(type = ObjectTypes.PDF_PAGE, parent = page)
     setText(marker, Fields.ASSET, asset)
     setLong(marker, Fields.PDF_PAGE_INDEX, index.toLong())
-    return page
 }
 
 /** Page [index] of [asset] as a thing on [page]. */

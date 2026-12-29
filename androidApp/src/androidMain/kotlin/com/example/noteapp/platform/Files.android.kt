@@ -34,6 +34,9 @@ actual typealias FileAccess = android.content.ContentResolver
 
 actual fun FileAccess.open(file: FileRef): Source? = openInputStream(file)?.source()
 actual fun FileAccess.create(file: FileRef): Sink? = openOutputStream(file)?.sink()
+actual fun FileAccess.nameOf(file: FileRef): String? = runCatching {
+    query(file, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+}.getOrNull()
 actual fun FileAccess.sinkInto(folder: FileRef): FolderSink = SafFolderSink(this, folder)
 
 @Composable

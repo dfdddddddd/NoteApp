@@ -79,7 +79,6 @@ What remains open:
 | Missing | Arrives in |
 |---|---|
 | Grouping a selection (needs a group object type in the format) | not yet scheduled; it was listed for 6 and is not in it |
-| A new note from a PDF; scanning several pages into one note | not yet scheduled |
 | Converting handwriting to typed text | not yet scheduled |
 | A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
@@ -608,7 +607,10 @@ to fail - all of which fall back to "adjust the four corners yourself":
   always there.
 - **The black-and-white threshold is fixed** (62 %), not adaptive; faint pencil can vanish.
 
-A scan is placed as a **picture on the current page**, not as a page of its own.
+A single scan is placed as a **picture on the current page**. With *Insert, and scan the next* every scan gets a page of
+its own, the first of them the current page if that is empty; in an endless note or a canvas they go one below the other.
+Each is in the note before the next photograph is taken, so nothing is lost if Android ends the app behind the camera. The
+way from one photograph to the next has only been read through, not run: it needs a real camera or picker.
 
 ### Excel files: values, not formulas
 
@@ -657,8 +659,8 @@ its links do nothing and its form fields are not interactive. Searching inside a
 words, which are read separately; the library's search does not. (Your handwriting and typing over it
 are all normal objects, and milestone 8's recognition will read *those*.) Other limits:
 
-- In a **paged** note, importing **appends** pages; there is no "new note from PDF" in the library,
-  so a new note keeps its blank first page.
+- In a **paged** note, importing **appends** pages; a note made in the library with *New
+  note from a PDF* has the PDF's pages and no blank one.
 - In an **endless note or on the infinite canvas**, PDF pages are placed as objects on the one
   page: stacked below everything already there (an endless note), or where you are looking (the
   canvas). With the canvas's top left corner or most of the canvas in view, a PDF goes in that

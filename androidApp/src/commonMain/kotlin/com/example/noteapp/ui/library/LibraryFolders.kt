@@ -79,7 +79,7 @@ const val FOLDER_BACK_TAG: String = "library-folder-back"
 fun folderTileTag(id: FolderId): String = "library-folder-tile-${id.value}"
 
 /** What the first tile makes, in the place on screen. */
-class CreateActions(val note: () -> Unit, val folder: () -> Unit, val import: () -> Unit)
+class CreateActions(val note: () -> Unit, val folder: () -> Unit, val import: () -> Unit, val fromPdf: () -> Unit)
 
 /**
  * The library a place at a time: its folders as folders, the notes beside them as sheets of paper,
@@ -178,6 +178,7 @@ private fun CreateTile(create: CreateActions, enabled: Boolean) {
         AppMenu(open, { open = false }) {
             fun act(action: () -> Unit): () -> Unit = { open = false; action() }
             MenuRow(stringResource(Res.string.action_new_note), act(create.note), icon = Res.drawable.ic_note_add)
+            MenuRow(stringResource(Res.string.new_note_from_pdf), act(create.fromPdf), icon = Res.drawable.ic_picture_as_pdf)
             MenuRow(stringResource(Res.string.action_new_folder), act(create.folder), icon = Res.drawable.ic_create_new_folder)
             MenuDivider()
             MenuRow(stringResource(Res.string.library_import), act(create.import), icon = Res.drawable.ic_download)

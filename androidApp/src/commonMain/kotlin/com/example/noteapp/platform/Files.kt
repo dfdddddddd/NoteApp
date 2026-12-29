@@ -23,6 +23,9 @@ expect fun FileAccess.open(file: FileRef): Source?
 /** The whole of it, or null when it cannot be read. Not on the main thread. */
 fun FileAccess.readAll(file: FileRef): ByteArray? = runCatching { open(file)?.buffer()?.use { it.readByteArray() } }.getOrNull()
 
+/** What the file is called, ending and all, or null when that cannot be told. */
+expect fun FileAccess.nameOf(file: FileRef): String?
+
 /** Null when it cannot be written. */
 expect fun FileAccess.create(file: FileRef): Sink?
 
