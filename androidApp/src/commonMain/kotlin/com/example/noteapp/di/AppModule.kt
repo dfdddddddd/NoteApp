@@ -245,7 +245,7 @@ val appModule: Module get() = module {
 
     single<LiveConnector> {
         val book: TogetherBook = get()
-        KtorLiveConnector(get(), get<CoreConfig>().crypto) { book.password }
+        KtorLiveConnector(get(), get<CoreConfig>().crypto, password = book::passwordOf)
     }
 
     single {

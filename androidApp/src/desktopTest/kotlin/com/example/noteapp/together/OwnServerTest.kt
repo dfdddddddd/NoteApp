@@ -31,7 +31,7 @@ class OwnServerTest {
     fun othersMeetHereWhileItIsOnAndItIsOnAgainTheNextTime() = runBlocking {
         val invite = LiveInvite.new("127.0.0.1:$port", NoteId("note00000001"), JavaCrypto)
         suspend fun reaches(password: String) = runCatching {
-            KtorLiveConnector(HttpClient(OkHttp), JavaCrypto) { password }.connect(invite.url, "0123456789abcdef".repeat(2)).close()
+            KtorLiveConnector(HttpClient(OkHttp), JavaCrypto) { _ -> password }.connect(invite.url, "0123456789abcdef".repeat(2)).close()
         }.isSuccess
         val first = OwnServer(book(), port)
         assertFalse(first.state.value.isOn)
@@ -61,10 +61,23 @@ class OwnServerTest {
         assertNull(secret.get())
         secret.put("open sesame")
         assertEquals("open sesame", secret.get())
-        assertEquals("open sesame", book().password)
+        book().update { it.copy(server = "pc") }
+        // As it was kept when there was one for all servers.
+        assertEquals("open sesame", book().passwordOf("pc"))
         val file = directory.resolve("password").toPath()
         assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
-        book().password = ""
+        book().keepPassword("pc", "")
         assertNull(secret.get())
+    }
+
+    @Test
+    fun aPasswordIsOnlyForTheServerItWasGivenFor() {
+        book().keepPassword("pc", "open sesame")
+        book().keepPassword("https://notes.example.org", "other")
+        assertEquals("open sesame", book().passwordOf("ws://pc:8474/live/1"))
+        assertEquals("other", book().passwordOf("wss://notes.example.org/"))
+        assertEquals("", book().passwordOf("192.168.1.20"))
+        book().keepPassword("pc:8474", "")
+        assertEquals("" to "other", book().passwordOf("pc") to book().passwordOf("https://notes.example.org"))
     }
 }

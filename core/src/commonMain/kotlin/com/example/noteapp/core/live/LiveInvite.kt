@@ -25,14 +25,16 @@ data class LiveInvite(
     internal fun key(crypto: Crypto): ByteArray = crypto.hmacSha256(secret.encodeToByteArray(), "key".encodeToByteArray())
 
     /** Where the server listens. Without encryption of its own unless asked for: what is sent is sealed already. */
-    val url: String
-        get() {
+    val url: String get() = urlOf(server)
+
+    companion object {
+        /** The same for every way of writing down one server. */
+        fun urlOf(server: String): String {
             val secure = server.trim().startsWith("wss://", ignoreCase = true) || server.trim().startsWith("https://", ignoreCase = true)
             val at = address(server).removePrefix("wss:")
             return if (secure) "wss://$at$PATH" else "ws://${if (hasPort(at)) at else "$at:$DEFAULT_PORT"}$PATH"
         }
 
-    companion object {
         const val SCHEME: String = "noteapp-live://"
         const val PATH: String = "/live/1"
         const val DEFAULT_PORT: Int = 8474

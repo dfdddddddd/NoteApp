@@ -126,7 +126,7 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
         SheetTitle(stringResource(Res.string.together_title))
         if (invite == null) {
             var server by remember { mutableStateOf(book.server) }
-            var password by remember { mutableStateOf(together.book.password) }
+            var password by remember { mutableStateOf(together.book.passwordOf(book.server)) }
             var name by remember { mutableStateOf(book.name) }
             var isWrong by remember { mutableStateOf(false) }
             Said(stringResource(Res.string.together_about))
@@ -142,9 +142,9 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
             val summary = status.summary()
             Said(status.words(), summary.isTrouble, Modifier.testTag(TOGETHER_STATUS_TAG))
             if (summary == TogetherState.PASSWORD) {
-                var password by remember { mutableStateOf(together.book.password) }
+                var password by remember { mutableStateOf(together.book.passwordOf(invite.server)) }
                 Field(password, stringResource(Res.string.together_password), TOGETHER_PASSWORD_TAG, { password = it }, type = KeyboardType.Password)
-                Button({ together.book.password = password; together.again(noteId) }, Modifier.testTag(TOGETHER_AGAIN_TAG)) { Text(stringResource(Res.string.together_try_again)) }
+                Button({ together.book.keepPassword(invite.server, password); together.again(noteId) }, Modifier.testTag(TOGETHER_AGAIN_TAG)) { Text(stringResource(Res.string.together_try_again)) }
             } else if (summary.isTrouble) {
                 TextButton({ together.again(noteId) }, Modifier.testTag(TOGETHER_AGAIN_TAG)) { Text(stringResource(Res.string.together_try_again)) }
             }

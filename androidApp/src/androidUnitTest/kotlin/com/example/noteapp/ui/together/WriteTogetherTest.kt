@@ -124,7 +124,8 @@ class WriteTogetherTest {
         compose.onNodeWithTag(TOGETHER_BEGIN_TAG).performScrollTo().performClick()
         val invite = assertNotNull(anna.together.book.inviteFor(id))
         compose.onNodeWithTag(TOGETHER_INVITE_TAG).performScrollTo().assertTextContains(invite.text())
-        assertEquals("open sesame", anna.together.book.password)
+        assertEquals("open sesame", anna.together.book.passwordOf("192.168.1.20"))
+        assertEquals("", anna.together.book.passwordOf("192.168.1.21"))
         waitFor { anna.together.live.value[id]?.status?.value?.connected == true }
         compose.onNodeWithTag(TOGETHER_STATUS_TAG).assertTextContains("Nobody else is here yet.")
 

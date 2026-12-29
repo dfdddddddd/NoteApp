@@ -88,7 +88,7 @@ class TogetherService(
     fun begin(id: NoteId, server: String, name: String, password: String): LiveInvite? {
         if (store.locks.isLocked(id)) return null
         val invite = runCatching { LiveInvite.new(server, id, crypto) }.getOrNull() ?: return null
-        book.password = password
+        book.keepPassword(server, password)
         book.update { it.copy(server = server.trim(), name = name.trim()) }
         book.keep(invite)
         guard.hold { settle(id) }
