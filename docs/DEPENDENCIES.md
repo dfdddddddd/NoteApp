@@ -179,7 +179,7 @@ sync, and the recorder and player, which are the platform's `MediaRecorder` and 
 
 | Dependency | Licence | Used for | Cost |
 |---|---|---|---|
-| [Ktor](https://github.com/ktorio/ktor) client 3.3.3, with its OkHttp engine in the app | Apache-2.0 | Every request to Google Drive and OneDrive. The two storages are shared code (`core/sync/cloud`) and are tested against stand-in servers with Ktor's mock engine. | A WebDAV storage for a NAS would use the same. |
+| [Ktor](https://github.com/ktorio/ktor) client 3.3.3, with its OkHttp engine in the app | Apache-2.0 | Every request to Google Drive, OneDrive and a NAS. The storages are shared code (`core/sync/cloud`) and are tested against stand-in servers with Ktor's mock engine. | WebDAV for a NAS needed no other library: its lists are read by our own code (`DavListing`). |
 | [WorkManager](https://developer.android.com/jetpack/androidx/releases/work) 2.11.2 | Apache-2.0 | One more sync after the app is left, once the network allows it. | |
 | `com.google.android.gms:play-services-auth` 22.0.0 | **Proprietary** ([Google APIs terms](https://developers.google.com/terms), [Android SDK licence](https://developer.android.com/studio/terms.html)) | Signing in to Google Drive. Used in one file, `GoogleDriveProvider`, behind `CloudProvider`. | Needs Google Play services on the device; without them the other storages still work. Google does not allow its sign-in page inside an app, and this is its supported way on Android. |
 | `kotlinx-coroutines-play-services` | Apache-2.0 | Waiting for the above. | |
@@ -286,6 +286,11 @@ about a hundred lines of core code with no dependency at all, and it is read bac
 The honest cost is that nothing has opened one of these files in Excel yet; KNOWN_ISSUES says so,
 and names the two likely culprits if a reader refuses it. If one does, adopting POI behind the same
 `XlsxWriter.write` call is a contained change.
+
+Reading `.xlsx` and `.pptx` files goes the same way, in `core/office`. POI would have the same cost, and does not run on an
+iPad at all. Added is a small reader of XML, for Kotlin has none that is the same on every platform; the zip and its
+packing were there already. It acts on no document type and looks at sizes before it unpacks, so a
+file made to do harm cannot open other files or fill the memory.
 
 ## Checking this list
 

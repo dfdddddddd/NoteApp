@@ -27,7 +27,7 @@ expect class SignInAnswer
 @Composable
 expect fun rememberSignInWindow(onAnswer: (SignInAnswer?) -> Unit): (SignInQuestion) -> Unit
 
-/** A service notes can be kept with: who is signed in to it, and its files. A NAS will be one more. */
+/** A service notes can be kept with: who is signed in to it, and its files. */
 interface CloudProvider {
     val service: CloudService
 

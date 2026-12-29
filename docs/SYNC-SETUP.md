@@ -1,6 +1,7 @@
 # Setting up sync
 
-NoteApp keeps your notes in **your own** Google Drive or OneDrive. There is no NoteApp server. The
+NoteApp keeps your notes in **your own** Google Drive or OneDrive, or on [your own NAS](#a-nas-or-a-server-of-your-own).
+There is no NoteApp server. A NAS needs nothing registered; go straight to that part. With Google and Microsoft the
 price of that is one job, done once per service: telling Google or Microsoft that this app exists, so
 that they let it ask you to sign in. Until that is done, signing in fails and says so.
 
@@ -138,10 +139,98 @@ Whoever builds the app can put both into `config/app-config.properties` (`google
 | *redirect_uri_mismatch* in the browser, on a computer | The Google client is not of the type *Desktop app*, or `http://localhost` is missing at Microsoft. |
 | A computer signs in but does not show the tablet's notes | Another account, or a Google client from another project. |
 | *You need to sign in again*, every week | Step 5 of Google Drive. |
+| *Nothing answers at that address*, from a NAS | Another network than the NAS, the wrong port, or WebDAV or its port shut off by the NAS's firewall. |
+| *Something answers there, but not WebDAV* | The port of the NAS's web page (such as 5000 or 5001) in place of the one for WebDAV. |
+| *The folder for the notes cannot be found on the NAS* | Its disk is not there, or the folder was renamed. NoteApp does not begin a new one by itself. |
+| *The NAS shows another certificate than before* | It made itself a new one, or this is another device. Sign in again and compare the fingerprint. |
 | The browser does not return to the app after signing in to OneDrive | The redirect URI in step 3. |
 
-## A NAS, later
+## A NAS, or a server of your own
 
-A Synology or any other NAS will be one more storage beside these two. Everything above the storage -
-merging, folders, conflicts, the settings - is already the same for all of them: what has to be written
-is one implementation of `SyncStorage` (list, read, write, delete) over WebDAV, and its sign-in.
+Any NAS or server will do that speaks **WebDAV**, an open standard that nearly all of them have. NoteApp uses nothing
+that only one make has. Tried so far, on one computer: Apache, nginx and WsgiDAV. **No real NAS yet.** The steps for each
+make below come from the makers' own pages where these could be read, and names of buttons change: look for the closest one.
+
+### What you need from any of them
+
+1. **WebDAV switched on**, best with **https**, and its port. It is not the port of the NAS's web page.
+2. **A user** who may read and write in one shared folder. One made just for NoteApp, with rights to nothing else, is
+   safest: the app keeps the password on each device.
+3. **Settings ▸ Sync ▸ Use your own NAS** on each device, with the same address, folder and user everywhere:
+
+| Field | For example |
+|---|---|
+| Address | `https://192.168.1.20:5006` |
+| Folder for the notes | `home/NoteApp`: a shared folder first, then one that NoteApp makes by itself |
+| User name, password | those of the user on the NAS |
+
+NoteApp then tries out with a small file whether the server can do all it needs, and only then begins. Give the NAS a
+fixed address in your router, or use its name, so that the address stays the same.
+
+### Synology
+
+1. **Package Center**: install **WebDAV Server**, and open it.
+2. Tick **Enable HTTPS**. The port is **5006** (5005 is the one without https).
+3. For the folder `home/NoteApp`, the home folders have to be on: **Control Panel ▸ User & Group ▸ Advanced ▸ Enable user
+   home service**. Without that, use a shared folder of yours, such as `documents/NoteApp`.
+4. The user needs the right to use it: **Control Panel ▸ User & Group**, edit the user, **Applications ▸ WebDAV Server**.
+5. If the firewall under **Control Panel ▸ Security** is on, let port 5006 through. A QuickConnect name does not work as the address.
+
+### QNAP
+
+1. **Control Panel ▸ Applications ▸ Web Server**: enable the web server, and **WebDAV** on its own tab.
+2. **Control Panel ▸ Privilege ▸ Shared Folders**, edit the permissions of the folder, choose the type **WebDAV access**, and allow
+   the user to read and write.
+3. The address has the web server's port: `https://192.168.1.20:443` for example, if https is on there.
+
+### Asustor
+
+**Services ▸ WebDAV ▸ Enable secured WebDAV service (SSL)**. The port is **9802** (9800 without https).
+
+### Nextcloud, on any machine
+
+Address `https://your.server/remote.php/dav/files/USERNAME`, folder `NoteApp`. As the password make an **app password** under
+**Personal settings ▸ Security**; with a second step at sign-in it does not work otherwise.
+
+### Others
+
+TrueNAS and Unraid have WebDAV as an app to install. A web server does as well: Apache with `mod_dav`, or nginx with
+its `dav-ext` module, which has to allow `PUT DELETE MKCOL MOVE` and `PROPFIND`. The sign-in has to be of the kind *Basic*. If
+another program does the https in front of it, it must let files of any size through (`client_max_body_size 0` in nginx).
+
+### Certificates and https
+
+* **A certificate the NAS made itself** is usual at home, and nobody vouches for it. NoteApp shows its **SHA-256 fingerprint** before it
+  sends the password. Compare it with the one the NAS shows (in its settings under certificates, or in a browser under the
+  padlock) and press **Trust this one**. From then on only that very certificate is accepted at that address. When it is
+  renewed, sync stops and asks again. Accepting any certificate would be easier, but then
+  anyone in the network could pretend to be the NAS.
+* **A real certificate** (most NAS can get a free one from Let's Encrypt) is never asked about, if you use the name it is for.
+* **Without https** (`http://`) NoteApp connects only within your own network: addresses such as `192.168.…`, `10.…` and
+  names such as `nas` or `nas.local`. There, others in the same network could read the password and the notes on their way, and
+  the app says so. To an address on the internet it refuses, because then anybody along the way could.
+
+### From outside your home
+
+Use a VPN to your home (many routers and NAS have one). Opening the NAS's port to the internet works too, but invites
+others to try passwords. When the NAS cannot be reached, you go on writing; the notes are sent once it can.
+
+### What is on the NAS
+
+One folder with many small files, whose names begin with `n~`, `a~`, `l~` and `i~`. They are not notes to open, and should
+not be renamed or removed. Files called `arriving~…` are on their way and clear themselves up. Other files in the folder are left alone.
+
+* If the folder is emptied, or the NAS gets a new disk, no note is removed from any device. They are all sent again.
+* Snapshots or backups of the folder on the NAS are fine. After an older one is put back, the devices send what is missing.
+* Do not let another program sync that folder at the same time.
+
+### To try, with a real NAS
+
+With notes you also have elsewhere:
+
+1. Connect a tablet, then a computer, with the same address and folder. The notes of each appear on the other.
+2. Switch Wi-Fi off on both, write in the same note on both, switch it on again. Both writings are there after a minute or two.
+3. Add a PDF or a recording of over 100 MB, and switch Wi-Fi off in the middle of sending. It arrives after Wi-Fi is back.
+4. Switch the NAS off, write, switch it on again.
+5. Leave the house, or use mobile data only: the settings say that the NAS cannot be reached, and nothing else changes.
+6. If the disks go to sleep: the first sync after a night.

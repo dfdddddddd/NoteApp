@@ -22,6 +22,8 @@ import com.example.noteapp.recognition.RecognitionModels
 import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
 import com.example.noteapp.sync.GoogleDriveProvider
+import com.example.noteapp.sync.JavaNasLine
+import com.example.noteapp.sync.NasProvider
 import com.example.noteapp.sync.OneDriveProvider
 import com.example.noteapp.watch.DataLayerLine
 import com.example.noteapp.watch.WatchDrawing
@@ -74,6 +76,7 @@ val androidModule: Module get() = module {
             listOf(
                 GoogleDriveProvider(context, get(), get(), private),
                 OneDriveProvider(context, BuildConfig.ONEDRIVE_CLIENT_ID, get(), get(), private),
+                NasProvider(::JavaNasLine, get<com.example.noteapp.assistant.SecretKeeper>().named("nas"), get(), private / "nas-trial"),
             ),
         )
     }

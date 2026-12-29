@@ -204,6 +204,34 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 - A question mark may not be read from handwriting. `v =` does the same.
 - More than two unwritten formulas in a row, vectors with units, areas and volumes of shapes.
 
+## Sync with a NAS
+
+_Last updated 29 December 2026. Branch `claude/project-thread-ef9cue`._
+
+**Done**
+
+- Settings, Sync, *Use your own NAS*: address, folder, user and password. Any make that speaks WebDAV. English and Czech.
+- Merging, conflicts, locked notes and trying again are the same as with Google Drive and OneDrive; only the place is new.
+- A file arrives under another name, is measured there, and only then gets its own. So a connection that breaks leaves no half file that counts.
+- An emptied or missing folder on the NAS removes nothing here. A missing one is reported, not made anew.
+- A certificate the NAS made itself is shown with its fingerprint before the password is sent. Without https only in one's own network.
+- No new library. Setup for Synology, QNAP, Asustor, Nextcloud and others: [SYNC-SETUP.md](docs/SYNC-SETUP.md).
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the core, the Android app and the computer app: 3720 run, 1 failed. It was one about accessibility, disturbed by the search still running after an earlier test, and passed when run again. The release build shrinks without errors.
+- The app twice, as two computers, with Apache, nginx, an https server in front of Apache, and WsgiDAV between them: writing on both, a file of 12 MB, a wrong password. That found one fault, with the https server in front, which is mended.
+- Two devices whose connection breaks at random hundreds of times, with the app started anew in between: every stroke was on both in the end.
+
+**Still to test**
+
+- With a real NAS, on real devices: the list is at the end of [SYNC-SETUP.md](docs/SYNC-SETUP.md).
+- Everything on an iPad. It compiles; the connection and the question about a certificate have never run there.
+
+**Not working, or not there**
+
+- See *On your own NAS* in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 ## Galaxy Watch
 
 _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan is [M14c](docs/milestones/M14c-watch-plan.md)._
@@ -276,6 +304,56 @@ _Last updated 29 December 2026. Branch `claude/project-thread-u2kkmw`. The plan 
 
 - Both apps have to be built on the same computer, or the watch gets nothing: the system goes by the signing key.
 - The screen goes dark when the watch decides, also while reading.
+
+## Bringing in Excel and PowerPoint
+
+_Last updated 29 December 2026. Branch `claude/project-thread-1yw4ko`._
+
+### Stage 1: Excel
+
+**Done**
+
+- Insert → Excel sheet. Every sheet becomes a table that can be typed in, cut down to the filled cells, on a page of its own at the end of the note. In an endless note and on a canvas it is placed as a PDF is.
+- Kept: values as the sheet shows them (dates, percentages, currencies), bold and the like, colours, fills, alignment, merged cells, widths of columns.
+- A sheet that cannot be a table comes as pages to write on, and the app says why.
+- One undo takes the whole import away. A file that cannot be read changes nothing.
+- English and Czech wording. No new library.
+
+**Tested, by automatic tests on a computer**
+
+- Reading, cropping, number formats, damaged files, all three kinds of note, and on a computer the whole way through a real PDF.
+- By eye: files written by LibreOffice and openpyxl, drawn on a computer.
+
+**Still to test**
+
+- A file saved by Excel itself.
+- Choosing a file, and a large table, on a real tablet.
+
+**Not working, or not there**
+
+- Charts and pictures in a sheet, formulas that go on working, `.xls` files. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+### Stage 2: PowerPoint
+
+**Done**
+
+- Insert → PowerPoint slides. A note of pages asks how: as pages to write on, or as pictures, several to an ordinary page, that can be moved, resized and deleted. An endless note and a canvas take them as pictures.
+- Drawn: text with its lists, colours and sizes, pictures, shapes, lines and arrows, groups, tables, SmartArt, backgrounds, and all that comes from the design of the presentation.
+- One undo takes the whole import away. English and Czech wording. No new library.
+
+**Tested, by automatic tests on a computer**
+
+- Reading, damaged files, both ways of bringing slides in, and on a computer the whole way through a real PDF.
+- By eye, next to LibreOffice: 13 presentations, among them simple ones saved by PowerPoint and designs that come with LibreOffice.
+
+**Still to test**
+
+- A large presentation of real work.
+- Choosing a file, the question and moving slides as pictures, on a real tablet.
+
+**Not working, or not there**
+
+- Charts are an empty frame, and the app says so. Animations, shadows and old EMF pictures are missing. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Features in the note editor
 

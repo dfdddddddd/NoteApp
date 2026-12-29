@@ -29,7 +29,9 @@ import com.example.noteapp.sync.BrowserAnswer
 import com.example.noteapp.sync.BrowserProvider
 import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
+import com.example.noteapp.sync.JavaNasLine
 import com.example.noteapp.sync.KeptAccounts
+import com.example.noteapp.sync.NasProvider
 import com.example.noteapp.together.KeptSecret
 import com.example.noteapp.together.MeetingPlace
 import com.example.noteapp.together.OwnServer
@@ -111,7 +113,7 @@ fun desktopModule(kept: Path, cache: Path): Module = module {
         CloudProviders(
             listOf(SignInServer.GOOGLE, SignInServer.MICROSOFT).map {
                 BrowserProvider(it, get<Registrations>(), accounts, get(), get(), get<CoreConfig>().privateRoot, doors, JavaCrypto::randomBytes)
-            },
+            } + NasProvider(::JavaNasLine, get<SecretKeeper>().named("nas"), get(), get<CoreConfig>().privateRoot / "nas-trial"),
         )
     }
 

@@ -127,6 +127,7 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
                 locking = inject(),
                 maths = inject(),
                 assistantService = inject(),
+                deflate = inject<com.example.noteapp.core.di.CoreConfig>().deflate,
             )
         }
     }
