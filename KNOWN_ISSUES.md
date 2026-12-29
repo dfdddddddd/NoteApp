@@ -754,8 +754,8 @@ invisibly.
   the low-latency surface notes have, so the line may trail the pen a little more than in a note.
 * **Signs are drawn with the device's own serif letters.** On a device whose fonts lack one (∮ or ⋂, say)
   it would show as an empty box. It was looked at only with the fonts of the test environment.
-* **An integral over two variables** (`\iint x\,dx\,dy`) takes the first d as its own, and the second
-  as a product beside it. It is shown nearly right (the second d slanted), but the checker in milestone 14 will need it put right.
+* **An integral over a region that only has a name** (`\iint_D x\,dx\,dy`) is read and shown, but not solved or checked: the app does not
+  know what D is. Write the bounds, or a range such as `[0,1] \times [0,2]`.
 
 ## Limitations of what is built
 
@@ -1346,27 +1346,35 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
 - **It can only check what was read right.** A sign read wrong with great certainty makes a right line look
   wrong. Tap the sign to put it right and the lines are checked again.
 - **Two exercises one under the other may be taken for one working** when both use the same letter. Select one at a time.
-- **Matrices and vectors:** no eigenvectors, rank or elimination in a table; up to five rows. Two tables written so close that their brackets
+- **Matrices and vectors:** up to five rows. A table is turned row by row only when it holds numbers and no letters. Eigenvectors of three rows and
+  more need eigenvalues that are fractions. Two tables written so close that their brackets
   cross are misread. A name that the lines read together never explain is taken as a number, so *select the line `A = ...` as well*.
+- **Lines and planes** need a name and a colon (`p: 2x + y = 3`) and numbers that are fractions. In space a z has to be written somewhere.
+  `h(A)` is read as the rank only where A is a matrix.
 - **Physics with units:**
-  - The app does not know any formulas. Write the one you use. It then rearranges it and puts the numbers in.
+  - The app knows about 70 school formulas. It looks for one only when you ask, with `v = ?` or `v =`. If two fit and disagree, it gives no answer: write the one you mean.
   - The law has to be among the lines that were selected, and so do the numbers. A mistake is only found where both are there.
   - A line that is close to right counts as rounded: within 0.6 %, or half of the last digit written. `g` may be 9.8, 9.81 or 10 where no value is given.
-  - `20 °C` counts as 20 steps of a kelvin, which is right for differences only. For a gas write kelvins.
+  - Whether `20 °C` is a temperature or a difference is told by the letter: write `ΔT` for a difference. `Q = m c t` with `t = 20 °C` is worked out with 293.15 K.
   - A handwritten `s` that looks like a 5 is put right in `m/s`, but not right behind a number: `9.8 s` may be read as 9.85. Tap the sign.
-  - An angle that is looked for (`cos α = ...`) is checked, but not solved.
-- **Complex numbers:** `z^n = w` is solved up to n = 2, and a root that does not come out in whole numbers or fractions is not taken from a
-  number with `i`. An `i` that is a current is taken for the root of -1 unless something is given to it (`i = 2`).
-- **Differential equations:** solved where they can be separated, of the first order with y to the first power, and of the second with numbers
-  before y. Others are checked as far as a solution can be put in. A solution that is one of many is marked for its missing constant, not as wrong.
+  - Of the two angles with the same sine the app gives the one below 90°.
+- **Complex numbers:** a root or an angle that does not come out is rounded. Ellipses (`|z - a| + |z - b| = r`) are checked, but not solved.
+  `Re` and `Im` in handwriting may be read as two letters; tap the sign or type them. An `i` that is a current is taken for the root of -1 unless something is given to it (`i = 2`).
+- **Differential equations:** letters before y count as positive. With `x'' + 2δ x' + ω² x = 0` the app cannot know which of them is greater, so it
+  does not solve it; write numbers. It has to be written with a derivative: `(x + y) dx = x dy` alone is not taken for one. Two equations that hold
+  together need numbers before the functions. A solution that is one of many is marked for its missing constant, not as wrong.
 - **Probability:** the app cannot know that two events do not depend on each other. Write `P(A ∩ B) = P(A) P(B)` and it goes on from there.
-  Of the distributions it knows the binomial one, written `X ~ Bi(n, p)`. No tables of frequencies, no normal distribution.
+  Distributions are written `Bi(n, p)`, `N(μ, σ²)`, `Po(λ)`, `Hg(N, K, n)`, `Exp(λ)` and `U(a, b)`. The second number of N is the variance: `N(100, 15^2)`.
+- **Tables and tests:** the two rows have to be the first two lines, `x = 1, 2, 3` and `n = 4, 5, 6` (or `p`, or `y`), three numbers or more. Tests are
+  two-sided. The app does not check whether a test may be used at all.
 - **Rows of numbers:** the first line has to be the numbers with commas, three or more. `s` is divided by n - 1 and `σ` by n when the app solves;
   when it checks, both are right for either.
 - **`n` over `k` looks like a vector** and is taken for one only beside others that are clearly vectors.
 - **Solutions with a period** (`x = π/6 + 2kπ`, in degrees `x = 30° + k·360°`) are found and checked when the angle is a multiple of x
-  plus a number, and the letter is k, n, m or l. Not built: only the solutions in an interval such as `0 ≤ x ≤ 2π`, and
-  inequalities with a sine.
+  plus a number, and the letter is k, n, m or l. A range such as `0 ≤ x ≤ 2π` has to
+  stand right above or below the equation, before the first step.
+- **Two curves** (`x² + y² = 25, x² - y² = 7`): solved only where one letter can stand alone without a root. Where it is not, or where
+  there is no solution, the lines in between are *not certain*.
 - **An equation that is so for a whole stretch and has several absolute values** (`|x + 1| + |x - 2| = 3`) is not solved.
 - **Several letters:** products are found by a common factor, `a² - b²`, and terms of one degree in two letters. `x + y = 3` alone is
   not solved for either letter. A formula is turned round for at most five letters; an even root there means the positive one.
@@ -1379,8 +1387,9 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
   the sheet says so. `2(x + 1) - 6 =` is simplified instead. Write the `= 0` if you want it solved.
 - **Not every integral can be solved.** The app knows the ways taught at school and in a first university course. For one
   with bounds it then gives a decimal number and says so; for one without it says that it cannot. It can still check your steps.
-- **Some ways of writing calculus are *not certain***: a substitution the other way round (`x = sin t`), `d/dx` before a
-  sum without brackets, double integrals, partial derivatives, `dy/y = 2 dx` without the equation it comes from.
+- **Some ways of writing calculus are *not certain***: `d/dx` before a sum without brackets, polar coordinates in a double integral,
+  `dy/y = 2 dx` without the equation it comes from.
+- **Lowest and highest points of a function of two letters** are not looked for; only its slopes are given.
 - **A solution may look different from the one in the book**: `ln|x| - ln|x + 1|` where the book has one logarithm. Both are right,
   and the checker accepts either.
 - **What is found by trying numbers may miss a solution** that is very far from zero (beyond 100,000) or very

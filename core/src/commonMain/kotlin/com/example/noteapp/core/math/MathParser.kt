@@ -285,15 +285,19 @@ class MathParser(private val decimalComma: Boolean = false) {
             if (closed) awaited++
             val body = if (startsFactor() || closed && SUMS[peek()]?.canLead == true) (if (closed) sum() else product()) else null
             val variable = if (closed) { awaited--; if (!differentialAt(at) || isMultiplied(at)) fail(MathParse.Problem.UNEXPECTED); differential() } else null
+            // `\iint x dx dy` ends in as many as it has signs.
+            val more = ArrayList<MathExpr.Differential>()
+            while (variable != null && more.size + 1 < sign.count && differentialAt(at) && startsVariable(tokens.getOrNull(at + 1)?.text)) more += differential()
             insideIntegral = outer
             depth--
-            return MathExpr.Integral(sign, lower, upper, body, variable).from(start)
+            return MathExpr.Integral(sign, lower, upper, body, variable, more).from(start)
         }
 
         /** Whether a dx comes for the integral that has just begun, before whatever it stands in ends. */
         private fun isClosedByDifferential(): Boolean {
             var nested = 0
-            var open = 1
+            // Those that are open, each with how many d it may have.
+            val open = arrayListOf(1)
             var i = at
             while (i < tokens.size) {
                 val text = tokens[i].text
@@ -302,11 +306,15 @@ class MathParser(private val decimalComma: Boolean = false) {
                     tokens[i].side == Side.RIGHT || text == "}" || text in BRACKETS.values || text.startsWith("\\end") -> if (--nested < 0) return false
                     nested > 0 -> Unit
                     text in RELATIONS || text == "," || text == ";" || text == "&" || text == "\\\\" -> return false
-                    text in INTEGRALS -> open++
+                    text in INTEGRALS -> open += INTEGRALS.getValue(text).count
                     differentialAt(i, integral = true) -> {
-                        if (!isMultiplied(i) && --open == 0) return true
                         // The d has been counted. What it is of may be a letter d as well.
-                        if (isVariable(tokens.getOrNull(i + 1)?.text)) i++
+                        fun skip() { if (isVariable(tokens.getOrNull(i + 1)?.text)) i++ }
+                        if (!isMultiplied(i)) {
+                            if (open.size == 1) return true
+                            skip()
+                            repeat(open.removeAt(open.lastIndex) - 1) { if (differentialAt(i + 1, integral = true)) { i++; skip() } }
+                        } else skip()
                     }
                 }
                 i++
@@ -459,7 +467,8 @@ class MathParser(private val decimalComma: Boolean = false) {
                     val degree = if (peek() == "[") { at++; within { listing() }.also { expect("]") } } else null
                     MathExpr.Root(argument(), degree)
                 }
-                "\\square" -> MathExpr.Missing()
+                // `v = ?`
+                "\\square", "?" -> MathExpr.Missing()
                 "\\partial" -> { at = start; differential() }
                 in ACCENTS -> MathExpr.Accent(ACCENTS.getValue(text), argument())
                 in STYLES -> {
@@ -533,7 +542,7 @@ class MathParser(private val decimalComma: Boolean = false) {
                         else -> null
                     }
                 }
-                if (kind != null) return MathExpr.Matrix(plain.rows, kind).from(start)
+                if (kind != null) return MathExpr.Matrix(plain.rows, kind, plain.bar).from(start)
             }
             return MathExpr.Group(open, body, close).from(start)
         }
@@ -543,9 +552,15 @@ class MathParser(private val decimalComma: Boolean = false) {
             val name = tokens[at++].text.substring(7).dropLast(1)
             val kind = if (name == "array") MathExpr.Matrix.Kind.PLAIN else MathExpr.Matrix.Kind.entries.firstOrNull { it.environment == name }
                 ?: run { at = start; fail(MathParse.Problem.UNKNOWN_SIGN) }
-            if (name == "array" && take("{")) while (!take("}")) { if (at >= tokens.size) fail(MathParse.Problem.NOT_CLOSED); at++ }
+            var bar: Int? = null
+            if (name == "array" && take("{")) {
+                var columns = 0
+                while (!take("}")) { if (at >= tokens.size) fail(MathParse.Problem.NOT_CLOSED); if (tokens[at].text == "|") { if (columns > 0) bar = columns } else columns++; at++ }
+            }
             val rows = arrayListOf(ArrayList<MathExpr>())
             while (true) {
+                // Written by hand, the bar is a column by itself.
+                if (peek() == "|" && tokens.getOrNull(at + 1)?.text.let { it == "&" || it == "\\\\" || it?.startsWith("\\end{") == true }) { at++; if (rows.last().isNotEmpty()) bar = rows.last().size; if (take("&")) continue }
                 val cell = if (peek() == "&" || peek() == "\\\\" || peek()?.startsWith("\\end{") == true) MathExpr.Missing().from(at) else within { listing() }
                 rows.last() += cell
                 if (take("&")) continue
@@ -558,7 +573,7 @@ class MathParser(private val decimalComma: Boolean = false) {
             }
             expect("\\end{$name}")
             val width = rows.maxOf { it.size }
-            return MathExpr.Matrix(rows.map { row -> row + List(width - row.size) { MathExpr.Missing() } }, kind).from(start)
+            return MathExpr.Matrix(rows.map { row -> row + List(width - row.size) { MathExpr.Missing() } }, kind, bar?.takeIf { it < width }).from(start)
         }
     }
 

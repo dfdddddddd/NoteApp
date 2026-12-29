@@ -121,7 +121,7 @@ class MathLayout(private val glyphs: MathGlyphs) {
             val lowered = raised(sign, axis(size) - (sign.ascent - sign.descent) / 2)
             row(
                 scripts(lowered, expr.lower, expr.upper, size, apart = true), space(size * 0.12f), expr.body?.let { set(it, size) },
-                expr.variable?.let { space(size * 0.18f) }, expr.variable?.let { set(it, size) },
+                *listOfNotNull(expr.variable).plus(expr.more).flatMap { listOf(space(size * 0.18f), set(it, size)) }.toTypedArray(),
             )
         }
         is MathExpr.Differential -> row(scripts(text(if (expr.partial) "∂" else "d", size), null, expr.order, size), expr.of?.let { set(it, size) })
@@ -261,7 +261,12 @@ class MathLayout(private val glyphs: MathGlyphs) {
                 listOf(space((if (i > 0) size * 0.7f else 0f) + if (left) 0f else slack / 2), cell, space(if (left) slack else slack / 2))
             })
         }
-        val body = stack(lines, size * 0.45f, size)
+        val table = stack(lines, size * 0.45f, size)
+        val body = if (matrix.bar == null) table else Box(table.width, table.ascent, table.descent) { x, y, out ->
+            table.draw(x, y, out)
+            val at = x + widths.take(matrix.bar).sum() + (matrix.bar - 0.5f) * size * 0.7f
+            out += MathPicture.Line(floatArrayOf(at, at), floatArrayOf(y - table.ascent, y + table.descent), thick(size))
+        }
         val (open, close) = when (matrix.kind) {
             MathExpr.Matrix.Kind.PLAIN -> MathExpr.Bracket.NONE to MathExpr.Bracket.NONE
             MathExpr.Matrix.Kind.ROUND -> MathExpr.Bracket.ROUND to MathExpr.Bracket.ROUND

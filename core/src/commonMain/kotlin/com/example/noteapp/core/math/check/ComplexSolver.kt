@@ -49,18 +49,21 @@ internal object ComplexSolver {
 
     /** `z^2 + 2z + 5 = 0`: whoever calls it z does not mind that no real number solves it. */
     fun isMeant(line: MathExpr): Boolean = try {
-        line is MathExpr.Relation && line.first != null && line.links.size == 1 && Run().polynomial(line)?.let { (name, all) -> name == "z" && all.size == 3 && all.all { it.isReal } && Run.discriminant(all).re.sign < 0 } == true
+        ComplexFunctions.isMeant(line) || line is MathExpr.Relation && line.first != null && (line.links.size == 1 && Run().polynomial(line)?.let { (name, all) -> name == "z" && (all.size > 3 || all.size == 3 && all.all { it.isReal } && Run.discriminant(all).re.sign < 0) } == true || ComplexSets.of(line, 0, ComplexMeaning(false)) != null)
     } catch (_: Unclear) { false } catch (_: ArithmeticException) { false }
 
     /** The first line there is something to be done with, and what was given above it. */
     fun problem(lines: List<MathExpr>): List<MathExpr> {
+        val functions = ComplexFunctions()
+        val defined = lines.filter(functions::define)
+        if (defined.isNotEmpty() && defined.size < lines.size) return defined + problem(lines - defined.toSet())
         val at = lines.indexOfFirst { !(it is MathExpr.Relation && it.links.size == 1 && isLetter(it.first) && literal(it.links[0].body) != null) }
         if (at < 0) return lines.takeLast(1)
         val line = lines[at]
         val given = lines.take(at).mapNotNullTo(HashSet()) { (it as MathExpr.Relation).first?.let(MathPrinter::latex) }
         // Nothing to look for in it: it is worked out, whatever is said to come out.
         fun isSum(of: MathExpr) = !of.has { isLetter(it) && MathPrinter.latex(it) !in given }
-        val task = if (line !is MathExpr.Relation) line else if (isLetter(line.first)) MathExpr.Relation(line.first, line.links.take(1)) else if (line.first != null && (line.links.size > 1 || isSum(line))) line.first else line
+        val task = if (line !is MathExpr.Relation || ComplexSets.of(line, 0, ComplexMeaning(false)) != null) line else if (isLetter(line.first)) MathExpr.Relation(line.first, line.links.take(1)) else if (line.first != null && (line.links.size > 1 || isSum(line))) line.first else line
         return lines.take(at) + task
     }
 
@@ -93,12 +96,21 @@ internal object ComplexSolver {
         private fun same(a: MathExpr, b: MathExpr) = MathPrinter.latex(a) == MathPrinter.latex(b)
         private fun number(of: Long) = MathExpr.Number("$of")
 
-        fun solve(lines: List<MathExpr>): List<SolvedStep>? {
+        fun solve(all: List<MathExpr>): List<SolvedStep>? {
+            val functions = ComplexFunctions()
+            val lines = all.dropLast(1).filterNot(functions::define) + all.last()
             for (line in lines.dropLast(1)) (line as MathExpr.Relation).let { known[MathPrinter.latex(it.first!!)] = literal(it.links[0].body)!! }
-            val task = lines.last()
-            steps += SolvedStep(Step.GIVEN, task)
-            if (task !is MathExpr.Relation) return worked(task, null)
+            val written = lines.last()
+            val task = functions.put(written)
+            steps += SolvedStep(Step.GIVEN, written)
+            ComplexSets.solve(task)?.let { return steps + it }
+            if (task !is MathExpr.Relation) {
+                functions.worked(task, null)?.let { return steps + it }
+                if (task !== written) steps += SolvedStep(Step.PUT_IN, MathExpr.Relation(null, listOf(equal(task))))
+                return worked(task, null)
+            }
             val body = task.links.singleOrNull()?.body ?: return null
+            if (isLetter(task.first)) functions.worked(body, task.first)?.let { return steps + it }
             if (isLetter(task.first) && MathPrinter.latex(task.first!!) !in letters(body)) return literal(body)?.let { polar(task.first, it) } ?: if ((letters(body) - known.keys).isEmpty()) worked(body, task.first) else null
             if (task.first == null) return null
             return equation(task)
@@ -275,14 +287,14 @@ internal object ComplexSolver {
                 else List(maxOf(all.size, one.size)) { (all.getOrNull(it) ?: ZERO).let { sum -> (one.getOrNull(it) ?: ZERO).let { more -> if (term.sign == Sum.Sign.MINUS) sum - more else sum + more } } }
             }
             of is MathExpr.Product -> if (of.factors.any { it.times == Times.DIVIDED || it.times == Times.COLON || it.times == Times.SLASH }) null else of.factors.fold(listOf(ONE) as List<Gauss>?) { all, it -> coefficients(it.body, x)?.let { one -> all?.let { a -> times(a, one) } } }
-            of is MathExpr.Power -> (of.exponent as? MathExpr.Number)?.digits?.toIntOrNull()?.takeIf { it in 0..4 }?.let { up -> coefficients(of.base, x)?.let { base -> (0 until up).fold(listOf(ONE)) { all, _ -> times(all, base) } } }
+            of is MathExpr.Power -> (of.exponent as? MathExpr.Number)?.digits?.toIntOrNull()?.takeIf { it in 0..12 }?.let { up -> coefficients(of.base, x)?.let { base -> (0 until up).fold(listOf(ONE)) { all, _ -> times(all, base) } } }
             of is MathExpr.Fraction -> coefficients(of.under, x)?.singleOrNull()?.takeIf { !it.isZero }?.let { by -> coefficients(of.over, x)?.map { it / by } }
             else -> null
         }
         private fun times(a: List<Gauss>, b: List<Gauss>) = List(a.size + b.size - 1) { k -> a.indices.filter { k - it in b.indices }.fold(ZERO) { sum, i -> sum + a[i] * b[k - i] } }
 
         private fun equation(line: MathExpr.Relation): List<SolvedStep>? {
-            val (key, all) = polynomial(line) ?: return null
+            val (key, all) = polynomial(line) ?: return ComplexFunctions.exponential(line)?.let { steps + it }
             val name = MathSolver.name(key)
             fun says(of: MathExpr, isExact: Boolean = true) = MathExpr.Relation(name, listOf(equal(of, isExact)))
             fun power(at: Int): MathExpr? = when (at) { 0 -> null; 1 -> name; else -> MathExpr.Power(name, number(at.toLong())) }
@@ -292,6 +304,12 @@ internal object ComplexSolver {
             fun add(step: Step, line: MathExpr, by: MathExpr? = null) { if (!same(line, steps.last().line)) steps += SolvedStep(step, line, by) }
             val none = Gauss(Rational.ZERO)
             when {
+                all.size > 3 && all.subList(1, all.size - 1).all { it.isZero } -> {
+                    val value = (none - all[0]) / all.last()
+                    add(Step.COLLECT, MathExpr.Relation(power(all.size - 1), listOf(equal(value.written()))))
+                    return steps + if (value.isZero) listOf(SolvedStep(Step.RESULT, says(number(0)))) else ComplexFunctions.roots(name, value, all.size - 1)
+                }
+                all.size > 3 && all.all { it.isReal } -> return factored(name, all.map { it.re })?.let { found -> add(Step.TO_ZERO, MathExpr.Relation(side(0), listOf(equal(number(0))))); steps + found }
                 all.size == 2 -> {
                     add(Step.COLLECT, MathExpr.Relation(side(1), listOf(equal((none - all[0]).written()))))
                     if (all[1] == ONE) return steps
@@ -305,7 +323,7 @@ internal object ComplexSolver {
                     val square = (none - all[0]) / all[2]
                     add(Step.COLLECT, MathExpr.Relation(power(2), listOf(equal(square.written()))))
                     if (square.isZero) return steps + SolvedStep(Step.RESULT, says(number(0)))
-                    val root = square.root()?.written() ?: if (square.isReal) Polynomial.sum(listOf(1 to withI(surd(if (square.re.sign < 0) -square.re else square.re) ?: return null, square.re.sign < 0))) else return null
+                    val root = square.root()?.written() ?: if (square.isReal) Polynomial.sum(listOf(1 to withI(surd(if (square.re.sign < 0) -square.re else square.re) ?: return null, square.re.sign < 0))) else return steps + ComplexFunctions.roots(name, square, 2)
                     return steps + SolvedStep(Step.RESULT, says(double(null, root)))
                 }
                 all.size == 3 && all.all { it.isReal } -> {
@@ -341,6 +359,22 @@ internal object ComplexSolver {
                 }
             }
             return null
+        }
+
+        /** By the roots that are fractions, until no more than a square is left. */
+        private fun factored(name: MathExpr, all: List<Rational>): List<SolvedStep>? {
+            val whole = Polynomial(all)
+            val factors = MathSolver.factored(whole, name) ?: return null
+            val (roots, rest) = whole.exactRoots()
+            val found = roots.distinct().mapTo(ArrayList<MathExpr>()) { MathSolver.number(it) }
+            if (rest.degree > 2) return null
+            if (rest.degree > 0) {
+                val equation = MathExpr.Relation(rest.written(name), listOf(equal(number(0))))
+                val last = Run().solve(listOf(equation))?.last()?.line as? MathExpr.Relation ?: (MathSolver.solve(equation)?.lastOrNull { it.step == Step.RESULT }?.line ?: return null)
+                val sides = (if (last is MathExpr.Listing) last.items else listOf(last)).map { (it as? MathExpr.Relation)?.links?.singleOrNull()?.body ?: return null }
+                found += sides.flatMap(ComplexMeaning::choices)
+            }
+            return listOf(SolvedStep(Step.FACTOR, MathExpr.Relation(factors, listOf(equal(number(0))))), SolvedStep(Step.RESULT, MathSolver.list(found.mapIndexed { i, it -> MathExpr.Relation(if (found.size == 1) name else MathExpr.Subscript(name, number(i + 1L)), listOf(equal(it))) })))
         }
 
         private fun withI(of: MathExpr, isNeeded: Boolean): MathExpr = if (!isNeeded) of else if (of == number(1)) ComplexMeaning.I else MathExpr.Product(((of as? MathExpr.Product)?.factors ?: listOf(Factor(Times.NOTHING, of))) + Factor(Times.NOTHING, ComplexMeaning.I))

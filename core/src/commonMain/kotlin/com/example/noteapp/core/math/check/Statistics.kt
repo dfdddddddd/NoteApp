@@ -10,8 +10,10 @@ import com.example.noteapp.core.math.MathExpr.Relation.Sign
 import com.example.noteapp.core.math.MathExpr.Sum
 import com.example.noteapp.core.math.MathPrinter
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** What may happen: `A`, not `A`, `A` and `B`, `X >= 2`. */
@@ -79,9 +81,19 @@ internal data class Chance(val of: Event, val given: Event? = null) {
     }
 }
 
-/** `X ~ Bi(n, p)` */
-internal class Repeated(val counted: String, val n: Int, val p: Double, val written: Pair<MathExpr, MathExpr>) {
-    fun chance(k: Int): Double = if (k > n) 0.0 else (0 until k).fold(1.0) { all, i -> all * (n - i) / (i + 1) } * p.pow(k) * (1 - p).pow(n - k)
+/** What comes in whole numbers: `X ~ Bi(n, p)`, `Po(3)`, or `Hg(N, K, n)` where n are drawn from N of which K are meant. [most] is null where there is no end to it. */
+internal class Repeated(val counted: String, val kind: Kind, val most: Int?, val written: List<MathExpr>, val numbers: List<Double>) {
+    enum class Kind { TRIES, POISSON, DRAWN }
+
+    val mean = when (kind) { Kind.TRIES -> numbers[0] * numbers[1]; Kind.POISSON -> numbers[0]; Kind.DRAWN -> numbers[2] * numbers[1] / numbers[0] }
+    val variance = when (kind) { Kind.TRIES -> mean * (1 - numbers[1]); Kind.POISSON -> mean; Kind.DRAWN -> mean * (1 - numbers[1] / numbers[0]) * (numbers[0] - numbers[2]) / (numbers[0] - 1) }
+
+    fun chance(k: Int): Double = if (most != null && k > most) 0.0 else when (kind) {
+        Kind.TRIES -> ways(numbers[0].toInt(), k) * numbers[1].pow(k) * (1 - numbers[1]).pow(numbers[0].toInt() - k)
+        Kind.POISSON -> (1..k).fold(exp(-numbers[0])) { all, i -> all * numbers[0] / i }
+        Kind.DRAWN -> ways(numbers[1].toInt(), k) * ways((numbers[0] - numbers[1]).toInt(), numbers[2].toInt() - k) / ways(numbers[0].toInt(), numbers[2].toInt())
+    }
+    private fun ways(n: Int, k: Int) = if (k !in 0..n) 0.0 else (0 until k).fold(1.0) { all, i -> all * (n - i) / (i + 1) }
 }
 
 /**
@@ -159,12 +171,18 @@ internal class Cases(events: Collection<Event>) {
 }
 
 /** What numbers have in common. */
-internal class Data(val numbers: List<MathExpr>, val values: List<Double>) {
-    val mean = values.average()
-    val squares = values.sumOf { (it - mean).pow(2) }
-    val size = values.size
-    val median: Double = values.sorted().let { (it[(size - 1) / 2] + it[size / 2]) / 2 }
-    val mode: Double? = values.groupingBy { it }.eachCount().let { all -> all.values.max().let { most -> all.filter { it.value == most }.keys.singleOrNull() } }
+internal class Data(val numbers: List<MathExpr>, val values: List<Double>, /** How often each is there, or how likely it is. */ val often: List<Double>? = null, val written: List<MathExpr>? = null) {
+    private val weights = often ?: values.map { 1.0 }
+    private val whole = weights.sum()
+    val mean = values.zip(weights) { x, n -> x * n }.sum() / whole
+    val squares = values.zip(weights) { x, n -> (x - mean).pow(2) * n }.sum()
+    val variance = squares / whole
+    val size = whole.roundToInt()
+    val median: Double = values.zip(weights).sortedBy { it.first }.let { all ->
+        fun at(place: Double): Double { var sum = 0.0; for ((x, n) in all) { sum += n; if (sum > place - 1e-9) return x }; return all.last().first }
+        if (often == null || size > 1) (at(((size + 1) / 2).toDouble()) + at((size / 2 + 1).toDouble())) / 2 else at(0.5)
+    }
+    val mode: Double? = values.zip(weights).groupBy { it.first }.mapValues { (_, all) -> all.sumOf { it.second } }.let { all -> all.values.max().let { most -> all.filter { it.value == most }.keys.singleOrNull() } }
 
     companion object {
         fun of(line: MathExpr): Data? {
@@ -184,7 +202,10 @@ internal class Data(val numbers: List<MathExpr>, val values: List<Double>) {
 }
 
 /** Reads what has a name of its own in statistics as a letter. */
-internal class StatisticsMeaning {
+internal class StatisticsMeaning(private val facts: (MathExpr) -> List<Double>? = { null }) {
+    /** What [facts] had an answer for, by the letter that stands for it. */
+    val found = HashMap<String, List<Double>>()
+    private val names = LinkedHashMap<String, MathExpr>()
     /** What the letters stand for. */
     val chances = LinkedHashMap<String, Chance>()
     /** `E(X)` and `D(X)` */
@@ -195,6 +216,7 @@ internal class StatisticsMeaning {
     fun key(expr: MathExpr): String? = rewritten(expr).let { if (it is MathExpr.Symbol || it is MathExpr.Subscript) (try { meaning.of(it) } catch (_: Unclear) { null } as? Calc.Var)?.name else null }
 
     private fun rewritten(expr: MathExpr): MathExpr {
+        fact(expr)?.let { return it }
         chance(expr)?.let { return named(it) }
         statistic(expr)?.let { return it }
         if (expr !is MathExpr.Product) return expr.rebuilt(::rewritten)
@@ -203,11 +225,16 @@ internal class StatisticsMeaning {
         while (i < expr.factors.size) {
             val (times, body) = expr.factors[i]
             val pair = expr.factors.getOrNull(i + 1)?.let { MathExpr.Product(listOf(Factor(Times.NOTHING, body), it)) }
-            val made = pair?.let { chance(it)?.let(::named) ?: expected(it) }
+            val made = pair?.takeIf { (it.factors[1].body as? MathExpr.Group)?.open == Bracket.ROUND && it.factors[1].times == Times.NOTHING }?.let { fact(it) ?: chance(it)?.let(::named) ?: expected(it) }
             out += Factor(times, made ?: rewritten(body))
             i += if (made != null) 2 else 1
         }
         return out.singleOrNull()?.body ?: MathExpr.Product(out)
+    }
+
+    private fun fact(expr: MathExpr): MathExpr? {
+        val values = facts(expr)?.takeIf { it.isNotEmpty() } ?: return null
+        return names.getOrPut(Table.plain(expr)) { MathExpr.Subscript(MathExpr.Symbol("q"), MathExpr.Number("${800 + names.size}")) }.also { found[MathPrinter.latex(it)] = values }
     }
 
     private fun named(chance: Chance): MathExpr {
@@ -242,52 +269,66 @@ internal class StatisticsMeaning {
 
         /** `X ~ Bi(5, 0.3)` */
         fun repeated(line: MathExpr): Repeated? {
-            val relation = (line as? MathExpr.Relation)?.takeIf { it.links.size == 1 && it.links[0].sign == Sign.SIMILAR } ?: return null
-            val factors = (relation.links[0].body as? MathExpr.Product)?.factors ?: return null
-            val counted = (relation.first as? MathExpr.Symbol)?.name?.uppercase() ?: return null
-            if ((factors[0].body as? MathExpr.Symbol)?.name != "B" || factors.size > 3) return null
-            val both = ((factors.last().body as? MathExpr.Group)?.body as? MathExpr.Listing)?.items?.takeIf { it.size == 2 } ?: return null
-            val n = Data.number(both[0])?.takeIf { it % 1 == 0.0 && it in 1.0..1000.0 } ?: return null
-            val p = Data.number(both[1])?.takeIf { it in 0.0..1.0 } ?: return null
-            return Repeated(counted, n.toInt(), p, both[0] to both[1])
+            val (counted, name, written) = Spread.named(line) ?: return null
+            val numbers = written.map { Spread.worth(it) ?: return null }
+            fun isWhole(of: Double, atMost: Double) = of % 1 == 0.0 && of in 0.0..atMost
+            return when {
+                name in setOf("B", "Bi", "Bin") && numbers.size == 2 && isWhole(numbers[0], 1000.0) && numbers[0] >= 1 && numbers[1] in 0.0..1.0 -> Repeated(counted, Repeated.Kind.TRIES, numbers[0].toInt(), written, numbers)
+                name in setOf("Po", "Pois", "P") && numbers.size == 1 && numbers[0] > 0 && numbers[0] < 500 -> Repeated(counted, Repeated.Kind.POISSON, null, written, numbers)
+                name in setOf("Hg", "H", "Hyp") && numbers.size == 3 && isWhole(numbers[0], 1000.0) && numbers[0] >= 2 && isWhole(numbers[1], numbers[0]) && isWhole(numbers[2], numbers[0]) -> Repeated(counted, Repeated.Kind.DRAWN, minOf(numbers[1], numbers[2]).toInt(), written, numbers)
+                else -> null
+            }
         }
 
         /** Whether [lines] are about how likely something is, or about a row of numbers. */
-        fun isAbout(lines: List<MathExpr>): Boolean = lines.any { line -> repeated(line) != null || line.has { chance(it) != null } } ||
-            lines.firstOrNull()?.let(Data::of) != null && lines.drop(1).let { rest -> rest.isEmpty() || rest.any { line -> line.has { statistic(it) != null } } } ||
-            lines.any { line -> (if (line is MathExpr.Relation) line.first else line).let { it is Accent && it.body == MathExpr.Symbol("x") && statistic(it) == MEAN } }
+        fun isAbout(lines: List<MathExpr>): Boolean = Facts.isAbout(lines) || lines.any { line -> repeated(line) != null || line.has { chance(it) != null } } ||
+            lines.firstOrNull()?.let(Data::of) != null && lines.drop(1).let { rest -> rest.isEmpty() || rest.any { line -> line.has { statistic(it) != null || it == MathExpr.Symbol("alpha") || it == MathExpr.Subscript(MathExpr.Symbol("mu"), MathExpr.Number("0")) || it == MathExpr.Subscript(MathExpr.Symbol("H"), MathExpr.Number("0")) } } } ||
+            lines.flatMap(Flow::items).any { line -> (if (line is MathExpr.Relation) line.first else line).let { it is Accent && it.body == MathExpr.Symbol("x") && statistic(it) == MEAN } }
     }
 }
 
 /** Goes through working about likelihoods and rows of numbers. */
 internal class Statistics(lines: List<MathExpr>) {
-    private val by = StatisticsMeaning()
-    private val data: Data? = lines.firstOrNull()?.let(Data::of)
+    private val facts = Facts(lines, { values(it).firstOrNull()?.first }, ::given)
+    private val by = StatisticsMeaning(facts::of)
+    private val table = facts.table
+    private val data: Data? = (if (table?.kind == Table.Kind.EXPECTED) null else table?.weighted) ?: if (table != null) null else lines.firstOrNull()?.let(Data::of)
+    /** Then sigma is that of all there are, and not of the numbers that were drawn. */
+    private val isTested = lines.any { line -> line.has { it == MathExpr.Symbol("alpha") || it is MathExpr.Subscript && it.index == MathExpr.Number("0") && (it.base == MathExpr.Symbol("mu") || it.base == MathExpr.Symbol("H")) } }
+    /** Which of several customs the working follows. */
+    private val chosen = HashMap<String, Double>()
     private val repeated: Repeated? = lines.firstNotNullOfOrNull { StatisticsMeaning.repeated(it) }
     val cases: Cases
     private val known = HashMap<String, Pair<Double, Int>>()
+    private fun given(name: String): Double? = known[name]?.first ?: if (name == Facts.S && data != null && data.size > 1) sqrt(data.squares / (data.size - 1)) else if (name == Facts.SIGMA) null else value(name)
     /** Divided by how many there are, or by one less: whoever writes it decides. */
-    private val deviations = StatisticsMeaning.DEVIATIONS.associate { MathPrinter.latex(it) to (if (data == null) emptyList() else listOfNotNull(sqrt(data.squares / data.size), if (data.size > 1) sqrt(data.squares / (data.size - 1)) else null)).toMutableList() }
+    private val deviations = StatisticsMeaning.DEVIATIONS.associate { MathPrinter.latex(it) to (if (data == null || isTested && it.base == MathExpr.Symbol("sigma")) emptyList() else listOfNotNull(sqrt(data.squares / data.size), if (data.size > 1) sqrt(data.squares / (data.size - 1)) else null)).toMutableList() }
     private var end: Pair<MathExpr, Double>? = null
     private val told = ArrayList<Pair<Chance, Int>>()
 
     init {
         val events = ArrayList<Event>()
-        for (line in lines) line.has { part -> StatisticsMeaning.chance(part)?.let { events += it.of; if (it.given != null) events += it.given }; false }
+        for (line in lines) line.has { part -> StatisticsMeaning.chance(part)?.takeIf { facts.spread == null || Spread.between(part) == null }?.let { events += it.of; if (it.given != null) events += it.given }; false }
         cases = Cases(events)
         if (!cases.isPossible) throw Unclear()
         repeated?.let { of -> if (events.any { it.counted.isNotEmpty() }) cases.know(of) }
     }
 
+    fun number(name: String): Double? = given(name)
+    fun halves() = facts.halves()
+    /** What an expression comes to, with all that was said so far. */
+    fun worth(of: MathExpr): Double? = values(of).firstOrNull()?.first
+
     /** What was said of how likely something is. */
     fun known(): List<Pair<Chance, Double>> = told.map { (chance, _) -> chance to cases.value(chance)!! }
 
-    fun value(name: String): Double? = by.chances[name]?.let(cases::value) ?: known[name]?.first ?: by.means[name]?.let { counted -> repeated?.takeIf { it.counted == counted }?.let { if (name.startsWith("E")) it.n * it.p else it.n * it.p * (1 - it.p) } } ?: when (name) {
+    fun value(name: String): Double? = by.chances[name]?.let(cases::value) ?: known[name]?.first ?: by.means[name]?.let { counted -> repeated?.takeIf { it.counted == counted }?.let { if (name.startsWith("E")) it.mean else it.variance } } ?: when (name) {
         MathPrinter.latex(StatisticsMeaning.MEAN) -> data?.mean
         MathPrinter.latex(StatisticsMeaning.MEDIAN) -> data?.median
         MathPrinter.latex(StatisticsMeaning.MODE) -> data?.mode
-        "n" -> data?.size?.toDouble() ?: repeated?.n?.toDouble()
-        "p" -> repeated?.p
+        "n" -> data?.size?.toDouble() ?: repeated?.takeIf { it.kind != Repeated.Kind.POISSON }?.let { if (it.kind == Repeated.Kind.TRIES) it.numbers[0] else it.numbers[2] }
+        "p" -> repeated?.takeIf { it.kind == Repeated.Kind.TRIES }?.numbers?.get(1)
+        "\\lambda" -> repeated?.takeIf { it.kind == Repeated.Kind.POISSON }?.mean
         else -> null
     }
 
@@ -295,17 +336,28 @@ internal class Statistics(lines: List<MathExpr>) {
     private fun values(expr: MathExpr): List<Pair<Double, Map<String, Double>>> {
         val calc = try { by.of(expr) } catch (_: Unclear) { return emptyList() }
         val ways = calc.vars.fold(listOf(emptyMap<String, Double>())) { all, name ->
-            val some = deviations[name]?.takeIf { it.isNotEmpty() && name !in known } ?: listOf(value(name) ?: return emptyList())
+            val some = by.found[name]?.let { all -> chosen[name]?.let(::listOf) ?: all } ?: deviations[name]?.takeIf { it.isNotEmpty() && name !in known } ?: listOf(value(name) ?: return emptyList())
             all.flatMap { way -> some.map { way + (name to it) } }
         }
-        return ways.mapNotNull { way -> try { calc.at(way.mapValues { Measured(it.value, abs(it.value) * 1e-16) }).value.takeIf { it.isFinite() }?.let { it to way.filterKeys { name -> name in deviations } } } catch (_: OutOfReach) { null } }
+        return ways.mapNotNull { way -> try { calc.at(way.mapValues { Measured(it.value, abs(it.value) * 1e-16) }).value.takeIf { it.isFinite() }?.let { it to way.filterKeys { name -> name in deviations || (by.found[name]?.size ?: 0) > 1 } } } catch (_: OutOfReach) { null } }
     }
 
     fun next(at: Int, line: MathExpr): LineCheck {
-        if (at == 0 && data != null) return LineCheck(Verdict.START)
+        if (at == 0 && data != null || at < 2 && table != null) return LineCheck(if (at == 1 && table?.kind == Table.Kind.LIKELY && abs(table.y.values.sum() - 1) > 0.011) Verdict.WRONG else Verdict.START)
         if (line is MathExpr.Listing) return line.items.map { next(at, it) }.let { all -> all.firstOrNull { it.verdict == Verdict.WRONG } ?: all.firstOrNull { it.verdict != Verdict.START } ?: all.last() }
-        if (StatisticsMeaning.repeated(line) != null) return LineCheck(Verdict.START)
+        if (StatisticsMeaning.repeated(line) != null || Spread.of(line) != null) return LineCheck(Verdict.START)
         if (line !is MathExpr.Relation) { end = values(line).firstOrNull()?.let { line to it.first }; return LineCheck(Verdict.START) }
+        if (facts.seek(line)) return LineCheck(Verdict.START)
+        // `H_0: mu = 50`
+        (line.first as? MathExpr.Product)?.factors?.takeIf { it.size == 2 && it[1].times == Times.COLON && (it[0].body as? MathExpr.Subscript)?.base == MathExpr.Symbol("H") }?.let { (name, of) ->
+            val value = line.links.singleOrNull()?.takeIf { it.sign == Sign.EQUAL }?.body?.let { values(it).firstOrNull()?.first } ?: throw Unclear()
+            if ((name.body as MathExpr.Subscript).index != MathExpr.Number("0") || of.body != MathExpr.Symbol("mu")) throw Unclear()
+            known["\\mu_{0}"] = value to at
+            return LineCheck(Verdict.START)
+        }
+        if (facts.spread == null) interval(line)?.let { return it }
+        if (line.first != null && line.links.all { it.sign in ORDERED }) return compared(line)
+        if (table?.kind == Table.Kind.PAIRS && line.first == MathExpr.Symbol("y")) return fitted(line)
         if (line.links.any { it.sign != Sign.EQUAL && it.sign != Sign.ABOUT }) throw Unclear()
         val sides = listOfNotNull(line.first) + line.links.map { it.body }
         val worth = sides.map(::values)
@@ -318,7 +370,7 @@ internal class Statistics(lines: List<MathExpr>) {
         for ((a, b) in all.zipWithNext()) {
             val fit = b.second.filter { (value, way) -> a.second.any { (other, with) -> with.all { (name, it) -> way[name] == null || way[name] == it } && isNear(other, a.first, value, b.first) } }
             if (fit.isEmpty()) return wrong(a.first, a.second[0].first, b.first)
-            a.second.filter { (other, _) -> b.second.any { isNear(other, a.first, it.first, b.first) } }.singleOrNull()?.second?.forEach { (name, it) -> deviations.getValue(name).retainAll(listOf(it)) }
+            a.second.filter { (other, _) -> b.second.any { isNear(other, a.first, it.first, b.first) } }.singleOrNull()?.second?.forEach { (name, it) -> if (name in by.found) chosen[name] = it else deviations.getValue(name).retainAll(listOf(it)) }
         }
         all.lastOrNull()?.let { end = it.first to it.second[0].first }
         if (all.isEmpty()) return rule(line, sides)
@@ -337,6 +389,42 @@ internal class Statistics(lines: List<MathExpr>) {
         }
         if (all.size < 2) throw Unclear()
         return LineCheck(Verdict.RIGHT, above = above(line, at))
+    }
+
+    /** `|t| < t_{0.975}` */
+    private fun compared(line: MathExpr.Relation): LineCheck {
+        val sides = (listOf(line.first!!) + line.links.map { it.body }).map { values(it).firstOrNull()?.first ?: throw Unclear() }
+        for ((i, link) in line.links.withIndex()) if (when (link.sign) { Sign.LESS -> sides[i] >= sides[i + 1]; Sign.GREATER -> sides[i] <= sides[i + 1]; Sign.AT_MOST -> sides[i] > sides[i + 1]; else -> sides[i] < sides[i + 1] }) return LineCheck(Verdict.WRONG, Slip.DIRECTION)
+        return LineCheck(Verdict.RIGHT)
+    }
+
+    /** `mu = 52 +- 2.1` and `49.9 < mu < 54.1`: where the mean lies, at the level that was given. */
+    private fun interval(line: MathExpr.Relation): LineCheck? {
+        val mu = MathExpr.Symbol("mu")
+        val sides = listOf(line.first ?: return null) + line.links.map { it.body }
+        val edges = if (sides.size == 3 && sides[1] == mu && line.links.all { it.sign == Sign.LESS || it.sign == Sign.AT_MOST }) listOf(sides[0], sides[2])
+            else if (sides.size == 2 && sides[0] == mu && line.links[0].sign.let { it == Sign.EQUAL || it == Sign.ABOUT } && sides[1].has { it is Sum && it.terms.any { term -> term.sign == Sum.Sign.PLUS_MINUS } }) ComplexMeaning.choices(sides[1]) else return null
+        val values = edges.map { values(it).firstOrNull()?.first ?: throw Unclear() }.sorted()
+        val mean = given(Facts.MEAN) ?: throw Unclear()
+        val halves = facts.halves().ifEmpty { throw Unclear() }
+        return LineCheck(if (halves.any { half -> listOf(mean - half, mean + half).zip(values).all { (a, b) -> abs(a - b) <= half * 6e-3 + slack(edges) } }) Verdict.RIGHT else Verdict.WRONG)
+    }
+    private fun slack(of: List<MathExpr>): Double { var places = 9; of.forEach { one -> one.has { if (it is MathExpr.Number && '.' in it.digits) places = minOf(places, it.digits.substringAfter('.').length); false } }; return 0.5001 * 10.0.pow(-places) }
+
+    /** `y = 1.2x + 0.4`: the line that goes best through the points. */
+    private fun fitted(line: MathExpr.Relation): LineCheck {
+        val body = line.links.singleOrNull()?.body ?: throw Unclear()
+        fun numbers(of: MathExpr): Pair<Double, Double>? {
+            val calc = by.of(of).takeIf { it.vars.all { name -> name == "x" || name in by.found } } ?: return null
+            // Letters of the line stand for either; what matters is the line.
+            val ways = (calc.vars - "x").fold(listOf(emptyMap<String, Double>())) { all, name -> all.flatMap { way -> (chosen[name]?.let(::listOf) ?: by.found.getValue(name)).map { way + (name to it) } } }
+            fun at(way: Map<String, Double>, x: Double) = calc.at((way + ("x" to x)).mapValues { Measured(it.value, abs(it.value) * 1e-16) }).value
+            return ways.map { way -> at(way, 0.0).let { it to at(way, 1.0) - it } }.minByOrNull { (start, slope) -> abs(start - table!!.start) + abs(slope - table.slope) }
+        }
+        fun isIt(of: MathExpr) = numbers(of)?.let { (start, slope) -> listOf(start to table!!.start, slope to table.slope).all { (a, b) -> abs(a - b) <= slack(listOf(of)) + 6e-3 * abs(b) + 1e-9 } }
+        if (isIt(body) ?: throw Unclear()) return LineCheck(Verdict.RIGHT, above = 1)
+        val slip = Slips.find(null, body, { try { isIt(it) == true } catch (_: Unclear) { false } catch (_: OutOfReach) { false } }, { false }) { false }
+        return LineCheck(Verdict.WRONG, slip?.slip, slip?.part ?: body, 1, instead = slip?.instead?.let { MathExpr.Relation(line.first, listOf(MathExpr.Relation.Link(line.links[0].sign, it))) })
     }
 
     /** The last line above that says something of what is in [line]. */
@@ -366,6 +454,7 @@ internal class Statistics(lines: List<MathExpr>) {
     }
 
     companion object {
+        private val ORDERED = setOf(Sign.LESS, Sign.GREATER, Sign.AT_MOST, Sign.AT_LEAST)
         private fun places(of: MathExpr): Int? = when (of) { is MathExpr.Number -> of.digits.substringAfter('.', "").length; is Postfix -> if (of.sign == Postfix.Sign.PERCENT) places(of.body)?.plus(2) else null; is Sum -> of.terms.singleOrNull()?.let { places(it.body) }; else -> null }
         private fun hasPlaces(of: MathExpr) = of.has { it is MathExpr.Number && '.' in it.digits }
 
@@ -373,7 +462,15 @@ internal class Statistics(lines: List<MathExpr>) {
         fun isNear(a: Double, from: MathExpr, b: Double, to: MathExpr): Boolean {
             fun slack(of: MathExpr): Double = places(of).let { if (it == null || it == 0) 0.0 else 0.5001 * 10.0.pow(-it) }
             val isWorked = places(from) == null && places(to) == null && (hasPlaces(from) || hasPlaces(to))
-            return abs(a - b) <= slack(from) + slack(to) + max(abs(a), abs(b)) * (if (isWorked) 2e-3 else 1e-9) + 1e-12
+            // Four places that are multiplied by twenty are no longer four.
+            fun carried(of: MathExpr): Double {
+                if (places(of) != null) return 0.0
+                var fewest = 99
+                var largest = 1.0
+                of.has { if (it is MathExpr.Number) { it.digits.toDoubleOrNull()?.let { size -> largest = max(largest, size) }; it.digits.substringAfter('.', "").length.let { places -> if (places >= 3) fewest = minOf(fewest, places) } }; false }
+                return if (fewest < 99) 0.5 * 10.0.pow(-fewest) * largest else 0.0
+            }
+            return abs(a - b) <= slack(from) + slack(to) + carried(from) + carried(to) + max(abs(a), abs(b)) * (if (isWorked) 2e-3 else 1e-9) + 1e-12 + if (Facts.isLookedUp(from) || Facts.isLookedUp(to)) 2.1e-3 else 0.0
         }
     }
 }

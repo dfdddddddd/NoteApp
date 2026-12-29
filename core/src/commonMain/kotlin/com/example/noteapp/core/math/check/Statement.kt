@@ -256,7 +256,7 @@ internal fun MathExpr.rebuilt(change: (MathExpr) -> MathExpr): MathExpr {
         is MathExpr.FunctionCall -> MathExpr.FunctionCall(name, argument?.let(::of), lower?.let(::of), power?.let(::of))
         is MathExpr.Large, is MathExpr.Integral, is MathExpr.Differential -> return this
         is MathExpr.Binomial -> MathExpr.Binomial(of(over), of(under))
-        is MathExpr.Matrix -> MathExpr.Matrix(rows.map { row -> row.map(::of) }, kind)
+        is MathExpr.Matrix -> MathExpr.Matrix(rows.map { row -> row.map(::of) }, kind, bar)
         is MathExpr.Relation -> MathExpr.Relation(first?.let(::of), links.map { MathExpr.Relation.Link(it.sign, of(it.body)) })
         is MathExpr.Listing -> MathExpr.Listing(items.map(::of), semicolons)
     }

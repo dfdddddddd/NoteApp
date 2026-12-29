@@ -122,7 +122,7 @@ class QuantitiesTest {
             RESULT P=1150\text{W}""")
         solved("72 km/h", steps = "GIVEN 72k m/h\nIN_BASE_UNITS =20\\text{m/s}")
         solved("5 kg \\cdot 200 cm/s^2", steps = "GIVEN 5k g\\cdot200c m/s^{2}\nRESULT =10\\text{N}")
-        for (missing in listOf(listOf("s = 100 m", "v = \\frac{s}{t}"), listOf("s = 100 m"), listOf("F = 5 N", "s = 2 m", "W = 5 J", "W = F s \\cos \\alpha"), listOf("s = 100 m", "t = 5 s"))) assertEquals(null, QuantitySolver.solve(lines(*missing.toTypedArray())), "$missing")
+        for (missing in listOf(listOf("s = 100 m", "v = \\frac{s}{t}"), listOf("s = 100 m"), /* no angle has a cosine of 1.5 */ listOf("F = 5 N", "s = 2 m", "W = 15 J", "W = F s \\cos \\alpha"), listOf("s = 100 m", "t = 5 s"))) assertEquals(null, QuantitySolver.solve(lines(*missing.toTypedArray())), "$missing")
     }
 
     /** What the app writes is what it would call right. */

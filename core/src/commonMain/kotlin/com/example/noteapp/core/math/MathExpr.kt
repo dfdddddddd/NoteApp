@@ -93,8 +93,8 @@ sealed class MathExpr {
     }
 
     /** [variable] is null when no `dx` closes it, as in the integral of `dx / x`. */
-    data class Integral(val sign: Sign, val lower: MathExpr?, val upper: MathExpr?, val body: MathExpr?, val variable: Differential?) : MathExpr() {
-        enum class Sign(val command: String) { ONE("int"), TWO("iint"), THREE("iiint"), CLOSED("oint") }
+    data class Integral(val sign: Sign, val lower: MathExpr?, val upper: MathExpr?, val body: MathExpr?, val variable: Differential?, /** The `dy` after the `dx` of an integral with several signs. */ val more: List<Differential> = emptyList()) : MathExpr() {
+        enum class Sign(val command: String, val count: Int = 1) { ONE("int"), TWO("iint", 2), THREE("iiint", 3), CLOSED("oint") }
         init { require(variable == null || variable.of != null && variable.order == null) { "an integral ends in dx" } }
     }
 
@@ -103,13 +103,13 @@ sealed class MathExpr {
 
     data class Binomial(val over: MathExpr, val under: MathExpr) : MathExpr()
 
-    data class Matrix(val rows: List<List<MathExpr>>, val kind: Kind = Kind.ROUND) : MathExpr() {
+    data class Matrix(val rows: List<List<MathExpr>>, val kind: Kind = Kind.ROUND, /** So many columns stand before the bar that parts both sides of some equations. */ val bar: Int? = null) : MathExpr() {
         enum class Kind(val environment: String) {
             PLAIN("matrix"), ROUND("pmatrix"), SQUARE("bmatrix"), CURLY("Bmatrix"), BAR("vmatrix"), DOUBLE_BAR("Vmatrix"),
             /** A brace on the left only: a system of equations, or a definition by cases. */
             CASES("cases"),
         }
-        init { require(rows.isNotEmpty() && rows[0].isNotEmpty() && rows.all { it.size == rows[0].size }) { "not a rectangle" } }
+        init { require(rows.isNotEmpty() && rows[0].isNotEmpty() && rows.all { it.size == rows[0].size } && (bar == null || bar in 1 until rows[0].size)) { "not a rectangle" } }
     }
 
     /** `x = 1`, `a < b <= c`. [first] is null in a line that goes on from the one above: `= 7`. */
@@ -149,7 +149,7 @@ sealed class MathExpr {
             is Product -> factors.map { it.body }
             is FunctionCall -> listOfNotNull(lower, power, argument)
             is Large -> listOfNotNull(lower, upper, body)
-            is Integral -> listOfNotNull(lower, upper, body, variable)
+            is Integral -> listOfNotNull(lower, upper, body, variable) + more
             is Differential -> listOfNotNull(order, of)
             is Binomial -> listOf(over, under)
             is Matrix -> rows.flatten()

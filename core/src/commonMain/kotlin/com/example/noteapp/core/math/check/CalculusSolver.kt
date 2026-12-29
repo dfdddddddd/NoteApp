@@ -18,7 +18,7 @@ internal object CalculusSolver {
     /** Null for what it does not know how to work out. */
     fun solve(expr: MathExpr): List<SolvedStep>? = try {
         val (given, of) = ((expr as? MathExpr.Relation)?.links?.singleOrNull()?.takeIf { it.sign == Sign.EQUAL }?.body ?: expr).let { it to Meaning.reading(isRadian = true).of(it) }
-        val steps = Work(of).steps()
+        val steps = Work(of, given.has { it is MathExpr.Differential && it.partial }, (given as? MathExpr.Integral)?.more?.isNotEmpty() == true).steps()
         steps?.let { stood(SolvedStep(Step.GIVEN, given), it) }?.let { left -> listOf(SolvedStep(Step.GIVEN, expr)) + left }
     } catch (_: Unclear) { null } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
 
@@ -50,7 +50,7 @@ internal object CalculusSolver {
     private fun same(a: MathExpr, b: MathExpr) = MathPrinter.latex(a) == MathPrinter.latex(b)
     private fun one(name: String) = MathSolver.name(name)
 
-    private class Work(val of: Calc) {
+    private class Work(val of: Calc, /** Written with the round d. */ private val isPartial: Boolean = false, /** With one sign for several. */ private val isSeveral: Boolean = false) {
         private val steps = ArrayList<SolvedStep>()
         private fun add(step: Step, line: MathExpr, by: MathExpr? = null, sign: Sign = Sign.EQUAL) {
             if (steps.lastOrNull()?.line?.let { same(it, equal(line, sign)) } != true) steps += SolvedStep(step, equal(line, sign), by)
@@ -74,22 +74,24 @@ internal object CalculusSolver {
         private fun marked(of: MathExpr, x: String, isAlone: Boolean): MathExpr {
             val group = if (of is MathExpr.Group && of.open == Bracket.ROUND) of else MathExpr.Group(Bracket.ROUND, of, Bracket.ROUND)
             return if (isAlone) MathExpr.Postfix(group, MathExpr.Postfix.Sign.PRIME)
-            else MathExpr.Product(listOf(Factor(Times.NOTHING, MathExpr.Fraction(MathExpr.Differential(null), MathExpr.Differential(one(x)))), Factor(Times.NOTHING, group)))
+            else MathExpr.Product(listOf(Factor(Times.NOTHING, MathExpr.Fraction(MathExpr.Differential(null, partial = isPartial), MathExpr.Differential(one(x), partial = isPartial))), Factor(Times.NOTHING, group)))
         }
 
         private fun derived(of: Calc.Derived) {
             var body = of.of
-            var inner = 0
-            while (body is Calc.Derived) { body = body.of; inner++ }
+            val along = arrayListOf(of.by)
+            while (body is Calc.Derived) { along += body.by; body = body.of }
             var now = body
-            for (left in inner downTo 0) {
-                fun outside(line: MathExpr) = (1..left).fold(line) { all, _ -> marked(all, of.by, isAlone = true) }
-                if (of.by !in now.vars && now.vars.isNotEmpty()) throw Unclear()
-                rule(now, of.by)?.let { (step, line) -> add(step, outside(line)) }
-                val slope = Form.of(now).slope(of.by).let { all -> all.parted().let { (over, under) -> if (under != Form.ONE && over.polynomial(of.by) != null) over.expanded() / under else all } }
+            val isAlone = !isPartial && body.vars.size == 1
+            for (left in along.lastIndex downTo 0) {
+                val by = along[left]
+                fun outside(line: MathExpr) = along.take(left).foldRight(line) { it, all -> marked(all, it, isAlone) }
+                if (by !in now.vars && now.vars.isNotEmpty() && !isPartial) throw Unclear()
+                rule(now, by)?.let { (step, line) -> add(step, outside(line)) }
+                val slope = Form.of(now).slope(by).let { all -> all.parted().let { (over, under) -> if (under != Form.ONE && over.polynomial(by) != null) over.expanded() / under else all } }
                 val written = slope.written()
                 add(Step.DERIVE, outside(written))
-                if (left == 0) cancelled(slope, of.by)?.let { add(Step.CANCEL, it) } ?: factored(slope, of.by)?.takeIf { !same(it, written) }?.let { add(Step.FACTOR, it) }
+                if (left == 0) cancelled(slope, by)?.let { add(Step.CANCEL, it) } ?: factored(slope, by)?.takeIf { !same(it, written) }?.let { add(Step.FACTOR, it) }
                 now = Meaning.reading(isRadian = true).of(written)
             }
         }
@@ -167,6 +169,7 @@ internal object CalculusSolver {
             // Between the bounds it may well have no value: that is seen before anything else is said.
             val isNumber = of.vars.isEmpty()
             if (isNumber) value()
+            if (of.body.any { it is Calc.Definite }) return inside(of)
             val way = try { Integrals(of.vars + of.body.vars).integrate(Form.of(of.body), of.by) } catch (_: Unclear) { null }
             if (way == null) return found()
             if (way.steps.isNotEmpty()) {
@@ -179,6 +182,34 @@ internal object CalculusSolver {
                 steps += SolvedStep(Step.WITH_BOUNDS, equation(MathExpr.Integral(MathExpr.Integral.Sign.ONE, edge(of.from), edge(of.to), Form.of(of.body).written(), MathExpr.Differential(one(of.by))), group))
             } else add(Step.INTEGRATE, bounded(way.of.written(), of.from, of.to))
             values(way.of, of.by, of.from, of.to)
+        }
+
+        /** The inner integral first, and the outer one of what comes of it. */
+        private fun inside(of: Calc.Definite) {
+            fun around(all: Calc.Definite, line: MathExpr) = MathExpr.Integral(MathExpr.Integral.Sign.ONE, edge(all.from), edge(all.to), line.takeIf { it != MathExpr.Number("1") }?.let { if (it is Sum) bracketed(it) else it }, MathExpr.Differential(one(all.by)))
+            fun iterated(all: Calc): MathExpr = if (all is Calc.Definite) around(all, iterated(all.body)) else Form.of(all).written()
+            if (isSeveral) add(Step.ONE_BY_ONE, iterated(of))
+            fun worked(all: Calc, wrap: (MathExpr) -> MathExpr): Form = when (all) {
+                is Calc.Definite -> {
+                    val body = worked(all.body) { wrap(around(all, it)) }
+                    val curve = Integrals(of.vars + of.body.vars + body.terms.flatMap { term -> term.of.keys.filterIsInstance<Atom.Letter>().map { it.name } }).integrate(body, all.by)?.of ?: throw Unclear()
+                    fun at(edge: MathExpr) = MathExpr.Relation(one(all.by), listOf(Link(Sign.EQUAL, edge)))
+                    add(Step.INNER, wrap(MathExpr.Power(MathExpr.Subscript(MathExpr.Group(Bracket.SQUARE, curve.written(), Bracket.SQUARE), at(edge(all.from))), at(edge(all.to)))))
+                    val (high, low) = curve.with(all.by, Form.of(all.to)) to curve.with(all.by, Form.of(all.from))
+                    if (!low.isZero) add(Step.BOUNDS, wrap(take(high.written(), if (low.terms[0].by.sign < 0) MathExpr.Group(Bracket.ROUND, low.written(), Bracket.ROUND) else low.written())))
+                    (high - low).also { add(Step.SIMPLIFY, wrap(it.written())) }
+                }
+                // What does not change with the inner letter may stand before its integral.
+                is Calc.Mul -> if (all.a.any { it is Calc.Definite } == all.b.any { it is Calc.Definite }) { if (all.isTask) throw Unclear() else Form.of(all) } else {
+                    val (plain, task) = if (all.a.isTask) all.b to all.a else all.a to all.b
+                    val before = Form.of(plain)
+                    before * worked(task) { wrap(times(before.written(), it)) }
+                }
+                else -> if (all.isTask) throw Unclear() else Form.of(all)
+            }
+            val body = try { worked(of.body) { around(of, it) } } catch (thrown: Unclear) { if (of.vars.isEmpty()) { steps.clear(); return found() } else throw thrown }
+            val inner = Work(Calc.Definite(Meaning.reading(isRadian = true).of(body.written()), of.by, of.from, of.to))
+            steps += inner.steps().orEmpty()
         }
 
         private fun edge(of: Calc): MathExpr = if (of is Calc.Infinite) MathExpr.Symbol("infty").let { if (of.sign < 0) Sum(listOf(Sum.Term(Sum.Sign.MINUS, it))) else it } else Form.of(of).written()

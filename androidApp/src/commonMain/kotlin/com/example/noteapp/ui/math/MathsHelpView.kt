@@ -191,6 +191,8 @@ private fun text(slip: Slip): StringResource = when (slip) {
     Slip.KINDS -> Res.string.maths_slip_kinds
     Slip.NO_UNIT -> Res.string.maths_slip_no_unit
     Slip.CONVERSION -> Res.string.maths_slip_conversion
+    Slip.CELSIUS -> Res.string.maths_slip_celsius
+    Slip.FORMULA -> Res.string.maths_slip_formula
     Slip.I_SQUARED -> Res.string.maths_slip_i_squared
     Slip.NO_CHANCE -> Res.string.maths_slip_no_chance
 }
@@ -250,6 +252,7 @@ private fun text(step: Step): StringResource = when (step) {
     Step.DOMAIN -> Res.string.maths_step_domain
     Step.SAME_AT -> Res.string.maths_step_same_at
     Step.ELIMINATE -> Res.string.maths_step_eliminate
+    Step.OTHER_FUNCTION -> Res.string.maths_step_other_function
     Step.SUBSTITUTE -> Res.string.maths_step_substitute
     Step.RESULT -> Res.string.maths_step_result
     Step.ABOUT -> Res.string.maths_step_about
@@ -297,6 +300,8 @@ private fun text(step: Step): StringResource = when (step) {
     Step.AS_EQUATIONS -> Res.string.maths_step_as_equations
     Step.IN_BASE_UNITS -> Res.string.maths_step_in_base_units
     Step.LAW -> Res.string.maths_step_law
+    Step.KNOWN_FORMULA -> Res.string.maths_step_known_formula
+    Step.CANCEL_LETTER -> Res.string.maths_step_cancel_letter
     Step.REARRANGE -> Res.string.maths_step_rearrange
     Step.PUT_IN_NUMBERS -> Res.string.maths_step_put_in_numbers
     Step.MULTIPLY_OUT -> Res.string.maths_step_multiply_out
@@ -316,6 +321,10 @@ private fun text(step: Step): StringResource = when (step) {
     Step.WITHOUT_RIGHT_SIDE -> Res.string.maths_step_without_right_side
     Step.PARTICULAR -> Res.string.maths_step_particular
     Step.ADD_BOTH -> Res.string.maths_step_add_both
+    Step.NEW_EQUATION -> Res.string.maths_step_new_equation
+    Step.VARY_CONSTANTS -> Res.string.maths_step_vary_constants
+    Step.CONSTANT_SLOPES -> Res.string.maths_step_constant_slopes
+    Step.ONE_FUNCTION -> Res.string.maths_step_one_function
     Step.COUNT_WAYS -> Res.string.maths_step_count_ways
     Step.MEAN -> Res.string.maths_step_mean
     Step.MEDIAN -> Res.string.maths_step_median
@@ -328,6 +337,20 @@ private fun text(step: Step): StringResource = when (step) {
     Step.GIVEN_THAT -> Res.string.maths_step_given_that
     Step.EACH_CASE -> Res.string.maths_step_each_case
     Step.BINOMIAL -> Res.string.maths_step_binomial
+    Step.DISTRIBUTION -> Res.string.maths_step_distribution
+    Step.STANDARDIZE -> Res.string.maths_step_standardize
+    Step.COUNT_ALL -> Res.string.maths_step_count_all
+    Step.SPREAD_TOGETHER -> Res.string.maths_step_spread_together
+    Step.SPREAD_OF_ONE -> Res.string.maths_step_spread_of_one
+    Step.CORRELATION -> Res.string.maths_step_correlation
+    Step.SLOPE_OF_LINE -> Res.string.maths_step_slope_of_line
+    Step.START_OF_LINE -> Res.string.maths_step_start_of_line
+    Step.LINE_OF_BEST_FIT -> Res.string.maths_step_line_of_best_fit
+    Step.TEST_VALUE -> Res.string.maths_step_test_value
+    Step.CRITICAL_VALUE -> Res.string.maths_step_critical_value
+    Step.REJECTED -> Res.string.maths_step_rejected
+    Step.NOT_REJECTED -> Res.string.maths_step_not_rejected
+    Step.INTERVAL -> Res.string.maths_step_interval
     Step.CASES -> Res.string.maths_step_cases
     Step.COMPARE_EXPONENTS -> Res.string.maths_step_compare_exponents
     Step.LOG_RULES -> Res.string.maths_step_log_rules
@@ -343,4 +366,39 @@ private fun text(step: Step): StringResource = when (step) {
     Step.MAXIMUM -> Res.string.maths_step_maximum
     Step.MINIMUM -> Res.string.maths_step_minimum
     Step.INFLECTION -> Res.string.maths_step_inflection
+    Step.IN_RANGE -> Res.string.maths_step_in_range
+    Step.ONE_BY_ONE -> Res.string.maths_step_one_by_one
+    Step.INNER -> Res.string.maths_step_inner
+    Step.PARTIAL -> Res.string.maths_step_partial
+    Step.AS_TABLE -> Res.string.maths_step_as_table
+    Step.SWAP_ROWS -> Res.string.maths_step_swap_rows
+    Step.SUBTRACT_ROWS -> Res.string.maths_step_subtract_rows
+    Step.SUBSTITUTE_BACK_ROWS -> Res.string.maths_step_substitute_back_rows
+    Step.PARAMETER -> Res.string.maths_step_parameter
+    Step.RANK -> Res.string.maths_step_rank
+    Step.EIGENVALUES -> Res.string.maths_step_eigenvalues
+    Step.FOR_EIGENVALUE -> Res.string.maths_step_for_eigenvalue
+    Step.EIGENVECTOR -> Res.string.maths_step_eigenvector
+    Step.BETWEEN_POINTS -> Res.string.maths_step_between_points
+    Step.NORMAL -> Res.string.maths_step_normal
+    Step.AS_EQUATION -> Res.string.maths_step_as_equation
+    Step.PARALLEL -> Res.string.maths_step_parallel
+    Step.LIES_IN -> Res.string.maths_step_lies_in
+    Step.SKEW -> Res.string.maths_step_skew
+    Step.INTERSECTION -> Res.string.maths_step_intersection
+    Step.DISTANCE -> Res.string.maths_step_distance
+    Step.ANGLE -> Res.string.maths_step_angle
+    Step.ALL_ROOTS -> Res.string.maths_step_all_roots
+    Step.MOIVRE -> Res.string.maths_step_moivre
+    Step.EULER -> Res.string.maths_step_euler
+    Step.COMPLEX_LOGARITHM -> Res.string.maths_step_complex_logarithm
+    Step.COMPLEX_WAVE -> Res.string.maths_step_complex_wave
+    Step.X_AND_Y -> Res.string.maths_step_x_and_y
+    Step.SQUARED_LENGTHS -> Res.string.maths_step_squared_lengths
+    Step.CIRCLE -> Res.string.maths_step_circle
+    Step.DISC -> Res.string.maths_step_disc
+    Step.OUTSIDE_CIRCLE -> Res.string.maths_step_outside_circle
+    Step.RING -> Res.string.maths_step_ring
+    Step.STRAIGHT_LINE -> Res.string.maths_step_straight_line
+    Step.HALF_PLANE -> Res.string.maths_step_half_plane
 }

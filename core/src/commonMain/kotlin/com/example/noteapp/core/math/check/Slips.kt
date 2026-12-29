@@ -71,6 +71,10 @@ enum class Slip {
     NO_UNIT,
     /** Right but for a thousand, or the 3.6 between km/h and m/s. */
     CONVERSION,
+    /** Degrees Celsius put in where kelvins belong. */
+    CELSIUS,
+    /** `E_k = m v^2`: a formula everybody knows, and it goes otherwise. */
+    FORMULA,
     /** `i^2` taken for 1. */
     I_SQUARED,
     /** A likelihood below 0 or above 1. */

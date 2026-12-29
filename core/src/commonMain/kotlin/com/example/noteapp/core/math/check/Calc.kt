@@ -129,7 +129,7 @@ internal sealed class Calc {
         is Infinite -> Measured(sign * Double.POSITIVE_INFINITY, 0.0)
         is Derived -> worked.at(known)
         is Indefinite -> throw Unclear()
-        is Definite -> Numerics.integral(from.at(known), to.at(known), function(body, by, known))
+        is Definite -> Numerics.integral(from.at(known), to.at(known), function(short, by, known))
         is Between -> {
             val f = function(of, by, known)
             val (a, b) = from.at(known) to to.at(known)
@@ -141,6 +141,28 @@ internal sealed class Calc {
         is Limit -> Numerics.limit(to.at(known), side, by in COUNTED, function(body, by, known))
         is Series -> Numerics.series(from.at(known), to.at(known), isProduct, function(body, by, known))
     }
+
+    /** One integral in another takes hundreds of times as long, unless the inner one is worked out first. */
+    private val short: Calc by lazy { (this as Definite).body.shortened() }
+    private fun shortened(): Calc = if (!any { it is Definite }) this else when (this) {
+        is Add -> Add(terms.map { it.shortened() })
+        is Mul -> Mul(a.shortened(), b.shortened())
+        is Div -> Div(a.shortened(), b.shortened())
+        is Definite -> known(Definite(body.shortened(), by, from, to)) ?: this
+        else -> this
+    }
+
+    /** Only of what is there for every number: powers, `sin x` and `e^x`. */
+    private fun known(of: Definite): Calc? = try {
+        val form = Form.of(of.body)
+        fun isCalm(atom: Atom) = when (atom) { is Atom.Letter, Atom.Pi -> true; is Atom.Of -> atom.name in setOf("sin", "cos") && atom.of.polynomial(of.by)?.degree == 1; is Atom.Raised -> atom.base == null && atom.up.polynomial(of.by)?.degree == 1; is Atom.Whole -> false }
+        if (form.terms.any { term -> term.of.any { (atom, up) -> !isCalm(atom) || !up.isWhole || up.sign < 0 } }) null
+        else Integrals(of.vars + of.body.vars).integrate(form, of.by)?.of?.let { curve -> Meaning.reading(isRadian = true).of(curve.written()) }
+            ?.takeIf { of.from !is Infinite && of.to !is Infinite }?.let { curve ->
+                fun at(edge: Calc) = curve.replaced { if (it.name == of.by) edge else null }
+                difference(at(of.to), at(of.from))
+            }
+    } catch (_: Unclear) { null } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
 
     private fun function(of: Calc, by: String, known: Map<String, Measured>): (Measured) -> Measured {
         val all = HashMap(known)
@@ -262,7 +284,11 @@ internal sealed class Calc {
 }
 
 /** The [order]th slope of [of], at [at], or wherever it is. [along] is null where it is not said which way. */
-internal class Call(val of: String, val order: Int, val at: Calc?, val along: String? = null)
+internal class Call(
+    val of: String, val order: Int, val at: Calc?, val along: String? = null,
+    /** The letters a partial slope goes along, in order: `xy`. Empty for any other. */ val path: List<String> = emptyList(),
+    /** Several things in the brackets: `f(x, y)`. */ val args: List<Calc> = emptyList(),
+)
 
 /** Rules that are easily forgotten when a slope is worked out. */
 internal enum class Forgotten {
@@ -286,6 +312,8 @@ internal class Meaning private constructor(
     private val isRadian: Boolean,
     /** Letters that are functions here: `s` where there is an `s(t) = ...`. */
     private val functions: Set<String> = emptySet(),
+    /** And those of several letters, with their letters: `f(x, y) = ...`. */
+    private val fields: Map<String, List<String>> = emptyMap(),
     /** `i` is what a sum goes by, and not the root of -1. */
     private val isCounted: Boolean = false,
     /** Somebody said that plain numbers are radians too. */
@@ -294,7 +322,7 @@ internal class Meaning private constructor(
     fun of(expr: MathExpr): Calc = when (expr) {
         is MathExpr.Number -> Calc.Num(Rational.of(expr.digits) ?: throw Unclear())
         is MathExpr.Symbol -> symbol(expr)
-        is MathExpr.Subscript -> letter(expr.base)?.let { Calc.Var(MathPrinter.latex(expr), it) } ?: throw Unclear()
+        is MathExpr.Subscript -> partial(expr) ?: letter(expr.base)?.let { Calc.Var(MathPrinter.latex(expr), it) } ?: throw Unclear()
         is MathExpr.Fraction -> slope(expr) ?: Calc.Div(of(expr.over), of(expr.under))
         is MathExpr.Root -> {
             val degree = expr.degree?.let { of(it).let { by -> by.number() ?: return Calc.Pow(of(expr.body), Calc.Div(Calc.ONE, by)) } } ?: Rational.of(2)
@@ -352,6 +380,7 @@ internal class Meaning private constructor(
 
     // ------------------------------------------------------------------ slopes and integrals
 
+    private fun derived(of: Calc, along: List<String>): Calc = along.fold(of) { all, by -> Calc.Derived(all, by, all.derivative(by)) }
     private fun derived(of: Calc, by: String, order: Int = 1): Calc = (1..order).fold(of) { all, _ -> Calc.Derived(all, by, all.derivative(by)) }
 
     /** `(x^2)'`, `y''`, `f'` */
@@ -364,29 +393,51 @@ internal class Meaning private constructor(
         return derived(of, along(of), order)
     }
 
+    /** `f_x` and `f_{xy}` of an `f(x, y)`. */
+    private fun partial(expr: MathExpr.Subscript): Calc? {
+        val name = letter(expr.base)
+        val letters = fields[name] ?: return null
+        val along = ((expr.index as? MathExpr.Product)?.factors?.map { it.body } ?: listOf(expr.index)).map { letter(it)?.takeIf { one -> one in letters } ?: return null }
+        return partial(name!!, along)
+    }
+    private fun partial(name: String, along: List<String>, args: List<Calc> = emptyList()): Calc = along.sorted().let { path -> Calc.Var("${name}_{${path.joinToString("")}}" + (if (args.isEmpty()) "" else args.hashCode()), call = Call(name, path.size, null, path = path, args = args)) }
+
     /** What a slope goes along where nobody says so. */
     private fun along(of: Calc): String = of.vars.singleOrNull() ?: "x".takeIf { it in of.vars || of.vars.isEmpty() } ?: throw Unclear()
 
     /** `d/dx` or `d^2/dx^2` with nothing over it: the letter and how often. With something over it, that as well. */
-    private fun fractionOfSlopes(expr: MathExpr): Triple<MathExpr?, String, Int>? {
+    private class Slope(val of: MathExpr?, val along: List<String>, val isPartial: Boolean) {
+        val by: String get() = along.distinct().singleOrNull() ?: throw Unclear()
+        val order get() = along.size
+        operator fun component1() = of
+        operator fun component2() = along
+        operator fun component3() = order
+    }
+    private fun fractionOfSlopes(expr: MathExpr): Slope? {
         val fraction = expr as? MathExpr.Fraction ?: return null
         val over = fraction.over as? MathExpr.Differential ?: return null
-        val (under, times) = (fraction.under as? MathExpr.Power)?.let { it.base to (it.exponent as? MathExpr.Number)?.digits?.toIntOrNull() } ?: (fraction.under to 1)
         val order = (over.order ?: MathExpr.Number("1")).let { (it as? MathExpr.Number)?.digits?.toIntOrNull() }
-        val by = (under as? MathExpr.Differential)?.takeIf { it.order == null }?.of?.let(::letter) ?: return null
-        if (order == null || order != times || order !in 1..9) throw Unclear()
-        return Triple(over.of, by, order)
+        // `dx`, `dx^2` and `dx dy`
+        val along = ((fraction.under as? MathExpr.Product)?.factors?.map { it.body } ?: listOf(fraction.under)).flatMap { part ->
+            val (under, times) = (part as? MathExpr.Power)?.let { it.base to ((it.exponent as? MathExpr.Number)?.digits?.toIntOrNull() ?: throw Unclear()) } ?: (part to 1)
+            val by = (under as? MathExpr.Differential)?.takeIf { it.order == null }?.of?.let(::letter) ?: return null
+            if (times !in 1..9) throw Unclear()
+            List(times) { by }
+        }
+        if (order == null || order != along.size || order !in 1..9 || !over.partial && along.distinct().size > 1) throw Unclear()
+        return Slope(over.of, along, over.partial)
     }
 
     /** `d/dx` of something that is not in brackets. */
-    private fun isOpenSlope(expr: MathExpr): Boolean = expr is MathExpr.Product && expr.factors.size > 1 && expr.factors[1].body !is MathExpr.Group && fractionOfSlopes(expr.factors[0].body).let { it != null && it.first == null }
+    private fun isOpenSlope(expr: MathExpr): Boolean = expr is MathExpr.Product && expr.factors.size > 1 && expr.factors[1].body !is MathExpr.Group && fractionOfSlopes(expr.factors[0].body).let { it != null && it.of == null }
 
     /** `dy/dx` */
     private fun slope(expr: MathExpr.Fraction): Calc? {
-        val (of, by, order) = fractionOfSlopes(expr) ?: return null
-        val name = letter(of ?: throw Unclear())
-        if (name != null) return Calc.Var(name + "'".repeat(order), call = Call(name, order, null, by))
-        return derived(of(of), by, order)
+        val slope = fractionOfSlopes(expr) ?: return null
+        val of = slope.of ?: throw Unclear()
+        val name = letter(of)
+        if (name != null) return if (slope.isPartial) partial(name, slope.along) else Calc.Var(name + "'".repeat(slope.order), call = Call(name, slope.order, null, slope.by))
+        return derived(of(of), slope.along)
     }
 
     /** `[F]_a^b` */
@@ -394,10 +445,15 @@ internal class Meaning private constructor(
         val lowered = expr.base as? MathExpr.Subscript ?: return null
         val group = (lowered.base as? MathExpr.Group)?.takeIf { it.open == Bracket.SQUARE && it.close == Bracket.SQUARE } ?: return null
         val body = of(group.body)
-        return Calc.Between(body, along(body), of(lowered.index), of(expr.exponent))
+        // `[x y]_{x=0}^{x=1}` says which letter is meant.
+        fun edge(of: MathExpr): Pair<String?, MathExpr> = (of as? MathExpr.Relation)?.takeIf { it.links.size == 1 && it.links[0].sign == MathExpr.Relation.Sign.EQUAL }?.let { (letter(it.first ?: throw Unclear()) ?: throw Unclear()) to it.links[0].body } ?: (null to of)
+        val (low, high) = edge(lowered.index) to edge(expr.exponent)
+        if (low.first != null && high.first != null && low.first != high.first) throw Unclear()
+        return Calc.Between(body, low.first ?: high.first ?: along(body), of(low.second), of(high.second))
     }
 
     private fun integral(expr: MathExpr.Integral): Calc {
+        if (expr.sign.count > 1) return several(expr)
         if (expr.sign != MathExpr.Integral.Sign.ONE) throw Unclear()
         var by: MathExpr? = expr.variable?.of
         // `dx` may stand over the fraction, or anywhere among the factors.
@@ -415,6 +471,17 @@ internal class Meaning private constructor(
         return Calc.Definite(body, (along as? Calc.Var)?.name ?: throw Unclear(), from, to)
     }
 
+    /** `\iint_{[0, 1] x [0, 2]} x y dx dy`: one in the other, the first range for the first letter of the alphabet. */
+    private fun several(expr: MathExpr.Integral): Calc {
+        val along = (listOfNotNull(expr.variable) + expr.more).map { letter(it.of!!) ?: throw Unclear() }
+        if (along.size != expr.sign.count || along.distinct().size != along.size || expr.upper != null) throw Unclear()
+        val region = expr.lower as? MathExpr.Product ?: throw Unclear()
+        if (region.factors.size != along.size || region.factors.drop(1).any { it.times != Times.CROSS }) throw Unclear()
+        val ranges = region.factors.map { factor -> ((factor.body as? MathExpr.Group)?.takeIf { it.open == Bracket.SQUARE || it.open == Bracket.ROUND }?.body as? MathExpr.Listing)?.items?.takeIf { it.size == 2 }?.map(::of) ?: throw Unclear() }
+        val of = along.sorted().zip(ranges).toMap()
+        return along.fold(of(expr.body ?: MathExpr.Number("1"))) { all, by -> of.getValue(by).let { (from, to) -> Calc.Definite(all, by, from, to) } }
+    }
+
     /** Ones that stand where a `dx` was are no numbers written side by side. */
     private fun productOf(expr: MathExpr): Calc = if (expr is MathExpr.Product && expr.factors.any { it.body == MathExpr.Number("1") } && expr.factors.all { !it.times.divides })
         expr.factors.filter { it.body != MathExpr.Number("1") }.let { left -> if (left.isEmpty()) Calc.ONE else if (left.size == 1) of(left[0].body) else of(MathExpr.Product(listOf(MathExpr.Product.Factor(Times.NOTHING, left[0].body)) + left.drop(1))) }
@@ -424,7 +491,7 @@ internal class Meaning private constructor(
         val lower = expr.lower as? MathExpr.Relation ?: throw Unclear()
         val by = lower.first?.let(::letter) ?: throw Unclear()
         val link = lower.links.singleOrNull() ?: throw Unclear()
-        val body = (if (by == "i") Meaning(isRadian, functions, isCounted = true, isUnitKnown) else this).of(expr.body ?: throw Unclear())
+        val body = (if (by == "i") Meaning(isRadian, functions, fields, isCounted = true, isUnitKnown) else this).of(expr.body ?: throw Unclear())
         return when (expr.sign) {
             MathExpr.Large.Sign.LIMIT -> {
                 if (link.sign != MathExpr.Relation.Sign.TO) throw Unclear()
@@ -444,7 +511,7 @@ internal class Meaning private constructor(
         if (expr.open != expr.close) throw Unclear()
         return when (expr.open) {
             Bracket.ROUND, Bracket.SQUARE, Bracket.CURLY -> body
-            Bracket.BAR -> Calc.Fn(body, slope = { Calc.Fn(it) { x -> if (x == 0.0) Double.NaN else sign(x) } }, name = "abs") { abs(it) }
+            Bracket.BAR -> Calc.Fn(body, slope = { Calc.Fn(it, slope = { Calc.NOTHING }) { x -> if (x == 0.0) Double.NaN else sign(x) } }, name = "abs") { abs(it) }
             Bracket.FLOOR -> Calc.Fn(body) { floor(it) }
             Bracket.CEILING -> Calc.Fn(body) { ceil(it) }
             else -> throw Unclear()
@@ -453,11 +520,11 @@ internal class Meaning private constructor(
 
     private fun product(expr: MathExpr.Product): Calc {
         val factors = expr.factors
-        fractionOfSlopes(factors[0].body)?.let { (of, by, order) ->
+        fractionOfSlopes(factors[0].body)?.let { (of, along) ->
             val rest = factors.drop(1)
             if (of == null) {
                 val body = rest.singleOrNull()?.body ?: MathExpr.Product(listOf(MathExpr.Product.Factor(Times.NOTHING, rest[0].body)) + rest.drop(1))
-                return derived(of(body), by, order)
+                return derived(of(body), along)
             }
         }
         var all: Calc? = null
@@ -472,7 +539,11 @@ internal class Meaning private constructor(
                 called(body) != null && next is MathExpr.Group && next.open == Bracket.ROUND && (isRadian || body !is MathExpr.Symbol || next.body !is Sum || next.body.terms.size == 1) -> {
                     i++
                     val (name, order) = called(body)!!
-                    Calc.Var(MathPrinter.latex(MathExpr.Product(listOf(MathExpr.Product.Factor(Times.NOTHING, body), factors[i]))), call = Call(name, order, of(next.body)))
+                    val path = pathOf(body)
+                    val args = (next.body as? MathExpr.Listing)?.items?.map(::of).orEmpty()
+                    if (path.isNotEmpty()) partial(name, path, args.ifEmpty { listOf(of(next.body)) })
+                    else if (args.isNotEmpty()) { if (order > 0) throw Unclear(); Calc.Var(MathPrinter.latex(MathExpr.Product(listOf(MathExpr.Product.Factor(Times.NOTHING, body), factors[i]))), call = Call(name, 0, null, args = args)) }
+                    else Calc.Var(MathPrinter.latex(MathExpr.Product(listOf(MathExpr.Product.Factor(Times.NOTHING, body), factors[i]))), call = Call(name, order, of(next.body)))
                 }
                 // Two and a half.
                 body is MathExpr.Number && '.' !in body.digits && next is MathExpr.Fraction && next.over is MathExpr.Number && next.under is MathExpr.Number -> {
@@ -493,8 +564,11 @@ internal class Meaning private constructor(
     private fun called(expr: MathExpr): Pair<String, Int>? {
         if (expr is MathExpr.Symbol) return if (expr.name in CALLED || expr.name in functions) expr.name to 0 else null
         if (expr is Postfix && expr.sign == Postfix.Sign.PRIME) return letterOfPrime(expr)
+        if (expr is MathExpr.Subscript) return partial(expr)?.let { (it as Calc.Var).call!!.let { call -> call.of to call.order } }
         return fractionOfSlopes(expr)?.let { (of, _, order) -> of?.let(::letter)?.let { it to order } }
     }
+    /** Along which letters, for a partial slope. */
+    private fun pathOf(expr: MathExpr): List<String> = if (expr is MathExpr.Subscript) (partial(expr) as? Calc.Var)?.call?.path.orEmpty() else fractionOfSlopes(expr)?.takeIf { it.isPartial }?.along.orEmpty()
     private fun letterOfPrime(expr: MathExpr): Pair<String, Int>? = if (expr is Postfix && expr.sign == Postfix.Sign.PRIME) letterOfPrime(expr.body)?.let { it.first to it.second + 1 } else letter(expr)?.let { it to 0 }
 
     private val Times.divides get() = this == Times.DIVIDED || this == Times.COLON || this == Times.SLASH
@@ -529,9 +603,17 @@ internal class Meaning private constructor(
         fun fit(expr: MathExpr, isUnitKnown: Boolean = false) = reading(isCalculus(expr), isUnitKnown)
         fun reading(isRadian: Boolean, isUnitKnown: Boolean = false) = if (isRadian) RADIAN else if (isUnitKnown) PLAIN_RADIAN else PLAIN
         /** As the whole of a working wants it read. */
-        fun fit(lines: List<MathExpr?>, isUnitKnown: Boolean = false): Meaning = if (lines.none { it != null && isCalculus(it) }) reading(false, isUnitKnown) else Meaning(true, lines.mapNotNullTo(HashSet()) { line ->
+        fun fit(lines: List<MathExpr?>, isUnitKnown: Boolean = false): Meaning = if (lines.none { it != null && (isCalculus(it) || field(it) != null) }) reading(false, isUnitKnown) else Meaning(true, lines.mapNotNullTo(HashSet()) { line ->
             ((line as? MathExpr.Relation)?.first as? MathExpr.Product)?.factors?.takeIf { it.size == 2 && it[1].times == Times.NOTHING && (it[1].body as? MathExpr.Group)?.body is MathExpr.Symbol }?.let { (it[0].body as? MathExpr.Symbol)?.name }
-        })
+        }, fieldsOf(lines))
+        /** `f(x, y) = ...` */
+        private fun fieldsOf(lines: List<MathExpr?>): Map<String, List<String>> = lines.mapNotNull { line -> line?.let(::field) }.toMap()
+        internal fun field(line: MathExpr): Pair<String, List<String>>? {
+            val factors = ((line as? MathExpr.Relation)?.takeIf { it.links[0].sign == MathExpr.Relation.Sign.EQUAL }?.first as? MathExpr.Product)?.factors?.takeIf { it.size == 2 && it[1].times == Times.NOTHING } ?: return null
+            val name = (factors[0].body as? MathExpr.Symbol)?.name ?: return null
+            val letters = ((factors[1].body as? MathExpr.Group)?.takeIf { it.open == Bracket.ROUND }?.body as? MathExpr.Listing)?.items?.map { (it as? MathExpr.Symbol)?.takeIf { one -> one.style == MathExpr.Symbol.Style.PLAIN && one.name.length == 1 }?.name ?: return null } ?: return null
+            return (name to letters).takeIf { letters.distinct().size == letters.size }
+        }
 
         /** Something in it is about slopes, areas or limits. */
         fun isCalculus(expr: MathExpr): Boolean = expr is MathExpr.Integral || expr is MathExpr.Differential || expr is MathExpr.Large || expr is Postfix && expr.sign == Postfix.Sign.PRIME || expr.parts.any(::isCalculus)

@@ -15,7 +15,9 @@ internal object StatisticsSolver {
     /** [lines] is what is given, and in the last one what is asked. Null when it does not know how. */
     fun solve(lines: List<MathExpr>): List<SolvedStep>? = try { Run(lines).solve() } catch (_: Unclear) { null } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
 
-    fun isWorkedOut(line: MathExpr?): Boolean = line is MathExpr.Relation && line.links.last().body.let { Data.number(it) != null }
+    fun isWorkedOut(line: MathExpr?): Boolean = line is MathExpr.Relation && line.links.last().body.let { end ->
+        Data.number(end) != null || line.first == MathExpr.Symbol("y") && end.has { it == MathExpr.Symbol("x") } || line.first != null && line.links.all { it.sign == Sign.LESS || it.sign == Sign.GREATER } && end.let { it is MathExpr.Subscript || it is MathExpr.Power }
+    }
 
     /** `C(5, 2)` of whole numbers, which is not about anything else. */
     fun isWays(line: MathExpr): Boolean = whole(if (line is MathExpr.Relation) line.first else line) != null
@@ -47,9 +49,16 @@ internal object StatisticsSolver {
 
         fun solve(): List<SolvedStep>? {
             whole(asked)?.let { (n, k) -> ways(n, k); return steps }
+            val facts = Statistics(lines)
+            Table.of(lines)?.let { table ->
+                lines.take(2).forEach { add(Step.GIVEN, it) }
+                return when (table.kind) { Table.Kind.OFTEN -> common(table.weighted); Table.Kind.LIKELY -> likely(table.weighted); Table.Kind.PAIRS -> fitted(table); Table.Kind.EXPECTED -> expected(table, facts) }
+            }
             val data = Data.of(lines[0])
+            tested(data, facts)?.let { return it }
             for (line in lines.dropLast(1)) add(Step.GIVEN, line)
             if (data != null) return common(data)
+            lines.firstNotNullOfOrNull(Spread::of)?.let { return anyNumber(it) }
             val chance = StatisticsMeaning.chance(asked)
             val repeated = lines.firstNotNullOfOrNull(StatisticsMeaning::repeated)
             if (repeated != null) return if (chance != null) tries(repeated, chance) else about(repeated)
@@ -71,18 +80,20 @@ internal object StatisticsSolver {
         // ------------------------------------------------------------------------- a row of numbers
 
         private fun common(data: Data): List<SolvedStep>? {
-            val name = if (lines.size > 1) StatisticsMeaning.statistic(if (asked is MathExpr.Power) asked.base else asked) ?: return null else null
+            val rows = if (data.often == null) 1 else 2
+            val name = if (lines.size > rows) StatisticsMeaning.statistic(if (asked is MathExpr.Power) asked.base else asked) ?: return null else null
             val n = number(data.size)
             fun value(of: Double) = written(of)
             val mean = value(data.mean)
             val bar = asked.takeIf { name == StatisticsMeaning.MEAN } ?: Accent(Accent.Kind.BAR, MathExpr.Symbol("x"))
             if (lines.size == 1) add(Step.GIVEN, lines[0])
-            fun mean() = add(Step.MEAN, equation(bar, Sign.EQUAL to MathExpr.Fraction(sum(data.numbers.map { if (it is Sum) grouped(it) else it }), n), mean))
+            if (data.often != null) add(Step.COUNT_ALL, equation(MathExpr.Symbol("n"), Sign.EQUAL to sum(data.written!!), Sign.EQUAL to n))
+            fun mean() = add(Step.MEAN, equation(bar, Sign.EQUAL to MathExpr.Fraction(sum(weighted(data, data.numbers.map { if (it is Sum) grouped(it) else it })), n), mean))
             if (name == null || name == StatisticsMeaning.MEAN) mean()
             if (name == null || name == StatisticsMeaning.MEDIAN) {
                 val sorted = data.numbers.zip(data.values).sortedBy { it.second }.map { it.first }
                 val sign = if (name != null) asked else Accent(Accent.Kind.TILDE, MathExpr.Symbol("x"))
-                add(Step.MEDIAN, equation(sign, value(data.median)), MathExpr.Listing(sorted))
+                add(Step.MEDIAN, equation(sign, value(data.median)), MathExpr.Listing(sorted).takeIf { data.often == null })
             }
             if (name == StatisticsMeaning.MODE) add(Step.MODE, equation(asked, value(data.mode ?: return null)))
             if (name == null || name in StatisticsMeaning.DEVIATIONS) {
@@ -90,7 +101,7 @@ internal object StatisticsSolver {
                 val sign = if (asked is MathExpr.Power) asked.base else if (name != null) asked else MathExpr.Symbol("sigma")
                 val isOneLess = name == StatisticsMeaning.DEVIATIONS[0]
                 val under = data.size - if (isOneLess) 1 else 0
-                val squares = data.numbers.map { power(grouped(less(it, mean.second)), 2) }
+                val squares = weighted(data, data.numbers.map { power(grouped(less(it, mean.second)), 2) })
                 val variance = value(data.squares / under)
                 add(Step.VARIANCE, equation(power(sign, 2), (if (mean.first == Sign.EQUAL) Sign.EQUAL else Sign.ABOUT) to MathExpr.Fraction(sum(squares), number(under)), variance))
                 if (asked !is MathExpr.Power) add(Step.DEVIATION, equation(sign, variance.first to MathExpr.Root(variance.second), value(kotlin.math.sqrt(data.squares / under))))
@@ -98,31 +109,233 @@ internal object StatisticsSolver {
             return steps
         }
 
+        /** Each as often as it is there: `4 \cdot 2`. */
+        private fun weighted(data: Data, of: List<MathExpr>) = if (data.written == null) of else data.written.zip(of) { n, it -> product(listOf(n, it)) }
+
+        /** Numbers with how likely each is. */
+        private fun likely(data: Data): List<SolvedStep>? {
+            val rest = lines.drop(2)
+            val counted = (asked as? MathExpr.Product)?.takeIf { rest.isNotEmpty() }
+            val name = (counted?.factors?.get(0)?.body as? MathExpr.Symbol)?.name ?: if (rest.isEmpty()) null else if (asked == MathExpr.Symbol("sigma")) "sigma" else return null
+            fun of(what: String) = MathExpr.Product(listOf(Factor(Times.NOTHING, MathExpr.Symbol(what)), Factor(Times.NOTHING, counted?.factors?.get(1)?.body ?: grouped(MathExpr.Symbol("X")))))
+            val numbers = data.numbers.map { if (it is Sum) grouped(it) else it }
+            fun all(terms: List<MathExpr>) = sum(terms.zip(data.written!!) { x, p -> product(listOf(x, p)) })
+            val mean = written(data.mean)
+            add(Step.MEAN, equation(of("E"), Sign.EQUAL to all(numbers), mean))
+            if (name == "E") return steps
+            val variance = written(data.variance)
+            add(Step.VARIANCE, equation(of(if (name == "V") "V" else "D"), (if (mean.first == Sign.EQUAL) Sign.EQUAL else Sign.ABOUT) to all(data.numbers.map { power(grouped(less(it, mean.second)), 2) }), variance))
+            if (name == null || name == "sigma") add(Step.DEVIATION, equation(MathExpr.Symbol("sigma"), variance.first to MathExpr.Root(variance.second), written(kotlin.math.sqrt(data.variance))))
+            return steps
+        }
+
+        // --------------------------------------------------------------------- pairs of x and y
+
+        private fun fitted(of: Table): List<SolvedStep>? {
+            val (x, y) = MathExpr.Symbol("x") to MathExpr.Symbol("y")
+            val rest = lines.drop(2)
+            val isOfBoth = rest.isNotEmpty() && Table.plain(asked) in setOf("r", "r_{xy}", "R", "\\rho")
+            if (rest.isNotEmpty() && !isOfBoth && Table.plain(asked) !in setOf("y", "a", "b", "k", "q", "m")) return null
+            fun bar(of: MathExpr) = Accent(Accent.Kind.BAR, of)
+            fun index(of: String) = MathExpr.Subscript(MathExpr.Symbol("S"), MathExpr.Product(of.map { Factor(Times.NOTHING, MathExpr.Symbol("$it")) }))
+            val means = listOf(x to of.x, y to of.y).map { (name, row) -> written(row.mean).also { add(Step.MEAN, equation(bar(name), Sign.EQUAL to MathExpr.Fraction(sum(row.numbers.map { one -> if (one is Sum) grouped(one) else one }), number(of.n)), it)) } }
+            fun from(row: Data, i: Int) = row.numbers.map { grouped(less(it, means[i].second)) }
+            val sign = if (means.all { it.first == Sign.EQUAL }) Sign.EQUAL else Sign.ABOUT
+            val both = written(of.across)
+            add(Step.SPREAD_TOGETHER, equation(index("xy"), sign to sum(from(of.x, 0).zip(from(of.y, 1)) { a, b -> MathExpr.Product(listOf(Factor(Times.NOTHING, a), Factor(Times.NOTHING, b))) }), both))
+            val ofX = written(of.x.squares)
+            add(Step.SPREAD_OF_ONE, equation(index("xx"), means[0].first to sum(from(of.x, 0).map { power(it, 2) }), ofX))
+            fun joint(vararg of: Pair<Sign, MathExpr>) = if (of.all { it.first == Sign.EQUAL }) Sign.EQUAL else Sign.ABOUT
+            if (isOfBoth) {
+                val ofY = written(of.y.squares)
+                add(Step.SPREAD_OF_ONE, equation(index("yy"), means[1].first to sum(from(of.y, 1).map { power(it, 2) }), ofY))
+                add(Step.CORRELATION, equation(asked, Sign.EQUAL to MathExpr.Fraction(index("xy"), MathExpr.Root(MathExpr.Product(listOf(Factor(Times.NOTHING, index("xx")), Factor(Times.NOTHING, index("yy")))))), joint(both, ofX, ofY) to MathExpr.Fraction(both.second, MathExpr.Root(product(listOf(ofX.second, ofY.second)))), written(of.correlation)))
+                return steps
+            }
+            // `y = a x + b`
+            val (a, b) = MathExpr.Symbol("a") to MathExpr.Symbol("b")
+            val (slope, start) = written(of.slope) to written(of.start)
+            add(Step.SLOPE_OF_LINE, equation(a, Sign.EQUAL to MathExpr.Fraction(index("xy"), index("xx")), *listOf(joint(both, ofX) to MathExpr.Fraction(both.second, ofX.second), slope).distinctBy { MathPrinter.latex(it.second) }.toTypedArray()))
+            fun times(size: MathExpr, what: MathExpr) = if (size is Sum) MathExpr.Product(listOf(Factor(Times.NOTHING, grouped(size)), Factor(Times.DOT, what))) else product(listOf(size, what))
+            add(Step.START_OF_LINE, equation(b, Sign.EQUAL to Sum(listOf(Sum.Term(null, bar(y)), Sum.Term(Sum.Sign.MINUS, MathExpr.Product(listOf(Factor(Times.NOTHING, a), Factor(Times.NOTHING, bar(x))))))), joint(means[0], means[1], slope) to less(means[1].second, times(slope.second, means[0].second.let { if (it is Sum) grouped(it) else it })), start))
+            fun size(value: Pair<Sign, MathExpr>) = (value.second as? Sum)?.terms?.singleOrNull()?.let { -1 to it.body } ?: (1 to value.second)
+            val terms = listOfNotNull(size(slope).let { (sign, it) -> sign to if (it == number(1)) x else MathExpr.Product(listOf(Factor(Times.NOTHING, it), Factor(Times.NOTHING, x))) }.takeIf { of.slope != 0.0 }, size(start).takeIf { kotlin.math.abs(of.start) > 1e-12 })
+            add(Step.LINE_OF_BEST_FIT, equation(y, joint(slope, start) to Polynomial.sum(terms)))
+            return steps
+        }
+
+        // ----------------------------------------------------------------------------------- tests
+
+        private fun symbol(name: String, index: MathExpr? = null) = MathExpr.Symbol(name).let { if (index == null) it else MathExpr.Subscript(it, index) }
+        private fun table(value: Double) = decimal(value)
+
+        /** What was seen against what was expected. */
+        private fun expected(of: Table, facts: Statistics): List<SolvedStep>? {
+            lines.drop(2).filter { it is MathExpr.Relation && it.first == MathExpr.Symbol("alpha") }.forEach { add(Step.GIVEN, it) }
+            val chi = power(MathExpr.Symbol("chi"), 2)
+            add(Step.TEST_VALUE, equation(chi, Sign.EQUAL to sum(of.x.numbers.zip(of.y.numbers) { seen, one -> MathExpr.Fraction(power(grouped(less(seen, one)), 2), one) }), written(of.chi)))
+            val alpha = alpha() ?: return steps
+            facts.let { for ((at, line) in lines.withIndex()) it.next(at, line) }
+            val edge = MathExpr.Power(symbol("chi", decimal(1 - alpha).second), number(2))
+            val value = Tables.chiAt(1 - alpha, of.n - 1.0)
+            add(Step.CRITICAL_VALUE, equation(edge, table(value)))
+            add(if (of.chi > value) Step.REJECTED else Step.NOT_REJECTED, equation(chi, (if (of.chi > value) Sign.GREATER else Sign.LESS) to edge))
+            return steps
+        }
+        private fun alpha() = lines.flatMap(Flow::items).firstNotNullOfOrNull { line -> (line as? MathExpr.Relation)?.takeIf { it.first == MathExpr.Symbol("alpha") }?.links?.last()?.body?.let(Data::number) }?.takeIf { it > 0 && it < 1 }
+
+        /** Whether the mean can be what is said, or where it lies. */
+        private fun tested(data: Data?, facts: Statistics): List<SolvedStep>? {
+            val given = lines.filter { line -> Data.of(line) != null || Flow.items(line).any { one -> one is MathExpr.Relation && one.links.size == 1 && one.links[0].sign == Sign.EQUAL && Data.number(one.links[0].body) != null } }
+            for ((at, line) in lines.withIndex()) try { facts.next(at, line) } catch (_: Unclear) { continue }
+            val zero = facts.number("\\mu_{0}")
+            val alpha = alpha()
+            if (zero == null && alpha == null) return null
+            val isStudent = facts.number(Facts.SIGMA) == null
+            val mean = facts.number(Facts.MEAN) ?: return null
+            val n = facts.number("n") ?: return null
+            val s = facts.number(if (isStudent) Facts.S else Facts.SIGMA) ?: return null
+            if (n < 2 || s <= 0) return null
+            for (line in given) add(Step.GIVEN, line)
+            val bar = Accent(Accent.Kind.BAR, MathExpr.Symbol("x"))
+            val deviation = MathExpr.Symbol(if (isStudent) "s" else "sigma")
+            val (about, off) = written(mean) to written(s)
+            if (data != null) {
+                add(Step.MEAN, equation(bar, Sign.EQUAL to MathExpr.Fraction(sum(data.numbers.map { if (it is Sum) grouped(it) else it }), number(data.size)), about))
+                if (isStudent) add(Step.DEVIATION, equation(deviation, (if (about.first == Sign.EQUAL) Sign.EQUAL else Sign.ABOUT) to MathExpr.Root(MathExpr.Fraction(sum(data.numbers.map { power(grouped(less(it, about.second)), 2) }), number(data.size - 1))), decimal(s)))
+            }
+            val size = if (data != null && isStudent) decimal(s) else off
+            val name = if (isStudent) "t" else "z"
+            val root = MathExpr.Root(MathExpr.Symbol("n")) to MathExpr.Root(number(n.toInt()))
+            fun edge(alpha: Double) = symbol(name, decimal(1 - alpha / 2).second) to if (isStudent) Tables.studentAt(1 - alpha / 2, n - 1) else Tables.normalAt(1 - alpha / 2)
+            if (zero != null) {
+                val value = (mean - zero) / s * kotlin.math.sqrt(n)
+                val letter = MathExpr.Symbol(name)
+                add(Step.TEST_VALUE, equation(letter, Sign.EQUAL to MathExpr.Fraction(less(bar, symbol("mu", number(0))), MathExpr.Fraction(deviation, root.first)),
+                    (if (about.first == Sign.EQUAL && size.first == Sign.EQUAL) Sign.EQUAL else Sign.ABOUT) to MathExpr.Fraction(less(about.second, written(zero).second), MathExpr.Fraction(size.second, root.second)), decimal(value)))
+                if (alpha == null) return steps
+                val (sign, high) = edge(alpha)
+                add(Step.CRITICAL_VALUE, equation(sign, table(high)))
+                val isOut = kotlin.math.abs(value) > high
+                add(if (isOut) Step.REJECTED else Step.NOT_REJECTED, equation(MathExpr.Group(Bracket.BAR, letter, Bracket.BAR), (if (isOut) Sign.GREATER else Sign.LESS) to sign))
+                return steps
+            }
+            val (sign, high) = edge(alpha!!)
+            add(Step.CRITICAL_VALUE, equation(sign, table(high)))
+            val half = high * s / kotlin.math.sqrt(n)
+            fun sides(of: MathExpr, by: MathExpr) = Sum(listOf(Sum.Term(null, of), Sum.Term(Sum.Sign.PLUS_MINUS, by)))
+            add(Step.INTERVAL, equation(MathExpr.Symbol("mu"), Sign.EQUAL to sides(bar, MathExpr.Product(listOf(Factor(Times.NOTHING, sign), Factor(Times.NOTHING, MathExpr.Fraction(deviation, root.first)))))))
+            add(Step.PUT_IN_VALUES, equation(MathExpr.Symbol("mu"), Sign.ABOUT to sides(about.second, product(listOf(table(high).second, MathExpr.Fraction(size.second, root.second))))))
+            add(Step.RESULT, MathExpr.Relation(decimal(mean - half).second, listOf(Link(Sign.LESS, MathExpr.Symbol("mu")), Link(Sign.LESS, decimal(mean + half).second))))
+            return steps
+        }
+
+        // ------------------------------------------------------------------ what may be any number
+
+        private fun anyNumber(of: Spread): List<SolvedStep>? {
+            (asked as? MathExpr.Product)?.factors?.takeIf { it.size == 2 && it[0].body in setOf(MathExpr.Symbol("E"), MathExpr.Symbol("D"), MathExpr.Symbol("V")) }?.let { (name, _) ->
+                val isMean = name.body == MathExpr.Symbol("E")
+                val (a, b) = of.written[0] to of.written.getOrNull(1)
+                val by: MathExpr = when (of.kind) {
+                    Spread.Kind.NORMAL -> if (isMean) a else b!!
+                    Spread.Kind.UNIFORM -> if (isMean) MathExpr.Fraction(sum(listOf(a, b!!)), number(2)) else MathExpr.Fraction(power(grouped(less(b!!, a)), 2), number(12))
+                    Spread.Kind.EXPONENTIAL -> MathExpr.Fraction(number(1), if (isMean) a else power(a, 2))
+                }
+                add(if (isMean) Step.MEAN else Step.VARIANCE, equation(asked, *listOf(Sign.EQUAL to by, written(if (isMean) of.mean else of.variance)).distinctBy { MathPrinter.latex(it.second) }.toTypedArray()))
+                return steps
+            }
+            val between = Spread.between(asked)?.takeIf { it.name == of.counted } ?: return null
+            val edge = (between.low ?: between.high)!!
+            if (last is MathExpr.Relation && (between.low == null) != (between.high == null) && edge is MathExpr.Symbol) return turned(of, edge, isBelow = between.high != null, last.links.singleOrNull()?.body ?: return null)
+            val (low, high) = between.low?.let { Spread.worth(it) ?: return null } to between.high?.let { Spread.worth(it) ?: return null }
+            if (low != null && high != null && low >= high) return null
+            val value = (high?.let(of::below) ?: 1.0) - (low?.let(of::below) ?: 0.0)
+            /** What is below the one, less what is below the other. */
+            fun whole(below: (MathExpr) -> MathExpr) = if (between.low == null) below(between.high!!) else less(between.high?.let(below) ?: number(1), below(between.low))
+            when (of.kind) {
+                Spread.Kind.NORMAL -> {
+                    if (!of.isStandard) add(Step.STANDARDIZE, equation(asked, Sign.EQUAL to whole { phi(standard(of, it)) }))
+                    add(Step.PUT_IN_VALUES, equation(asked, Sign.EQUAL to whole { phi(decimal((Spread.worth(it)!! - of.mean) / of.deviation).second) }))
+                }
+                Spread.Kind.UNIFORM -> {
+                    val (a, b) = of.written.map { Spread.worth(it)!! }
+                    if ((low ?: a) < a || (high ?: b) > b) return null
+                    add(Step.DISTRIBUTION, equation(asked, Sign.EQUAL to MathExpr.Fraction(less(between.high ?: of.written[1], between.low ?: of.written[0]), less(of.written[1], of.written[0]))))
+                }
+                Spread.Kind.EXPONENTIAL -> {
+                    if ((low ?: 0.0) < 0 || (high ?: 0.0) < 0) return null
+                    fun left(x: MathExpr) = MathExpr.Power(MathExpr.Symbol("e"), Sum(listOf(Sum.Term(Sum.Sign.MINUS, product(listOf(of.written[0], x))))))
+                    add(Step.DISTRIBUTION, equation(asked, Sign.EQUAL to if (between.low == null) less(number(1), left(between.high!!)) else if (between.high == null) left(between.low) else less(left(between.low), left(between.high))))
+                }
+            }
+            add(Step.RESULT, equation(asked, if (of.kind == Spread.Kind.UNIFORM) written(value) else decimal(value)))
+            return steps
+        }
+        private fun phi(of: MathExpr) = MathExpr.Product(listOf(Factor(Times.NOTHING, MathExpr.Symbol("Phi")), Factor(Times.NOTHING, grouped(of))))
+        private fun standard(of: Spread, x: MathExpr): MathExpr {
+            val (mean, variance) = of.written
+            val deviation = (variance as? MathExpr.Power)?.takeIf { it.exponent == number(2) }?.base ?: decimal(of.deviation).let { (sign, it) -> if (sign == Sign.EQUAL) it else MathExpr.Root(variance) }
+            return (if (of.mean == 0.0) x else less(x, mean)).let { if (of.variance == 1.0) it else MathExpr.Fraction(it, deviation) }
+        }
+
+        /** `P(X < k) = 0.9`: from how likely it is back to the edge. */
+        private fun turned(of: Spread, edge: MathExpr, isBelow: Boolean, chance: MathExpr): List<SolvedStep>? {
+            val p = Data.number(chance)?.takeIf { it > 0 && it < 1 } ?: return null
+            if (of.kind != Spread.Kind.NORMAL) return null
+            add(Step.GIVEN, last)
+            val below = if (isBelow) p else 1 - p
+            val z = Tables.normalAt(below)
+            val by = standard(of, edge)
+            add(Step.STANDARDIZE, equation(phi(by), decimal(below)))
+            add(Step.CRITICAL_VALUE, equation(by, table(z)))
+            if (!of.isStandard) add(Step.RESULT, equation(edge, decimal(of.at(below))))
+            return steps
+        }
+
         // --------------------------------------------------------------------- the same tried n times
 
         private fun about(of: Repeated): List<SolvedStep>? {
             val name = ((asked as? MathExpr.Product)?.factors?.takeIf { it.size == 2 } ?: return null)[0].body
-            val (n, p) = of.written
-            val made = if (name == MathExpr.Symbol("E")) product(listOf(n, p)) to of.n * of.p else if (name == MathExpr.Symbol("D") || name == MathExpr.Symbol("V")) product(listOf(n, p, rest(of))) to of.n * of.p * (1 - of.p) else return null
-            add(if (name == MathExpr.Symbol("E")) Step.MEAN else Step.VARIANCE, equation(asked, Sign.EQUAL to made.first, written(made.second)))
+            val isMean = name == MathExpr.Symbol("E")
+            if (!isMean && name != MathExpr.Symbol("D") && name != MathExpr.Symbol("V")) return null
+            val (a, b) = of.written[0] to of.written.getOrNull(1)
+            val by = when (of.kind) {
+                Repeated.Kind.TRIES -> product(listOfNotNull(a, b, if (isMean) null else rest(of)))
+                Repeated.Kind.POISSON -> null
+                // `n K / N`, and that times `(1 - K / N) (N - n) / (N - 1)`
+                Repeated.Kind.DRAWN -> of.written[2].let { n ->
+                    val mean = MathExpr.Fraction(product(listOf(n, b!!)), a)
+                    if (isMean) mean else product(listOf(mean, grouped(less(number(1), MathExpr.Fraction(b, a))), MathExpr.Fraction(less(a, n), less(a, number(1)))))
+                }
+            }
+            add(if (isMean) Step.MEAN else Step.VARIANCE, equation(asked, *listOfNotNull(by?.let { Sign.EQUAL to it }, written(if (isMean) of.mean else of.variance)).toTypedArray()))
             return steps
         }
         /** `1 - p` as a number. */
-        private fun rest(of: Repeated) = written(1 - of.p).let { (sign, it) -> if (sign == Sign.EQUAL) it else less(number(1), of.written.second) }
+        private fun rest(of: Repeated) = written(1 - of.numbers[1]).let { (sign, it) -> if (sign == Sign.EQUAL) it else less(number(1), of.written[1]) }
+
+        /** How likely it is that k of them are so, as it is written with numbers. */
+        private fun one(of: Repeated, k: Int): MathExpr = when (of.kind) {
+            Repeated.Kind.TRIES -> of.most!!.let { n -> product(listOfNotNull(MathExpr.Binomial(number(n), number(k)).takeIf { k in 1 until n }, power(of.written[1], k).takeIf { k > 0 }, power(rest(of), n - k).takeIf { k < n })) }
+            Repeated.Kind.POISSON -> MathExpr.Power(MathExpr.Symbol("e"), Sum(listOf(Sum.Term(Sum.Sign.MINUS, of.written[0])))).let { e -> if (k == 0) e else product(listOf(if (k == 1) of.written[0] else MathExpr.Fraction(power(of.written[0], k), factorial(k)), e)) }
+            Repeated.Kind.DRAWN -> of.numbers.map { it.toInt() }.let { (all, meant, drawn) -> MathExpr.Fraction(product(listOf(MathExpr.Binomial(number(meant), number(k)), MathExpr.Binomial(number(all - meant), number(drawn - k)))), MathExpr.Binomial(number(all), number(drawn))) }
+        }
 
         private fun tries(of: Repeated, chance: Chance): List<SolvedStep>? {
             if (chance.given != null || chance.of.counted != setOf(of.counted)) return null
-            val cases = (0..of.n).filter { holds(chance.of, it) }
-            val others = (0..of.n) - cases.toSet()
-            fun one(k: Int) = product(listOfNotNull(MathExpr.Binomial(number(of.n), number(k)).takeIf { k in 1 until of.n }, power(of.written.second, k).takeIf { k > 0 }, power(rest(of), of.n - k).takeIf { k < of.n }))
+            // Of what has no end the last one stands for all that is more.
+            val end = of.most ?: (chance.of.highest + 1)
+            val all = (0..end).filter { of.chance(it) > 0 }
+            val cases = all.filter { holds(chance.of, it) }
+            val others = all - cases.toSet()
             fun chanceOf(k: Int) = p(equation(MathExpr.Symbol(of.counted), Sign.EQUAL to number(k)))
-            val isOpposite = cases.size > others.size && others.isNotEmpty()
+            val isOpposite = if (of.most == null) end in cases else cases.size > others.size && others.isNotEmpty()
             val some = if (isOpposite) others else cases
             if (some.isEmpty() || some.size > MOST) return null
             fun whole(terms: List<MathExpr>) = sum(terms).let { if (isOpposite) less(number(1), it) else it }
             if (isOpposite || some.size > 1) add(if (isOpposite) Step.OPPOSITE else Step.EACH_CASE, equation(asked, Sign.EQUAL to whole(some.map(::chanceOf))))
-            add(Step.BINOMIAL, equation(asked, Sign.EQUAL to whole(some.map(::one))))
-            add(Step.RESULT, equation(asked, written(cases.sumOf(of::chance))))
+            add(if (of.kind == Repeated.Kind.TRIES) Step.BINOMIAL else Step.DISTRIBUTION, equation(asked, Sign.EQUAL to whole(some.map { one(of, it) })))
+            add(Step.RESULT, equation(asked, (if (of.kind == Repeated.Kind.POISSON) decimal(some.sumOf(of::chance).let { if (isOpposite) 1 - it else it }) else written(cases.sumOf(of::chance)))))
             return steps
         }
         private fun holds(event: Event, at: Int): Boolean = when (event) {

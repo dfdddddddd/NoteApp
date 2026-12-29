@@ -134,7 +134,7 @@ class ComplexNumbersTest {
             DISCRIMINANT D=-2i
             FORMULA z=\frac{3+i\pm(1-i)}{2}
             RESULT z_{1}=2, z_{2}=1+i""")
-        for (none in listOf("z = 2i + w", "e^{2i}", "\\frac{1}{0 i}", "z^5 = i")) assertEquals(null, solved(none), none)
+        for (none in listOf("z = 2i + w", "e^{2i + w}", "\\frac{1}{0 i}", "z^5 + z = i")) assertEquals(null, solved(none), none)
     }
 
     /** What the app writes is what it would call right. */

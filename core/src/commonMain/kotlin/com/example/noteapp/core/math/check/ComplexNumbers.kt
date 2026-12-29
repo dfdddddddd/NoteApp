@@ -119,8 +119,10 @@ internal class ComplexMeaning(private val isUnitKnown: Boolean, private val squa
         val value = when (expr.name) {
             "exp" -> x.exp()
             "arg" -> Complex(x.angle, 0.0)
-            "sin" -> real(sin(x.re)); "cos" -> real(cos(x.re)); "tan", "tg" -> real(tan(x.re)); "cot", "cotg" -> real(1 / tan(x.re))
-            "arctan", "arctg" -> real(atan(x.re)); "arcsin" -> real(asin(x.re)); "arccos" -> real(acos(x.re)); "ln" -> real(ln(x.re))
+            "sin" -> Complex(sin(x.re) * cosh(x.im), cos(x.re) * sinh(x.im)); "cos" -> Complex(cos(x.re) * cosh(x.im), -sin(x.re) * sinh(x.im))
+            "sinh" -> Complex(sinh(x.re) * cos(x.im), cosh(x.re) * sin(x.im)); "cosh" -> Complex(cosh(x.re) * cos(x.im), sinh(x.re) * sin(x.im))
+            "tan", "tg" -> real(tan(x.re)); "cot", "cotg" -> real(1 / tan(x.re))
+            "arctan", "arctg" -> real(atan(x.re)); "arcsin" -> real(asin(x.re)); "arccos" -> real(acos(x.re)); "ln" -> if (x.size == 0.0) throw Unclear() else Complex(ln(x.size), x.angle)
             else -> throw Unclear()
         }
         return expr.power?.let { power(value, of(it, at), false) } ?: value
@@ -130,7 +132,7 @@ internal class ComplexMeaning(private val isUnitKnown: Boolean, private val squa
         val I = MathExpr.Symbol("i")
 
         /** Whether `i` stands for the number whose square is -1: not in `i = 5 A`, not where it counts through a sum, not below a letter. */
-        fun isAbout(lines: List<MathExpr>): Boolean = lines.none(::namesI) && lines.any(::uses) && lines.none { StatisticsMeaning.repeated(it) != null }
+        fun isAbout(lines: List<MathExpr>): Boolean = lines.none(::namesI) && (lines.any(::uses) || ComplexSets.isAbout(lines)) && lines.none { StatisticsMeaning.repeated(it) != null }
         private fun namesI(line: MathExpr): Boolean = line is MathExpr.Relation && (line.first == I || line.first is MathExpr.Product && (line.first as MathExpr.Product).factors.let { it[0].body == I && it[1].body is MathExpr.Group }) || line is MathExpr.Listing && line.items.any(::namesI)
         private fun uses(expr: MathExpr): Boolean = expr == I || expr !is MathExpr.Subscript && expr !is MathExpr.Large && expr !is MathExpr.Matrix && expr !is MathExpr.Integral && expr !is MathExpr.Differential && expr.parts.any(::uses)
 
@@ -150,6 +152,9 @@ internal class ComplexMeaning(private val isUnitKnown: Boolean, private val squa
 
 /** Goes through a working with complex numbers. A letter that was given a number has it from there on. */
 internal class ComplexWorking(isUnitKnown: Boolean) {
+    private val functions = ComplexFunctions()
+    /** Where z may be, as it was given. */
+    private var points: ComplexSets.Points? = null
     private val meaning = ComplexMeaning(isUnitKnown)
     /** For somebody who takes `i^2` for 1. */
     private val mistaken = ComplexMeaning(isUnitKnown, square = 1)
@@ -177,7 +182,16 @@ internal class ComplexWorking(isUnitKnown: Boolean) {
         } }
     }
 
-    fun next(at: Int, line: MathExpr): LineCheck = when {
+    fun next(at: Int, whole: MathExpr): LineCheck {
+        if (functions.define(whole)) return LineCheck(Verdict.START)
+        val line = functions.put(whole)
+        points?.let { points -> points.checked(line, meaning)?.let { return LineCheck(if (it) Verdict.RIGHT else Verdict.WRONG, above = points.at) } }
+        // Of a z that was given a number it only says something.
+        if ("z" !in known) ComplexSets.of(line, at, meaning)?.let { points = it; thread = null; return LineCheck(Verdict.START) }
+        return one(at, line)
+    }
+
+    private fun one(at: Int, line: MathExpr): LineCheck = when {
         line is MathExpr.Relation -> relation(at, line)
         line is MathExpr.Listing && line.items.all { it is MathExpr.Relation } -> several(at, line.items.map { it as MathExpr.Relation })
         line is MathExpr.Listing -> throw Unclear()
@@ -231,6 +245,7 @@ internal class ComplexWorking(isUnitKnown: Boolean) {
             }
             return solutions(now, found, isWhole = first !is MathExpr.Subscript || found.size > 1)
         }
+        if (now != null && base(first) == now.name) counted(now, line)?.let { return it }
         val key = key(first)
         val sides = listOf(first) + line.links.map { it.body }
         val names = sides.flatMapTo(LinkedHashSet(), ::unknown)
@@ -242,6 +257,18 @@ internal class ComplexWorking(isUnitKnown: Boolean) {
         }
         if (claim(first, line.links[0].body, null, null) == null) return LineCheck(Verdict.RIGHT)
         return equation(at, line, names.singleOrNull() ?: throw Unclear())
+    }
+
+    /** `z_k = 2 (cos(30° + k 120°) + i sin(30° + k 120°))`, `z = ln 2 + 2k pi i`: so for each whole k. */
+    private fun counted(now: Equation, line: MathExpr.Relation): LineCheck? {
+        val body = line.links.singleOrNull()?.body ?: return null
+        val letter = unknown(body).singleOrNull()?.takeIf { it in setOf("k", "n", "m") } ?: return null
+        val fixed = samples(emptySet())[0]
+        val values = (0 until (now.roots?.size ?: 4)).map { k -> meaning.of(body, fixed + (letter to Complex(k.toDouble(), 0.0))) }
+        fun isOne(value: Complex) = now.roots?.any { isNear(it, value, 1.42 * slack(body, null) * max(1.0, value.size)) } ?: (fixed + (now.name to value)).let { at -> (meaning.of(now.left, at) - meaning.of(now.right, at)).size <= 1e-7 * max(1.0, meaning.of(now.left, at).size) + 20 * slack(body, line.links[0].sign.takeIf { it == Sign.ABOUT }) }
+        if (!values.all(::isOne)) return LineCheck(Verdict.WRONG, part = body, above = now.at)
+        val isAll = now.roots?.all { root -> values.any { isNear(it, root, 1.42 * slack(body, null) * max(1.0, root.size)) } } != false
+        return LineCheck(if (isAll) Verdict.RIGHT else Verdict.LOST, above = now.at)
     }
 
     /** `w = z^2 = -3 + 4i` */
@@ -353,7 +380,7 @@ internal class ComplexWorking(isUnitKnown: Boolean) {
     private fun solutions(now: Equation, written: List<Pair<MathExpr, Complex>>, isWhole: Boolean): LineCheck {
         val roots = now.roots
         for ((expr, value) in written) {
-            val isOne = if (roots != null) roots.any { isNear(it, value, slack(expr, null) * max(1.0, value.size)) } else {
+            val isOne = if (roots != null) roots.any { isNear(it, value, 1.42 * slack(expr, null) * max(1.0, value.size)) } else {
                 val at = samples(emptySet())[0] + (now.name to value)
                 (meaning.of(now.left, at) - meaning.of(now.right, at)).size <= 1e-6 * max(1.0, meaning.of(now.left, at).size) + 20 * slack(expr, null)
             }
@@ -383,10 +410,10 @@ internal class ComplexWorking(isUnitKnown: Boolean) {
         return coefficients.takeIf { it.size in 2..HIGHEST + 1 && (again - value(other)).size < 1e-7 * max(1.0, again.size) }
     }
 
-    private companion object {
-        const val POINTS = 17
-        const val HIGHEST = 8
-        val TRIED = listOf(0.73, 1.91, -1.27, 2.61, -0.47, 1.33, -2.17, 0.59, 3.07)
+    internal companion object {
+        private const val POINTS = 17
+        private const val HIGHEST = 8
+        private val TRIED = listOf(0.73, 1.91, -1.27, 2.61, -0.47, 1.33, -2.17, 0.59, 3.07)
 
         /** All at once, each getting out of the way of the others. */
         fun rootsOf(polynomial: List<Complex>): List<Complex> {

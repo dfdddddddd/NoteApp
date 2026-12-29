@@ -62,21 +62,33 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
     private class Run(private val lines: List<MathExpr?>, isUnitKnown: Boolean) {
         private val meaning = Meaning.fit(lines, isUnitKnown)
         private val calculus = Calculus(lines, meaning) { left, a, sign, right, sameAs, of -> wrongPart(left, a, sign, right, sameAs, of) }
-        private val matrices = if (lines.any { it != null && MatrixMeaning.isAbout(it) }) Matrices(meaning) { left, a, sign, right -> wrongPart(left, a, sign, right) } else null
+        private val geometry = lines.filterNotNull().let { all -> Scene.of(all)?.let { GeometryWorking(all, meaning, it) } }
+        private val matrices = if (geometry != null || lines.any { it != null && MatrixMeaning.isAbout(it) }) Matrices(meaning) { left, a, sign, right -> wrongPart(left, a, sign, right) } else null
+        private val rows = if (lines.any { line -> line != null && line.has { it is MathExpr.Matrix && it.bar != null } }) RowsWorking(lines, meaning) else null
         private val quantities = lines.filterNotNull().let { all -> if (QuantityMeaning.isAbout(all)) Quantities(meaning, all) else null }
-        private val complex = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && ComplexMeaning.isAbout(all)) ComplexWorking(isUnitKnown) else null }
-        private val slopes = if (matrices == null && quantities == null) Slopes.find(lines.filterNotNull())?.let { DifferentialEquations(it, isUnitKnown) } else null
-        private val statistics = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && complex == null && slopes == null && StatisticsMeaning.isAbout(all)) try { Statistics(all) } catch (_: Unclear) { null } else null }
+        private val complex = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && ComplexMeaning.isAbout(all)) ComplexWorking(isUnitKnown || all.any { ComplexFunctions.isWaved(it) }) else null }
+        private val flow = if (quantities == null) Flow.find(lines.filterNotNull())?.let { FlowWorking(it, isUnitKnown) } else null
+        private val slopes = if (flow == null && matrices == null && quantities == null) Slopes.find(lines.filterNotNull())?.let { DifferentialEquations(it, isUnitKnown) } else null
+        private val statistics = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && complex == null && flow == null && slopes == null && StatisticsMeaning.isAbout(all)) try { Statistics(all) } catch (_: Unclear) { null } else null }
         /** What the next line has to follow from. */
         private var last: Line? = null
         /** The last line that has exactly the solutions of the first. Differs from [last] once some have come in. */
         private var strict: Line? = null
         /** Equations of several unknowns that hold together. */
         private val system = ArrayList<Statement.Compare>()
+        /** The same as they are written. */
+        private val equations = ArrayList<MathExpr>()
+        /** Where all of them meet, once there are as many as unknowns, one of them with a curve. Null while that is not known. */
+        private var meeting: List<Map<String, Measured>>? = null
+        private var met = -1
+        /** Those that have been written down as pairs. */
+        private val named = HashSet<Int>()
+        private var hasGoneWrong = false
         /** `x_1 = 2`, and in the next line `x_2 = 3`. */
         private var oneByOne: Statement? = null
         /** What was being solved before something else was put for a part of it: `t = x^2`. */
         private var earlier: Line? = null
+        private var earlierConditions = emptyList<Statement>()
         /** What the numbers must be for the lines above to say anything: `x > 0`. */
         private var conditions = emptyList<Statement>()
         /** Where what is being solved was written down. */
@@ -97,20 +109,31 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
 
         private fun unclear(): LineCheck { end = null; return LineCheck(Verdict.UNCLEAR) }
 
-        private fun begin(line: Line, verdict: Verdict = Verdict.START): LineCheck {
+        /** `sin x = 1/2` with `0 <= x <= 2 pi` in one brace is that equation, and the range beside it. */
+        private fun inBrace(line: Line): Pair<Line, List<Statement>>? {
+            val (says, rows) = (line.says as? Statement.AllOf ?: return null) to ((line.expr as? MathExpr.Matrix)?.rows ?: return null)
+            if (says.vars.size != 1 || says.of.none(MathSolver::isRange)) return null
+            val at = says.of.indices.singleOrNull { MathSolver.bounds(says.of[it]) == null } ?: return null
+            return Line(line.at, rows[at][0], says.of[at]) to says.of.filterIndexed { i, _ -> i != at }
+        }
+
+        private fun begin(of: Line, verdict: Verdict = Verdict.START): LineCheck {
+            val (line, beside) = inBrace(of) ?: (of to emptyList())
             last = line
             strict = line
             began = line.at
-            system.clear()
+            clearSystem()
             when (val says = line.says) {
-                is Statement.Compare -> if (says.isEquation && says.vars.size > 1) system += says
-                is Statement.AllOf -> system += says.of.filterIsInstance<Statement.Compare>()
+                is Statement.Compare -> if (says.isEquation && says.vars.size > 1) { system += says; equations += line.expr }
+                is Statement.AllOf -> { system += says.of.filterIsInstance<Statement.Compare>(); (line.expr as? MathExpr.Matrix)?.takeIf { it.kind == MathExpr.Matrix.Kind.CASES }?.rows?.forEach { equations += it[0] } }
                 else -> Unit
             }
             oneByOne = null
-            conditions = emptyList()
+            conditions = beside
             return LineCheck(verdict)
         }
+
+        private fun clearSystem() { system.clear(); equations.clear(); named.clear(); meeting = null; met = -1; hasGoneWrong = false }
 
         /** What comes next is no step of an equation from above. */
         private fun forget() {
@@ -118,17 +141,20 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
             strict = null
             earlier = null
             oneByOne = null
-            system.clear()
+            clearSystem()
             conditions = emptyList()
         }
 
         private fun checked(at: Int, expr: MathExpr): LineCheck {
             val before = last
             quantities?.next(at, expr)?.let { end = null; forget(); return it }
+            if (flow != null) return flow.next(at, expr)
             if (slopes != null) return slopes.next(at, expr)
             if (complex != null) return complex.next(at, expr)
             if (statistics != null) return statistics.next(at, expr)
             if (matrices == null && areVectorsAfterAll(expr)) throw Unclear()
+            geometry?.next(expr)?.let { matrices!!.know(geometry.points); end = null; forget(); return it }
+            rows?.next(at, expr, system)?.let { end = null; forget(); return it }
             val table = matrices?.next(at, expr)
             if (table is Matrices.Found.Check) { end = null; forget(); return table.check }
             var says = (table as? Matrices.Found.Says)?.let { found ->
@@ -178,9 +204,10 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
                 // `a = 1, b = -5, c = 6` is noted beside the equation.
                 val isNote = says is Statement.AllOf && says.of.all { it is Statement.Compare && it.first is Calc.Var && it.links.all { (_, side) -> side.vars.isEmpty() } }
                 if (isNote) return LineCheck(Verdict.START)
-                val whole = earlier?.takeIf { it.says.vars.containsAll(says.vars) } ?: return begin(line).also { earlier = before }
+                val whole = earlier?.takeIf { it.says.vars.containsAll(says.vars) } ?: return conditions.let { all -> begin(line).also { earlier = before; earlierConditions = all } }
                 last = whole
                 strict = whole
+                conditions = earlierConditions
                 earlier = null
                 return afterOne(whole, line)
             }
@@ -192,11 +219,16 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
         /** `x > 0` beside an equation or an inequality is no step, but says for which numbers it means anything. */
         private fun condition(before: Line, says: Statement): LineCheck? {
             // `x != 5` with what is to be solved still to come.
-            if (before.at == began && MathSolver.isCondition(before.says)) return null
+            if (before.at == began && MathSolver.bounds(before.says) != null) return null
             val signs = (says as? Statement.Compare)?.links?.map { it.first } ?: (says as? Statement.AllOf)?.of?.flatMap { (it as? Statement.Compare)?.links?.map { link -> link.first }.orEmpty() } ?: return null
             if (says.vars.size != 1 || before.says.vars != says.vars || signs.isEmpty() || signs.none { it == Sign.NOT_EQUAL || it in ORDERED }) return null
             // What is left out has to be something, or it is a step like any other.
             val isEquation = before.says !is Statement.Compare || before.says.links.none { it.first in ORDERED }
+            // `0 <= x <= 2 pi` below what is to be solved for these x only.
+            if (isEquation && before === strict && before.at == began && MathSolver.isRange(says) && before.says is Statement.Compare) {
+                conditions = conditions + says
+                return LineCheck(Verdict.START)
+            }
             if (before.says is Statement.Value) return if (Comparison.isCondition(says, before.says)) LineCheck(Verdict.RIGHT, above = before.at) else null
             if (Comparison.of(before.says, says) != Outcome.Same && (Comparison.isCondition(says, before.says) || isEquation && Comparison.isCondition(says, before.says, holds = true))) {
                 conditions = conditions + says
@@ -332,10 +364,12 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
         private fun periodic(at: Int, expr: MathExpr): LineCheck? {
             val before = last?.takeIf { it.says.vars.size == 1 && Periodic.hasWave(it.says) } ?: return null.also { turns.clear() }
             val unknown = before.says.vars.single()
-            val size = Periodic.size(before.says as Statement.Compare, unknown)
+            val size = Periodic.size(before.says, unknown)
             fun read(line: MathExpr) = try { Periodic.of(withoutIndex(line, unknown), unknown, meaning, size) } catch (_: Unclear) { null } catch (_: ArithmeticException) { null }
+            val asked = before.says
+            if (asked is Statement.Compare && !asked.isEquation) return ranges(before, asked, expr, unknown, size).also { turns.clear() }
             val found = read(expr) ?: return null.also { turns.clear() }
-            val solutions = Periodic.solutions(before.says as Statement.Compare, unknown, size)
+            val solutions = Periodic.solutions(before.says, unknown, size)
             if (found.points.any { point -> !before.says.holds(mapOf(unknown to Measured(point, 1e-12 * size)), unknown) && solutions.none { found.has(it) && kotlin.math.abs(it - point) < 0.05 * size } })
                 return LineCheck(Verdict.WRONG, part = expr, above = before.at)
             turns += found
@@ -345,11 +379,59 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
                 else LineCheck(Verdict.LOST, above = before.at, solutions = lost.sortedBy { kotlin.math.abs(it) }.take(2).sorted().map { solution(unknown, Measured(it, 1e-12)) })
         }
 
+        /** `pi/6 + 2k pi < x < 5 pi/6 + 2k pi` below an inequality with a sine. */
+        private fun ranges(before: Line, asked: Statement.Compare, expr: MathExpr, unknown: String, size: Double): LineCheck? {
+            val found = try { Periodic.ranges(expr, unknown, meaning, size) } catch (_: Unclear) { null }?.takeIf { asked.links.size == 1 } ?: return null
+            if (found.isSame(asked)) return LineCheck(Verdict.RIGHT, above = before.at)
+            // Where both sides are equal is where it may begin or end, and is looked for first.
+            if (found.isOfPoints) return LineCheck(if (found.isSame(asked.equal())) Verdict.START else Verdict.UNCLEAR)
+            return LineCheck(Verdict.WRONG, part = expr, above = before.at)
+        }
+        private fun Statement.Compare.equal() = Statement.Compare(first, listOf(Sign.EQUAL to links[0].second), places)
+        private fun Statement.isOfEquations(): Boolean = this is Statement.Compare && isEquation || this is Statement.AnyOf && of.all { it.isOfEquations() }
+
+        /** Below an equation that is to be solved for the numbers in a range only. Null where there is none. */
+        private fun inRange(before: Line, line: Line): LineCheck? {
+            if (conditions.none(MathSolver::isRange)) return null
+            val unknown = before.says.vars.single()
+            val bounds = conditions.flatMap { MathSolver.bounds(it) ?: return null }
+            val size = if (Periodic.hasWave(before.says)) Periodic.size(before.says, unknown) else 1.0
+            // Where a sine only touches the line, no more than that is known of it.
+            fun isIn(x: Double) = Measured(x, 2e-8 * (size + kotlin.math.abs(x))).let { at -> bounds.all { it.holds(mapOf(unknown to at)) } }
+            // Farther out not every solution is found.
+            if (bounds.any { kotlin.math.abs(it.links[0].second.at(emptyMap()).value) > 18 * size }) return null
+            val values = line.says.values()?.map { it.second }
+            val equations = if (before.says.isOfEquations()) before.says else (before.says as? Statement.Compare)?.takeIf { it.links.size == 1 }?.equal()
+            if (values != null && equations != null) {
+                val all = Periodic.solutions(equations, unknown, size).filter(::isIn)
+                fun fits(solution: Double, value: Pair<Measured, Double?>) = kotlin.math.abs(solution - value.first.value).let { apart -> apart <= 1e-7 * (size + kotlin.math.abs(solution)) || apart <= (value.second?.takeIf { it < 1 } ?: 0.0) * 1.0001 }
+                val wrong = values.filter { value -> all.none { fits(it, value) } }.map { it.first }
+                val lost = all.filter { solution -> values.none { fits(solution, it) } }.map { Measured(it, 1e-12) }
+                // `x = pi/6` is where `sin x > 1/2` begins.
+                if (equations !== before.says) return if (wrong.isEmpty() && lost.isEmpty()) LineCheck(Verdict.START) else null
+                if (isIndexed(line.expr) && values.size == 1) return LineCheck(if (wrong.isEmpty()) Verdict.RIGHT else Verdict.WRONG, above = before.at)
+                if (wrong.isEmpty() && lost.isEmpty()) return LineCheck(Verdict.RIGHT, above = before.at)
+                // A solution, but none that was asked for.
+                if (lost.isEmpty() && wrong.all { before.says.holds(mapOf(unknown to it)) }) return LineCheck(Verdict.EXTRA, above = before.at, solutions = wrong.nearest().map { solution(unknown, it) })
+                return if (wrong.isEmpty()) LineCheck(Verdict.LOST, above = before.at, solutions = lost.nearest().map { solution(unknown, it) }) else LineCheck(Verdict.WRONG, part = line.expr, above = before.at)
+            }
+            fun near(of: Statement): Statement = when (of) {
+                is Statement.Among -> Statement.AnyOf(of.ranges.map { range -> MathSolver.bounds(Statement.Among(of.unknown ?: Calc.Var(unknown), listOf(range)))?.let { Statement.AllOf(it.map(::near)) } ?: throw Unclear() })
+                else -> of.replaced { if (it.name == unknown) Calc.Mul(Calc.Fixed(size), it) else null }
+            }
+            val asked = Statement.AllOf(bounds + before.says)
+            val outcome = Comparison.of(near(asked), near(Statement.AllOf(bounds + line.says)))
+            if (outcome != Outcome.Same) return if (Comparison.of(asked, line.says) == Outcome.Rounded) LineCheck(Verdict.RIGHT, above = before.at) else null
+            if (line.says.isOfEquations()) last = line
+            return LineCheck(Verdict.RIGHT, above = before.at)
+        }
+
         /** `x_1` is one of the x. */
         private fun withoutIndex(line: MathExpr, unknown: String): MathExpr = if (line is MathExpr.Subscript && line.index is MathExpr.Number && line.base is MathExpr.Symbol && com.example.noteapp.core.math.MathPrinter.latex(line.base) == unknown) line.base else line.rebuilt { withoutIndex(it, unknown) }
 
         private fun afterOne(before: Line, line: Line): LineCheck {
             val origin = strict ?: before
+            inRange(before, line)?.let { return it }
             val indexed = isIndexed(line.expr) && line.says.values()?.size == 1
             if (indexed) return oneOfThem(before, line)
             // Those found one by one go together from here on.
@@ -395,8 +477,9 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
 
         /** Whether [condition] only says which numbers are meant in [next], and is not solved by it. */
         private fun isSaidBefore(condition: Statement, next: Statement): Boolean {
-            if (next !is Statement.Compare || next.links.size != 1 || next.first == null || !MathSolver.isCondition(condition)) return false
-            if ((condition as Statement.Compare).links[0].first == Sign.NOT_EQUAL || next.links[0].first == Sign.NOT_EQUAL && MathSolver.isCondition(next)) return true
+            if (next !is Statement.Compare || next.links.size != 1 || next.first == null || MathSolver.bounds(condition) == null) return false
+            if (MathSolver.isRange(condition)) return MathSolver.bounds(next) == null
+            if ((condition as? Statement.Compare)?.links?.get(0)?.first == Sign.NOT_EQUAL || next.links[0].first == Sign.NOT_EQUAL && MathSolver.isCondition(next)) return true
             // `x > 3` and `x + 1 > 3` may well be a step gone wrong.
             return !MathSolver.isCondition(next) && next.difference.quotient(next.vars.singleOrNull() ?: return false).let { it == null || it.over.degree > 1 || it.under.degree > 0 }
         }
@@ -448,6 +531,7 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
         /** With several unknowns, the line may as well be another equation. */
         private fun afterMany(before: Line, line: Line): LineCheck {
             val says = line.says
+            whereTheyMeet()?.let { points -> onCurves(points, before, line)?.let { return it } }
             val outcome = if (before.says.vars.size > 1) Comparison.of(before.says, says) else Outcome.Unknown
             if (outcome == Outcome.Same) { last = line; return LineCheck(Verdict.RIGHT, above = before.at) }
             if (outcome == Outcome.WherePositive) { last = line; return LineCheck(Verdict.WHERE_POSITIVE, above = before.at) }
@@ -467,8 +551,44 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
             val isSolved = compare.alone().let { it != null && it != before.says.alone() } && (before.says.alone() == null || says.vars.size > 2)
             if (isSolved && system.size == 1) { last = line; return wrongLine(before, line) }
             system += compare
+            equations += line.expr
             last = line
             return LineCheck(Verdict.START)
+        }
+
+        /** Null for lines alone, which have their own way, and where the points cannot be found. */
+        private fun whereTheyMeet(): List<Map<String, Measured>>? {
+            if (met != system.size) {
+                met = system.size
+                val isWhole = system.size > 1 && equations.size == system.size && system.size == system.flatMap { it.vars }.distinct().size
+                meeting = if (!isWhole || LinearSystem.solution(system) != null) null else MoreTasks.points(equations.zip(system))?.map { point -> point.mapValues { it.value.measured } }
+            }
+            return meeting?.takeIf { it.isNotEmpty() }
+        }
+
+        /** What is so at every point where the curves meet follows from them. Null where that says nothing. */
+        private fun onCurves(points: List<Map<String, Measured>>, before: Line, line: Line): LineCheck? {
+            val says = line.says
+            if (says is Statement.Value) return null
+            fun isAt(point: Map<String, Measured>) = says.holds(point, says.vars.singleOrNull())
+            val at = points.indices.filter { attempt { isAt(points[it]) } }
+            val isOfValues = says is Statement.AllOf && says.of.all { it.values()?.size == 1 }
+            val isPoint = isOfValues && says.vars == points[0].keys
+            last = line
+            val isRight = LineCheck(Verdict.RIGHT, above = before.at)
+            if (isPoint && at.isNotEmpty()) {
+                named += at
+                val isGoingOn = lines.getOrNull(line.at + 1)?.let { next -> attemptOrNull { Statement.of(next, meaning) } } is Statement.AllOf
+                if (isGoingOn || named.size == points.size) return isRight
+                return LineCheck(Verdict.LOST, above = before.at, solutions = points.indices.filter { it !in named }.take(1).flatMap { i -> points[i].map { (name, value) -> solution(name, value) } })
+            }
+            // `x = 2` is one of them, and what belongs to it comes next.
+            if (at.size == points.size || at.isNotEmpty() && (isOfValues || says.values()?.map { it.first.name }?.distinct()?.size == 1)) return isRight
+            // One that rightly follows from a wrong one is right.
+            if (hasGoneWrong) return if (before.says.vars == says.vars && Comparison.of(before.says, says) == Outcome.Same) isRight else LineCheck(Verdict.UNCLEAR, above = before.at)
+            if (says.values() == null && !isOfValues && (says as? Statement.Compare)?.isEquation != true) return LineCheck(Verdict.UNCLEAR, above = before.at)
+            hasGoneWrong = true
+            return if (before.says.vars == says.vars) wrongLine(before, line) else LineCheck(Verdict.WRONG, above = before.at)
         }
 
         private fun wrongLine(before: Line, line: Line, point: Map<String, Rational>? = null): LineCheck {

@@ -21,7 +21,7 @@ internal class Side(val expr: MathExpr, val calc: Calc, val hasUnits: Boolean, v
 }
 
 /** `10.2 m/s` */
-internal class Single(val number: MathExpr, val unit: PhysicalUnit, val rest: List<Factor>)
+internal class Single(val number: MathExpr, val unit: PhysicalUnit, val rest: List<Factor>, val isCelsius: Boolean = false)
 
 /** Reads numbers with units. Only used once it is clear that there are some: see [isAbout]. */
 internal class QuantityMeaning(private val by: Meaning, lines: List<MathExpr>) {
@@ -30,14 +30,18 @@ internal class QuantityMeaning(private val by: Meaning, lines: List<MathExpr>) {
     /** Letters that are something else than a unit here. */
     private val letters: Set<String> = relations(lines).mapNotNull { it.first?.let(::base) }.toSet()
 
-    fun side(expr: MathExpr): Side {
+    /** @param isPoint `20 °C` says how warm it is, and not by how much warmer: see [Warmth]. */
+    fun side(expr: MathExpr, isPoint: Boolean = Warmth.isPoint(expr), /** Whether a warmth is what comes out. */ isWarmth: Boolean = isPoint): Side {
         val before = held.size
         isDoubtful = false
+        warmth = Warmth(expr, isPoint, isWarmth)
         val calc = by.of(rewritten(expr))
         // `sqrt(2 s / a)`: with other letters beside it, that is no second.
         if (isDoubtful && calc.vars.any { it !in held }) try { areLetters = true; return Side(expr, by.of(rewritten(expr)), false, null) } finally { areLetters = false }
         return Side(expr, calc, held.size > before, single(expr))
     }
+
+    private var warmth: Warmth? = null
 
     /** A unit with one letter was read that is also the name of something here. */
     private var isDoubtful = false
@@ -48,6 +52,7 @@ internal class QuantityMeaning(private val by: Meaning, lines: List<MathExpr>) {
     private fun attempt(what: () -> Calc): Calc? = try { what() } catch (_: Unclear) { null }
 
     private fun rewritten(expr: MathExpr): MathExpr {
+        warmth?.converted(expr)?.let { return rewritten(it) }
         if (expr !is MathExpr.Product) return expr.rebuilt(::rewritten)
         val factors = expr.factors
         val out = ArrayList<Factor>()
@@ -56,7 +61,7 @@ internal class QuantityMeaning(private val by: Meaning, lines: List<MathExpr>) {
             val factor = factors[i]
             val next = factors.getOrNull(i + 1)
             if (Units.isCelsius(factors, i)) {
-                out += Factor(factor.times, hold(value((factor.body as Postfix).body), Units.KELVIN))
+                out += Factor(factor.times, hold(value((factor.body as Postfix).body), Units.KELVIN, warmth?.above(factor.body) ?: 0.0))
                 i += 2
                 continue
             }
@@ -86,8 +91,8 @@ internal class QuantityMeaning(private val by: Meaning, lines: List<MathExpr>) {
         return if (areLetters) null else found
     }
 
-    private fun hold(value: Measured, unit: PhysicalUnit): MathExpr = MathExpr.Subscript(MathExpr.Symbol("W"), MathExpr.Number("80${held.size}")).also {
-        held[MathPrinter.latex(it)] = Quantity(Measured(value.value * unit.size, value.off * unit.size), unit.kind)
+    private fun hold(value: Measured, unit: PhysicalUnit, above: Double = 0.0): MathExpr = MathExpr.Subscript(MathExpr.Symbol("W"), MathExpr.Number("80${held.size}")).also {
+        held[MathPrinter.latex(it)] = Quantity(Measured(value.value * unit.size + above, value.off * unit.size), unit.kind)
     }
 
     private fun value(of: MathExpr): Measured = by.of(of).at(emptyMap())
@@ -95,6 +100,7 @@ internal class QuantityMeaning(private val by: Meaning, lines: List<MathExpr>) {
         of is MathExpr.Group && of.open == MathExpr.Bracket.ROUND && ((of.body as? Sum)?.terms?.singleOrNull()?.let { isNumber(it.body) } == true)
 
     private fun single(expr: MathExpr): Single? {
+        Warmth.celsius(expr)?.let { (_, number) -> return Single(number, Units.KELVIN, emptyList(), isCelsius = true) }
         val factors = (expr as? MathExpr.Product)?.factors ?: return null
         if (factors[0].body !is MathExpr.Number) return null
         val found = unit(factors, 0) ?: return null
@@ -177,13 +183,18 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
 
     /** @param isGiven it was written down, and did not come of anything above. */
     class Known(val quantity: Quantity, val isGiven: Boolean, /** Null when it only follows from a law, and nobody has written it. */ val expr: MathExpr?)
-    class Law(val at: Int, val expr: MathExpr.Relation, val says: Statement.Compare, val left: Calc, val right: Calc)
+    /** What is asked for: `v = ?` */
+    val asked = ArrayList<String>()
+    class Law(val at: Int, val expr: MathExpr.Relation, val says: Statement.Compare, val left: Calc, val right: Calc) {
+        val constants: Map<String, Quantity> by lazy { Formulas.constants(says.vars) }
+    }
     /** @param slack how far off it may be, as a part of it: nobody says which `g` is meant. */
-    private class Expected(val quantity: Quantity, val slack: Double, val at: Int?)
+    private class Expected(val quantity: Quantity, val slack: Double, val at: Int?, val law: Law? = null)
 
     val known = HashMap<String, Known>()
     val laws = ArrayList<Law>()
     private var thread: Pair<Quantity, Int>? = null
+    private var isThreadPoint = false
 
     /** Null for a line that is not about anything measured. */
     fun next(at: Int, expr: MathExpr): LineCheck? = when {
@@ -194,6 +205,7 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         }
         else -> meaning.side(expr).let { side ->
             thread = null
+            isThreadPoint = Warmth.isPoint(expr)
             if (!side.hasUnits) null else { thread = value(side.calc)?.let { it to at }; LineCheck(Verdict.START) }
         }
     }
@@ -209,12 +221,19 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
 
     private fun relation(at: Int, line: MathExpr.Relation): LineCheck? {
         val before = thread
-        val sides = (listOfNotNull(line.first) + line.links.map { it.body }).map(meaning::side)
+        if (line.links.last().body is MathExpr.Missing) { line.first?.let(meaning::key)?.let { if (it !in asked) asked += it }; throw Unclear() }
+        val isPoint = if (line.first == null) isThreadPoint else Warmth.isPoint(line.first)
+        isThreadPoint = isPoint
+        val isWarmth = isPoint && (line.first == null || line.first.let { Warmth.isLetter(it) || Warmth.celsius(it) != null })
+        val sides = (listOfNotNull(line.first) + line.links.map { it.body }).map { meaning.side(it, isPoint, isWarmth) }
         val vars = sides.flatMap { it.calc.vars }.filter { it !in meaning.held }.toSet()
         val hasUnits = sides.any { it.hasUnits }
         if (line.first == null && before == null) return if (hasUnits) throw Unclear() else null
         // An equation for one unknown has nothing to do with it.
-        if (!hasUnits && line.first != null && vars.size < 2 && vars.none { it in known } && sides.all { it.calc !is Calc.Var || it.calc.name !in known }) return bare(line)
+        val angle = vars.singleOrNull()?.takeIf { it !in known }?.let { name -> if (isAngle(name)) fromLaws(name, null)?.takeIf { it.quantity.kind.isNone } else null }
+        // `cos alpha = 0.5`, where the angle follows from a law above.
+        if (angle != null && line.first?.let(meaning::key) == null) known[vars.single()] = Known(angle.quantity, false, null)
+        if (angle == null && !hasUnits && line.first != null && vars.size < 2 && vars.none { it in known } && sides.all { it.calc !is Calc.Var || it.calc.name !in known }) return bare(line)
         if (line.links.any { it.sign != Sign.EQUAL && it.sign != Sign.ABOUT }) throw Unclear()
         thread = null
         val key = line.first?.let(meaning::key)
@@ -232,6 +251,8 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         for ((i, side) in sides.withIndex()) {
             if (i == 0 && key != null) continue
             val its = try { QuantityMeaning.kind(side.calc, ::kindOf) } catch (_: KindsDoNotFit) { bad = LineCheck(Verdict.WRONG, Slip.KINDS, side.expr); break }
+            // `T = 20 + 273 = 293 K`
+            if (side.isBare && kind == null && key != null && i < sides.lastIndex && sides.last().hasUnits) continue
             if (side.isBare && kind?.isNone == false) {
                 // `v = 100/9.8 = 10.2 m/s` is how most people write, and only the end has to have its unit.
                 if (i == sides.lastIndex && (hasUnits || sides.size > 2 || expected != null)) { bad = LineCheck(Verdict.WRONG, Slip.NO_UNIT, side.expr, expected?.at, instead = end?.let { good -> shown(line, i, written(good)) }); break }
@@ -243,8 +264,10 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
             val last = end
             if (last != null) {
                 val slack = if (last === start) expected!!.slack else 0.0
-                if (!isNear(last.value.value, worth.value.value, side, slack) && !(start != null && isNear(start.value.value, worth.value.value, side, expected!!.slack))) {
-                    bad = LineCheck(Verdict.WRONG, slip(last.value.value, worth.value.value), side.expr, expected?.at, instead = right(line, i, side, last))
+                val isWarm = isWarmth && last.kind == Units.HEAT
+                if (!isNear(last.value.value, worth.value.value, side, slack, isWarm) && !(start != null && isNear(start.value.value, worth.value.value, side, expected!!.slack, isWarm)) && !(key != null && laws.any { isOtherAngle(it, key, worth) })) {
+                    val slip = if (isInCelsius(line, side, key, expected, worth)) Slip.CELSIUS else slip(last.value.value, worth.value.value)
+                    bad = LineCheck(Verdict.WRONG, slip, side.expr, expected?.at, instead = right(line, i, side, last, isPoint))
                     break
                 }
                 isCompared = true
@@ -255,6 +278,8 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         val written = sides.last().let { side -> value(side.calc)?.takeIf { !side.isBare || it.kind.isNone && kind?.isNone != false } } ?: end
         if (key != null && written != null && !(isLaw && old != null)) known[key] = Known(written, !isLaw && expected == null && sides.size <= 3 && sides.drop(1).all { it.single != null }, if (isLaw) null else sides.last().expr)
         if (written != null) thread = written to at
+        // The angle that `cos alpha = 0.6` says, though it should be 0.5.
+        if (bad != null && key == null && angle != null) lawOf(at, line)?.let { solved(it, vars.single()) }?.let { known[vars.single()] = Known(it.quantity, false, null) }
         if (isLaw || !hasUnits && sides.size > 2) return bad ?: law(at, line, sides) ?: LineCheck(if (isCompared) Verdict.RIGHT else Verdict.START)
         sides.zipWithNext().firstOrNull { (a, b) -> !a.hasUnits && !b.hasUnits && (a.calc.vars + b.calc.vars).size > 1 }?.let { (a, b) -> law(at, MathExpr.Relation(a.expr, listOf(MathExpr.Relation.Link(Sign.EQUAL, b.expr))), listOf(a, b)) }?.let { if (it.verdict == Verdict.WRONG && bad == null) bad = it }
         return bad ?: if (isCompared) LineCheck(Verdict.RIGHT, above = expected?.at) else LineCheck(Verdict.START)
@@ -276,14 +301,84 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
 
     private fun isConverted(old: Quantity, side: Side): Boolean {
         val now = value(side.calc) ?: return false
-        return now.kind == old.kind && (isNear(old.value.value, now.value.value, side, 0.0) || slip(old.value.value, now.value.value) == Slip.CONVERSION)
+        return now.kind == old.kind && (isNear(old.value.value, now.value.value, side, 0.0, side.single?.isCelsius == true) || slip(old.value.value, now.value.value) == Slip.CONVERSION)
     }
 
     /** What [name] has to be by what stands above. Of several laws the one that agrees with [sides], if there is one. */
     private fun expected(name: String, sides: List<Side>): Expected? {
         known[name]?.let { old -> return Expected(old.quantity, 0.0, null) }
+        return fromLaws(name, sides)
+    }
+
+    private fun fromLaws(name: String, sides: List<Side>?): Expected? {
         val all = laws.asReversed().mapNotNull { law -> solved(law, name) }
-        return all.firstOrNull { one -> value(sides.last().calc)?.let { it.kind == one.quantity.kind && isNear(one.quantity.value.value, it.value.value, sides.last(), one.slack) } == true } ?: all.firstOrNull()
+        fun agrees(with: Expected) = sides != null && value(sides.last().calc)?.let { it.kind == with.quantity.kind && isNear(with.quantity.value.value, it.value.value, sides.last(), with.slack) } == true
+        // A formula that nobody has written may be another one than was meant, so it never makes a line wrong.
+        return all.firstOrNull(::agrees) ?: all.firstOrNull() ?: if (name in asked && sides != null && sides.last().calc.vars.all { it in meaning.held }) chosen(name)?.let { laws -> solvedBy(laws, name) }?.let { Expected(it, 0.021, null) }?.takeIf(::agrees) else null
+    }
+
+    /** What [name] comes to by [laws], one after the other. */
+    private fun solvedBy(laws: List<Law>, name: String): Quantity? {
+        val before = HashMap(known)
+        try {
+            for (law in laws.dropLast(1)) {
+                val next = law.says.vars.singleOrNull { it !in known && it !in law.constants && it != "g" } ?: return null
+                known[next] = Known(solvedBy(law, next) ?: return null, false, null)
+            }
+            return solvedBy(laws.last(), name)
+        } finally { known.clear(); known.putAll(before) }
+    }
+
+    /**
+     * The formulas that lead from what is given to [name]. Null where there is none, and where there are two that say different things:
+     * then somebody has to say what is meant.
+     */
+    fun chosen(name: String): List<Law>? {
+        val given = known.filterValues { it.expr != null || !it.isGiven }.mapValues { it.value.quantity.kind }
+        val ways = Formulas.ways(name, given)
+        val best = ways.maxOfOrNull { it.used } ?: return null
+        val worth = ways.filter { it.used == best }.mapNotNull { way -> way.laws.map { lawOf(-1, it) ?: return@mapNotNull null }.let { laws -> solvedBy(laws, name)?.let { laws to it } } }
+        val (laws, first) = worth.firstOrNull() ?: return null
+        return laws.takeIf { worth.all { (_, it) -> it.kind == first.kind && abs(it.value.value - first.value.value) <= 0.003 * abs(first.value.value) } }
+    }
+
+    private fun lawOf(at: Int, line: MathExpr.Relation): Law? {
+        val (a, b) = meaning.side(line.first ?: return null).calc to meaning.side(line.links[0].body).calc
+        return Law(at, line, Statement.Compare(a, listOf(Sign.EQUAL to b), listOf(null, null)), a, b)
+    }
+
+    /** A letter that stands in a law only behind sine and the like. */
+    private fun isAngle(name: String): Boolean = laws.any { law -> name in law.says.vars && turning(law, name) != null }
+
+    /** The functions that [name] stands behind in [law], or null where it stands somewhere else too. */
+    private fun turning(law: Law, name: String): Set<String>? {
+        val found = HashSet<String>()
+        fun isBehind(of: MathExpr, by: String?): Boolean = when {
+            meaning.key(of) == name -> if (by == null) false else { found += by; true }
+            of is MathExpr.FunctionCall && of.name in TURNING -> of.argument?.let { isBehind(it, if (meaning.key(it) == name) of.name else "") } ?: true
+            else -> of.parts.all { isBehind(it, by) }
+        }
+        return found.takeIf { isBehind(law.expr, null) && found.isNotEmpty() }
+    }
+
+    /** `sin alpha = 0.5` is so for 150° as well. */
+    private fun isOtherAngle(law: Law, name: String, worth: Quantity): Boolean {
+        if (!worth.kind.isNone || turning(law, name) == null) return false
+        val at = (law.says.vars - name).associateWith { (known[it]?.quantity ?: law.constants[it] ?: if (it == "g") GRAVITY else return false).value } + (name to worth.value)
+        val (a, b) = try { law.left.at(at).value to law.right.at(at).value } catch (_: OutOfReach) { return false }
+        return abs(a - b) <= ROUNDED * max(abs(a), abs(b))
+    }
+
+    /** What comes out when degrees Celsius are put in where kelvins should be. */
+    private fun isInCelsius(line: MathExpr.Relation, side: Side, name: String?, expected: Expected?, worth: Quantity): Boolean {
+        val warm = known.filterValues { it.expr?.let(Warmth::celsius) != null }.filterKeys { !Warmth.isChange(it) }
+        if (warm.isEmpty()) return false
+        val before = HashMap(known)
+        try {
+            for ((it, was) in warm) known[it] = Known(Quantity(Measured(was.quantity.value.value - Warmth.ZERO, was.quantity.value.off), was.quantity.kind), was.isGiven, was.expr)
+            val other = (if (name != null && expected?.law != null) solved(expected.law, name)?.quantity else null) ?: line.links.firstNotNullOfOrNull { value(meaning.side(it.body, isPoint = false).calc).takeIf { _ -> it.body !== side.expr } } ?: return false
+            return other.kind == worth.kind && isNear(other.value.value, worth.value.value, side, 0.0)
+        } finally { known.clear(); known.putAll(before) }
     }
 
     /** The one positive number that [name] can be by [law], once all else in it is known. */
@@ -291,11 +386,27 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         val others = law.says.vars - name
         if (name !in law.says.vars) return null
         val isAnyG = "g" in others && "g" !in known
-        val values = others.associateWith { known[it]?.quantity ?: if (it == "g") GRAVITY else return null }
+        val open = others.filter { it !in known && it != "g" && it !in law.constants }
+        if (open.isNotEmpty()) return cancelled(law, name, open.singleOrNull() ?: return null)
+        val values = others.associateWith { known[it]?.quantity ?: law.constants[it] ?: GRAVITY }
         val kind = kindIn(law, name) { values[it]?.kind } ?: return null
         val plain = values.mapValues { it.value.value }
         fun off(x: Double): Double = try { Measured(x, abs(x) * 1e-15).let { at -> law.left.at(plain + (name to at)).value - law.right.at(plain + (name to at)).value } } catch (_: OutOfReach) { Double.NaN }
         val found = ArrayList<Double>()
+        turning(law, name)?.let { by ->
+            if (!kind.isNone) return null
+            // The one that a triangle has: below 90°, and up to 180° where the cosine tells them apart.
+            val end = if (by == setOf("cos")) kotlin.math.PI else kotlin.math.PI / 2
+            val some = (0..ANGLES).map { off(1e-9 + (end - 1e-9) * it / ANGLES) }
+            for (i in 0 until ANGLES) if (some[i].isFinite() && some[i + 1].isFinite() && (some[i] < 0) != (some[i + 1] < 0)) {
+                var (low, high) = end * i / ANGLES to end * (i + 1) / ANGLES
+                repeat(60) { val middle = (low + high) / 2; if ((off(middle) < 0) == (some[i] < 0)) low = middle else high = middle }
+                found += (low + high) / 2
+            }
+            val size = some.filter { it.isFinite() }.maxOfOrNull { abs(it) } ?: return null
+            if (found.isEmpty() && abs(some[ANGLES]) < 1e-9 * size) found += end
+            return found.firstOrNull()?.takeIf { abs(off(it)) < 1e-6 * size }?.let { Expected(Quantity(Measured(it, it * 1e-12), kind), if (isAnyG) 0.021 else 0.0, law.at, law) }
+        }
         var from = 1e-20
         var last = off(from)
         while (from < 1e20) {
@@ -309,7 +420,17 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
             from = to
             last = now
         }
-        return found.singleOrNull()?.let { Expected(Quantity(Measured(it, abs(it) * 1e-12), kind), if (isAnyG) 0.021 else 0.0, law.at) }
+        return found.singleOrNull()?.let { Expected(Quantity(Measured(it, abs(it) * 1e-12), kind), if (isAnyG) 0.021 else 0.0, law.at, law) }
+    }
+
+    /** `m` in `m g h = 1/2 m v^2` need not be known: whatever it is, the same comes out. */
+    private fun cancelled(law: Law, name: String, open: String): Expected? {
+        for (kind in Units.customs(QuantityMeaning.base(MathSolverNames.of(open)) ?: return null).ifEmpty { listOf(Dimension.NONE) }) try {
+            val two = listOf(1.7, 5.3).map { known[open] = Known(Quantity(Measured(it, 1e-15), kind), false, null); solved(law, name) ?: return@map null }
+            val (a, b) = (two[0] ?: continue) to (two[1] ?: continue)
+            if (abs(a.quantity.value.value - b.quantity.value.value) <= 1e-9 * abs(a.quantity.value.value)) return a
+        } finally { known.remove(open) }
+        return null
     }
 
     /** The kind that [name] must be of for both sides of [law] to be of the same. */
@@ -332,10 +453,20 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         val found = laws.asReversed().map { it to outcome(it, law) }
         laws += law
         found.firstOrNull { it.second == true }?.let { return LineCheck(Verdict.RIGHT, above = it.first.at) }
+        if (found.none { it.second == false }) Formulas.meant(line, says.vars)?.let { good -> if (lawOf(at, good)?.let { isTimes(law.right, it.right) } == true) return LineCheck(Verdict.WRONG, Slip.FORMULA, line.links[0].body, instead = good) }
         val wrong = found.firstOrNull { it.second == false }?.first ?: return null
         val (name, body) = law.left to law.right
         val isTurned = name is Calc.Var && outcome(wrong, Law(at, line, Statement.Compare(name, listOf(Sign.EQUAL to Calc.Div(Calc.ONE, body)), listOf(null, null)), name, Calc.Div(Calc.ONE, body))) == true
         return LineCheck(Verdict.WRONG, if (isTurned) Slip.UPSIDE_DOWN else null, line.links[0].body, wrong.at)
+    }
+
+    /** Whether [a] is [b] times a number that is not 1. */
+    private fun isTimes(a: Calc, b: Calc): Boolean {
+        val ratios = (0 until 3).map { round ->
+            val at = (a.vars + b.vars).withIndex().associate { (i, it) -> it to Measured(TRIED[(round * 3 + i) % TRIED.size], 1e-15) }
+            try { a.at(at).value / b.at(at).value } catch (_: OutOfReach) { return false }
+        }
+        return ratios.all { it.isFinite() && abs(it - ratios[0]) < 1e-9 * abs(it) } && abs(ratios[0] - 1) > 1e-9
     }
 
     /** True when [new] says what [old] does, false when it says something else of the same letters, null when they have little to do with each other. */
@@ -344,6 +475,11 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         when (Comparison.of(old.says, new.says)) {
             Outcome.Same, Outcome.WherePositive -> return true
             else -> Unit
+        }
+        // `g h = 1/2 v^2` out of `m g h = 1/2 m v^2`: with the `m` back in it, it is the same.
+        (old.says.vars - new.says.vars).singleOrNull()?.takeIf { old.says.vars.containsAll(new.says.vars) }?.let { gone ->
+            val whole = Statement.Compare(Calc.Mul(Calc.Var(gone), new.left), listOf(Sign.EQUAL to Calc.Mul(Calc.Var(gone), new.right)), listOf(null, null))
+            if (Comparison.of(old.says, whole).let { it == Outcome.Same || it == Outcome.WherePositive }) return true
         }
         val name = (new.left as? Calc.Var)?.name?.takeIf { it !in new.right.vars && it in old.says.vars } ?: return if (old.says.vars == new.says.vars && Comparison.of(old.says, new.says) == Outcome.Different) false else null
         // Everything measured is positive here, so a root has no second sign.
@@ -360,8 +496,11 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
     }
 
     /** Rounded as it is written, or by as little as comes of rounding before. */
-    private fun isNear(good: Double, real: Double, side: Side, slack: Double): Boolean {
-        val place = side.single?.let { (Statement.place(it.number) ?: 0.0) * it.unit.size } ?: 0.0
+    private fun isNear(good: Double, real: Double, side: Side, slack: Double, isWarmth: Boolean = false): Boolean {
+        val degrees = (side.expr as? Postfix)?.takeIf { it.sign == Postfix.Sign.DEGREE }?.body
+        val place = side.single?.let { (Statement.place(it.number) ?: 0.0) * it.unit.size } ?: degrees?.let { (Statement.place(it) ?: 0.0) * kotlin.math.PI / 180 } ?: 0.0
+        // Of 293 K a part is much more than of 20 °C, and it is 273 or 273.15 between them.
+        if (isWarmth) return abs(good - real) <= max(place * 0.500001 + 0.16, if (side.single?.isCelsius == true) abs(good - Warmth.ZERO) * ROUNDED else abs(good) * 0.002) + abs(good) * slack
         return abs(good - real) <= max(place * 0.500001, abs(good) * (ROUNDED + slack))
     }
 
@@ -372,8 +511,10 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         return if (FACTORS.any { abs(ratio / it - 1) < ROUNDED || abs(ratio * it - 1) < ROUNDED }) Slip.CONVERSION else Slip.NUMBER
     }
 
-    private fun right(line: MathExpr.Relation, at: Int, side: Side, good: Quantity): MathExpr? {
+    private fun right(line: MathExpr.Relation, at: Int, side: Side, good: Quantity, isPoint: Boolean): MathExpr? {
+        if ((side.expr as? Postfix)?.sign == Postfix.Sign.DEGREE && good.kind.isNone) return shown(line, at, angle(good.value.value))
         val single = side.single ?: return null
+        if (single.isCelsius) return shown(line, at, Warmth.written(good.value.value - if (isPoint) Warmth.ZERO else 0.0))
         return shown(line, at, MathExpr.Product(listOf(Factor(Times.NOTHING, number(good.value.value / single.unit.size).first)) + single.rest))
     }
 
@@ -384,6 +525,14 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
 
     companion object {
         private const val ROUNDED = 0.006
+        private const val ANGLES = 720
+        private val TURNING = setOf("sin", "cos", "tan", "tg", "cot", "cotg")
+
+        /** `48.6°` */
+        fun angle(of: Double): MathExpr = Postfix(rounded(of * 180 / kotlin.math.PI), Postfix.Sign.DEGREE)
+        fun isWhole(angle: Double): Boolean = (angle * 180 / kotlin.math.PI).let { abs(it - kotlin.math.round(it * 100) / 100) < 1e-7 }
+        /** To two places behind the point. */
+        fun rounded(of: Double): MathExpr = kotlin.math.round(abs(of) * 100).toLong().let { MathExpr.Number("${it / 100}.${(it % 100).toString().padStart(2, '0')}".trimEnd('0').trimEnd('.')) }
         private val GRAVITY = Quantity(Measured(9.81, 0.0), Dimension.of(1, 0, -2))
         private val TRIED = listOf(0.37, 1.71, 2.93, 4.57, 0.83, 6.19, 1.13, 2.19)
         private val FACTORS = (1..9).map { 10.0.pow(it) } + listOf(3.6, /* the wrong way round */ 3.6 * 3.6, 60.0, 3600.0, 86400.0, 3.6e6)
@@ -391,7 +540,8 @@ internal class Quantities(private val by: Meaning, lines: List<MathExpr>) {
         /** With its unit, in metres, kilograms and seconds. */
         fun written(of: Quantity): MathExpr {
             val unit = Units.shown(of.kind) ?: throw Unclear()
-            val number = number(of.value.value / unit.size).first
+            // 293.15 K, for 0.05 K is much of what one thing is warmer than another.
+            val number = if (of.kind == Units.HEAT && of.value.value >= 100 && of.value.value < 10_000) rounded(of.value.value) else number(of.value.value / unit.size).first
             return if (unit.name.isEmpty()) number else MathExpr.Product(((number as? MathExpr.Product)?.factors ?: listOf(Factor(Times.NOTHING, number))) + Factor(Times.NOTHING, MathExpr.Word(unit.name)))
         }
 

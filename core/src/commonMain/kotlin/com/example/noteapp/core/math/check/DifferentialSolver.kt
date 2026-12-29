@@ -12,24 +12,26 @@ import com.example.noteapp.core.math.MathPrinter
 import com.example.noteapp.core.math.check.Form.Companion.bracketed
 
 /**
- * Solves differential equations, a line for each step: those that can be separated, those of the first order with y to the first power,
- * and those of the second with numbers before y. What the checker has something against is not shown.
+ * Solves differential equations, a line for each step: those that can be separated, or can be once something else is put for y, those of
+ * the first order with y to the first power, those of a higher one with numbers or letters for numbers before y, and two that hold together. What the checker has something against is not shown.
  */
 internal object DifferentialSolver {
     /** Null for what it does not know how to solve. [lines] is the equation, and values of the solution. */
     fun solve(lines: List<MathExpr>): List<SolvedStep>? = try {
-        Slopes.find(lines, isAlone = true)?.let { Run(it, lines).solve() }?.takeIf { steps -> WorkingChecker().check(steps.map { it.line }).none { it.verdict == Verdict.WRONG || it.verdict == Verdict.UNCLEAR } }
+        (Flow.find(lines)?.let { flow -> together(flow, lines) } ?: Slopes.find(lines, isAlone = true)?.let { Run(it, lines).solve() })?.takeIf { steps -> WorkingChecker().check(steps.map { it.line }).none { it.verdict == Verdict.WRONG || it.verdict == Verdict.UNCLEAR } }
     } catch (_: Unclear) { null } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
 
     /** The equation in [lines], and the values that are given. */
     fun problem(lines: List<MathExpr>): List<MathExpr> {
+        Flow.find(lines)?.let { return it.problem(lines) }
         val slopes = Slopes.find(lines, isAlone = true) ?: return emptyList()
         val all = lines.flatMap { if (it is MathExpr.Listing) it.items else listOf(it) }
-        fun isValue(line: MathExpr) = line is MathExpr.Relation && slopes.called(line.first) != null && line.links.size == 1 && try { slopes.of(line.links[0].body).vars.isEmpty() } catch (_: Unclear) { false }
+        fun isValue(line: MathExpr) = line is MathExpr.Relation && slopes.called(line.first) != null && line.links.size == 1 && try { slopes.of(line.links[0].body).vars.none { it == slopes.x || it == slopes.y } && constants(line).isEmpty() } catch (_: Unclear) { false }
         return listOfNotNull(all.firstOrNull { line -> !isValue(line) && line.has { (slopes.order(it) ?: 0) > 0 } }) + all.filter(::isValue)
     }
 
     fun isWorkedOut(lines: List<MathExpr>, checks: List<LineCheck>): Boolean {
+        Flow.find(lines)?.let { flow -> return checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && flow.isWorkedOut(lines, solve(problem(lines))) }
         val slopes = Slopes.find(lines, isAlone = true) ?: return false
         val last = lines.last() as? MathExpr.Relation ?: return false
         return checks.none { it.verdict == Verdict.WRONG } && checks.last().verdict == Verdict.RIGHT && slopes.bare(last.first) == slopes.function && !last.links.last().body.has { it is MathExpr.Integral || slopes.order(it) != null } &&
@@ -79,7 +81,7 @@ internal object DifferentialSolver {
 
         fun solve(): List<SolvedStep>? {
             if (values.isNotEmpty() && values.size != of.order || values.any { it.first >= of.order }) return null
-            if (of.order == 2) second() else if (of.order == 1) first() else return null
+            if (of.order == 1) first() else if (of.order > 1) higher() else return null
             return steps
         }
 
@@ -115,7 +117,7 @@ internal object DifferentialSolver {
             val rest = try { f.with(y, Form.ZERO).expanded() } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
             val by = rest?.let { (f.with(y, Form.ONE) - it).expanded() }
             if (by != null && !by.has(y) && (f - rest - by * Form.letter(y)).expanded().isZero) return if (rest.isZero) separated(by, Form.letter(y)) else withFactor(by, rest)
-            val (g, h) = parted(f) ?: throw Unclear()
+            val (g, h) = parted(f) ?: return if (!turned(f) && !powers(f)) throw Unclear() else Unit
             val number = h.terms.first().by
             separated(g * number, h * number.inverse())
         }
@@ -206,7 +208,7 @@ internal object DifferentialSolver {
             val made = integral(right, x)
             add(Step.INTEGRATE, equation(whole, plus(made.written(), letter(c))))
             // `tan x cos x` is `sin x`.
-            val plain = made.changed { atom -> (atom as? Atom.Of)?.takeIf { it.name == "tan" }?.let { Form.function("sin", it.of) / Form.function("cos", it.of) } }
+            val plain = inWaves(made)
             val (rest, times) = listOf(made, plain).map { (it / factor).expanded() }.minBy { MathPrinter.latex(it.written()).length } to factor.power(-ONE)
             add(Step.REARRANGE, found(general(rest, times, c)))
             values.singleOrNull()?.let { (_, at, value) -> linear(rest, times, c, at, value) }
@@ -230,44 +232,199 @@ internal object DifferentialSolver {
             add(Step.RESULT, found((rest + constant * by).written()))
         }
 
-        // ------------------------------------------------------------------------ the second order
+        // ---------------------------------------------------------------- something else put for y
 
-        private val names = listOf("C_{1}", "C_{2}")
+        /** A letter that nothing in the equation has. */
+        private fun free(vararg of: String) = MathExpr.Symbol(of.first { it !in taken && it != y && it != x })
 
-        private fun second() {
-            val constants = of.constants
-            if (constants == null || constants[0].isZero && constants[1].isZero) {
-                val f = highest()
-                if (f.has(y) || f.has(slopes.name(1))) throw Unclear()
-                add(Step.REARRANGE, equation(slope(2), f.written()))
-                val one = integral(f, x)
-                add(Step.INTEGRATE, equation(prime(), plus(one.written(), letter(names[0]))))
-                val two = integral(one, x)
-                add(Step.INTEGRATE, found(plus(plus(two.written(), product(letter(names[0]), slopes.along)), letter(names[1]))))
-                return values(two, Form.letter(x), Form.ONE)
-            }
-            // a y'' + b y' + c y = r
-            val r = -Form.of(of.difference).let { all -> (listOf(y) + (1..2).map(slopes::name)).fold(all) { now, name -> now.with(name, Form.ZERO) } }.expanded()
-            val all = Polynomial(constants)
-            if (all.degree != 2) throw Unclear()
-            val lambda = letter(if ("\\lambda" in taken) "r" else "\\lambda")
-            val ways = roots(all, lambda)
-            val name = if (r.isZero) function else MathExpr.Subscript(function, MathExpr.Symbol("h"))
-            val solution = plus(product(letter(names[0]), ways[0].written()), product(letter(names[1]), ways[1].written()))
-            add(if (r.isZero) Step.FROM_ROOTS else Step.WITHOUT_RIGHT_SIDE, equation(name, solution))
-            var part = Form.ZERO
-            if (!r.isZero) {
-                part = particular(all, r)
-                add(Step.PARTICULAR, equation(MathExpr.Subscript(function, MathExpr.Symbol("p")), part.written()))
-                add(Step.ADD_BOTH, found(plus(solution, part.written())))
-            }
-            values(part, ways[0], ways[1])
+        /** `y' = F(y/x)`: with `u = y/x` it can be separated. */
+        private fun turned(f: Form): Boolean {
+            val u = free("u", "v", "w")
+            val g = try { f.with(y, Form.letter(u.name) * Form.letter(x)).expanded() } catch (_: OutOfReach) { return false }
+            if (g.has(x)) return false
+            val new = Slopes(u, slopes.along)
+            val slope = plus(u, product(slopes.along, Postfix(u, Postfix.Sign.PRIME)))
+            add(Step.SUBSTITUTE_FOR, equation(u, MathExpr.Fraction(function, slopes.along)))
+            add(Step.DERIVE, equation(slope(1), slope))
+            val back = Form.letter(y) / Form.letter(x)
+            instead(new, equation(slope, g.written()), { at, value -> value / at }) { it.with(u.name, back) }
+            return true
         }
 
-        private fun prime(): MathExpr = when (val it = slope(2)) {
-            is MathExpr.Accent -> MathExpr.Accent(MathExpr.Accent.Kind.DOT, function)
-            is MathExpr.Fraction -> MathExpr.Fraction(MathExpr.Differential(function), MathExpr.Differential(slopes.along))
-            else -> (it as? Postfix)?.body ?: Postfix(function, Postfix.Sign.PRIME)
+        /** `y' = p y + q y^n`: with `z = y^(1 - n)` it is one of the first power. */
+        private fun powers(f: Form): Boolean {
+            val by = f.terms.groupBy { term -> term.of.entries.firstOrNull { (it.key as? Atom.Letter)?.name == y }?.value ?: Rational.ZERO }
+            val n = by.keys.singleOrNull { it != ONE } ?: return false
+            // With a root of y in it what comes out holds for some x only.
+            if (n.isZero || !n.isWhole || by.size != 2) return false
+            val (p, q) = listOf(ONE to 1, n to 1).map { (up, _) -> Form.of(by.getValue(up).map { term -> Term(term.by, term.of.filterKeys { (it as? Atom.Letter)?.name != y }) }) }
+            if (p.has(y) || q.has(y)) return false
+            val up = ONE - n
+            val z = free("z", "u", "v")
+            add(Step.SUBSTITUTE_FOR, equation(z, Form.letter(y).power(up).written()))
+            add(Step.DERIVE, equation(Postfix(z, Postfix.Sign.PRIME), product((Form.letter(y).power(-n) * up).written(), slope(1))))
+            val new = Slopes(z, slopes.along)
+            val before = Form.letter(z.name)
+            instead(new, equation(Postfix(z, Postfix.Sign.PRIME), ((p * before + q) * up).expanded().written()), { _, value -> value.power(up) }, isPower = up) { it.with(z.name, Form.letter(y).power(up)) }
+            return true
+        }
+
+        /** Solves [line] for the new letter, and puts back what it stood for. */
+        private fun instead(new: Slopes, line: MathExpr.Relation, value: (Form, Form) -> Form, isPower: Rational? = null, back: (Form) -> Form) {
+            steps += SolvedStep(Step.NEW_EQUATION, line)
+            val given = values.singleOrNull()?.let { (_, at, worth) -> equation(MathExpr.Product(listOf(Factor(Times.NOTHING, new.function), Factor(Times.NOTHING, MathExpr.Group(Bracket.ROUND, at.written(), Bracket.ROUND)))), value(at, worth).expanded().written()) }
+            if (given != null) steps += SolvedStep(Step.PUT_IN_VALUES, given)
+            val more = Run(new, listOfNotNull(line, given)).solve() ?: throw Unclear()
+            steps += more.filter { it.step != Step.GIVEN }.map { if (it.step == Step.RESULT) SolvedStep(Step.REARRANGE, it.line) else it }
+            val last = steps.last().line as MathExpr.Relation
+            fun of(side: MathExpr) = Form.of(new.of(side))
+            val right = of(last.links.single().body)
+            steps += SolvedStep(Step.SUBSTITUTE_BACK, when {
+                last.first != new.function -> equation(back(of(last.first!!)).written(), last.links[0].body)
+                isPower == null -> found((right * Form.letter(x)).expanded().written())
+                // Which sign a root has is not known.
+                isPower.inverse().isWhole -> found(right.power(isPower.inverse()).written())
+                else -> equation(Form.letter(y).power(if (isPower.sign < 0) -isPower else isPower).written(), (if (isPower.sign < 0) right.power(-ONE) else right).written())
+            })
+        }
+
+        // ------------------------------------------------------------------------- a higher order
+
+        private val names = List(of.order) { "C_{${it + 1}}" }
+
+        private fun higher() {
+            val n = of.order
+            val (by, rest) = of.parts ?: throw Unclear()
+            if (by.dropLast(1).all { it.isZero }) return straight()
+            if (by.any { it.has(x) }) throw Unclear()
+            // a y'' + b y' + c y = r
+            val r = (-rest).expanded()
+            val lambda = letter(if ("\\lambda" in taken) "r" else "\\lambda")
+            val ways = if (n == 2 && by.all { it.isZero || it.number != null }) roots(Polynomial(by.map { it.number ?: Rational.ZERO }), lambda) else if (n == 2) lettered(by, lambda) else factored(Polynomial(by.map { if (it.isZero) Rational.ZERO else it.number ?: throw Unclear() }), lambda)
+            val name = if (r.isZero) function else MathExpr.Subscript(function, MathExpr.Symbol("h"))
+            fun solution() = ways.zip(names).map { (way, name) -> if (way == Form.ONE) letter(name) else product(letter(name), way.written()) }.reduce(::plus)
+            fun solution(more: Form) = plus(solution(), more.written())
+            add(if (r.isZero) Step.FROM_ROOTS else Step.WITHOUT_RIGHT_SIDE, equation(name, solution()))
+            var part = Form.ZERO
+            if (!r.isZero) {
+                part = particular(by, r) ?: if (n == 2) varied((r / by[2]).expanded(), ways) else throw Unclear()
+                add(Step.PARTICULAR, equation(MathExpr.Subscript(function, MathExpr.Symbol("p")), part.written()))
+                add(Step.ADD_BOTH, found(solution(part)))
+            }
+            values(part, ways)
+        }
+
+        /** `y'' = 6x`, once for each slope. */
+        private fun straight() {
+            val n = of.order
+            val f = highest()
+            if ((0 until n).any { f.has(if (it == 0) y else slopes.name(it)) }) throw Unclear()
+            add(Step.REARRANGE, equation(slope(n), f.written()))
+            var now = f
+            var ways = emptyList<Form>()
+            for (k in n - 1 downTo 0) {
+                now = integral(now, x)
+                ways = ways.map { integral(it, x) } + Form.ONE
+                val constants = ways.zip(names).map { (way, name) -> if (way == Form.ONE) letter(name) else product(letter(name), way.written()) }.reduce(::plus)
+                add(Step.INTEGRATE, equation(if (k == 0) function else lower(k), if (now.isZero) constants else plus(now.written(), constants)))
+            }
+            values(now, ways)
+        }
+
+        /** The same way of writing a slope as in the equation, for one of a lower order. */
+        private fun lower(k: Int): MathExpr = when (val it = slope(of.order)) {
+            is MathExpr.Accent -> MathExpr.Accent(if (k == 1) MathExpr.Accent.Kind.DOT else MathExpr.Accent.Kind.TWO_DOTS, function)
+            is MathExpr.Fraction -> if (k == 1) MathExpr.Fraction(MathExpr.Differential(function), MathExpr.Differential(slopes.along)) else (1..k).fold(function as MathExpr) { all, _ -> Postfix(all, Postfix.Sign.PRIME) }
+            else -> (1..k).fold((it as? Postfix)?.let { inner -> var at: MathExpr = inner; while (at is Postfix) at = at.body; at } ?: function) { all, _ -> Postfix(all, Postfix.Sign.PRIME) }
+        }
+
+        /** The positive root of what is made of letters for sizes. */
+        private fun positiveRoot(of: Form): Form = of.power(Rational.of(1, 2)).changed { (it as? Atom.Of)?.takeIf { one -> one.name == "abs" }?.of }
+
+        /** `x'' + omega^2 x = 0`: letters are sizes, which are not negative. */
+        private fun lettered(by: List<Form>, lambda: MathExpr): List<Form> {
+            val (c, b, a) = by
+            fun power(k: Int) = if (k == 1) lambda else MathExpr.Power(lambda, MathExpr.Number("$k"))
+            fun part(of: Form, k: Int): MathExpr = if (k == 0) of.written() else if (of.terms.size > 1) product(MathExpr.Group(Bracket.ROUND, of.written(), Bracket.ROUND), power(k)) else if (of == -Form.ONE) Sum(listOf(Sum.Term(Sum.Sign.MINUS, power(k)))) else product(of.written(), power(k))
+            add(Step.CHARACTERISTIC, equation(listOf(2, 1, 0).filter { !by[it].isZero }.map { part(by[it], it) }.reduce(::plus), MathExpr.Number("0")))
+            val at = Form.letter(x)
+            fun e(of: Form) = Form.raised(null, (of * at).expanded())
+            val under = (b * b - a * c * Rational.of(4)).expanded()
+            val middle = (-b / (a * Rational.of(2))).expanded()
+            if (under.isZero) { add(Step.FORMULA, equation(lambda, middle.written())); return listOf(e(middle), at * e(middle)) }
+            // Which sign more than one of them have together is not known.
+            val sign = under.terms.singleOrNull()?.by?.sign ?: throw Unclear()
+            val half = if (b.isZero) positiveRoot((if (sign < 0) c / a else -c / a).expanded()) else positiveRoot(if (sign < 0) -under else under) / (a * Rational.of(2))
+            if (b.isZero) add(Step.REARRANGE, equation(power(2), (-c / a).expanded().written())) else add(Step.DISCRIMINANT, equation(MathExpr.Symbol("D"), under.written()))
+            if (sign < 0) {
+                val i = product(half.written(), ComplexMeaning.I)
+                add(Step.FORMULA, equation(lambda, if (middle.isZero) Sum(listOf(Sum.Term(Sum.Sign.PLUS_MINUS, i))) else Sum(listOf(Sum.Term(null, middle.written()), Sum.Term(Sum.Sign.PLUS_MINUS, i)))))
+                return listOf("cos", "sin").map { e(middle) * Form.function(it, half * at) }
+            }
+            val both = listOf(middle + half, middle - half).map { it.expanded() }
+            add(Step.FORMULA, MathExpr.Listing(both.mapIndexed { i, it -> equation(MathExpr.Subscript(lambda, MathExpr.Number("${i + 1}")), it.written()) }))
+            return both.map(::e)
+        }
+
+        /** Above the second order: by way of roots that are fractions, and of a square that is left. */
+        private fun factored(all: Polynomial, lambda: MathExpr): List<Form> {
+            add(Step.CHARACTERISTIC, equation(all.written(lambda), MathExpr.Number("0")))
+            val (roots, rest) = all.exactRoots()
+            // `x^4 + 5x^2 + 4` by way of `x^2`.
+            val squares = when {
+                rest.degree <= 0 -> emptyList()
+                rest.degree == 2 -> listOf(rest)
+                rest.degree == 4 && rest[1].isZero && rest[3].isZero -> Polynomial(listOf(rest[0], rest[2], rest[4])).exactRoots().first.takeIf { it.size == 2 }?.map { Polynomial(listOf(-it, Rational.ZERO, ONE)) } ?: throw Unclear()
+                else -> throw Unclear()
+            }
+            val brackets = roots.map { Polynomial(listOf(-it, ONE)) } + squares
+            val factors = brackets.groupBy { it }.map { (one, same) -> (if (one[0].isZero && one.degree == 1) lambda else MathExpr.Group(Bracket.ROUND, one.written(lambda), Bracket.ROUND)).let { if (same.size > 1) MathExpr.Power(it, MathExpr.Number("${same.size}")) else it } }
+            if (factors.size > 1 || factors[0] is MathExpr.Power) add(Step.FACTOR, equation(factors.singleOrNull() ?: MathExpr.Product(factors.sortedBy { if (it is MathExpr.Group || it is MathExpr.Power && it.base is MathExpr.Group) 1 else 0 }.map { Factor(Times.NOTHING, it) }), MathExpr.Number("0")))
+            val at = Form.letter(x)
+            val found = ArrayList<MathExpr>()
+            val ways = ArrayList<Form>()
+            fun e(of: Form) = Form.raised(null, of * at)
+            fun times(k: Int) = at.power(Rational.of(k.toLong()))
+            for ((root, same) in roots.groupBy { it }) for (k in same.indices) { found += MathSolver.number(root); ways += times(k) * e(Form.number(root)) }
+            for ((one, same) in squares.groupBy { it }) {
+                val under = one[1] * one[1] - Rational.of(4) * one[2] * one[0]
+                val middle = Form.number(-one[1] / (Rational.of(2) * one[2]))
+                val half = Form.number(if (under.sign < 0) -under else under).power(Rational.of(1, 2)) * (Rational.of(2) * one[2]).inverse()
+                for (k in same.indices) if (under.sign < 0) {
+                    val i = if (half == Form.ONE) ComplexMeaning.I else product(half.written(), ComplexMeaning.I)
+                    for (sign in listOf(Sum.Sign.PLUS, Sum.Sign.MINUS)) found += if (middle.isZero) (if (sign == Sum.Sign.PLUS) i else Sum(listOf(Sum.Term(sign, i)))) else Sum(((middle.written() as? Sum)?.terms ?: listOf(Sum.Term(null, middle.written()))) + Sum.Term(sign, i))
+                    for (wave in listOf("cos", "sin")) ways += times(k) * e(middle) * Form.function(wave, half * at)
+                } else for (one in listOf(middle + half, middle - half)) { found += one.written(); ways += times(k) * e(one) }
+            }
+            add(Step.FORMULA, MathExpr.Listing(found.mapIndexed { i, it -> equation(MathExpr.Subscript(lambda, MathExpr.Number("${i + 1}")), it) }))
+            return ways
+        }
+
+        /** `tan x` as `sin x / cos x`. */
+        private fun inWaves(of: Form) = of.changed { atom -> (atom as? Atom.Of)?.takeIf { it.name == "tan" }?.let { Form.function("sin", it.of) / Form.function("cos", it.of) } }
+
+        /** `sin^2 x / cos x` as `1 / cos x - cos x`. */
+        private fun withoutSquares(of: Form): Form = Form.sum(of.terms.map { term ->
+            val (sine, up) = term.of.entries.firstOrNull { (atom, up) -> atom is Atom.Of && atom.name == "sin" && up.isWhole && up.over >= 2 } ?: return@map Form.of(listOf(term))
+            val cos = Form.function("cos", (sine as Atom.Of).of)
+            val rest = Form.of(listOf(Term(term.by, term.of + (sine to up - Rational.of(2)))))
+            withoutSquares((rest - rest * cos * cos).expanded())
+        })
+
+        /** Lets the constants go along with x, for a right side whose slopes never come back. */
+        private fun varied(r: Form, ways: List<Form>): Form {
+            val (one, two) = ways
+            val slope = ways.map { it.slope(x).expanded() }
+            fun changing(i: Int) = Postfix(letter(names[i]), Postfix.Sign.PRIME)
+            fun sum(of: List<Form>) = of.mapIndexed { i, it -> if (it == Form.ONE) changing(i) else product(changing(i), it.written()) }.reduce(::plus)
+            steps += SolvedStep(Step.VARY_CONSTANTS, equation(sum(ways), MathExpr.Number("0")))
+            steps += SolvedStep(Step.VARY_CONSTANTS, equation(if (slope[0].isZero) product(changing(1), slope[1].written()) else sum(slope), r.written()))
+            val under = (one * slope[1] - two * slope[0]).expanded()
+            val changes = listOf((-(two * r) / under).expanded(), (one * r / under).expanded())
+            steps += SolvedStep(Step.CONSTANT_SLOPES, MathExpr.Listing(changes.mapIndexed { i, it -> equation(changing(i), it.written()) }))
+            val found = changes.map { try { integral(it, x) } catch (_: Unclear) { integral(withoutSquares(inWaves(it)), x) } }
+            steps += SolvedStep(Step.INTEGRATE, MathExpr.Listing(found.mapIndexed { i, it -> equation(letter(names[i]), it.written()) }))
+            return (found[0] * one + found[1] * two).expanded()
         }
 
         /** The two solutions, by way of the equation for [lambda]. */
@@ -295,53 +452,88 @@ internal object DifferentialSolver {
             }
         }
 
-        /** One solution with [r] on the right: of what [r] is made of and its slopes, with numbers that fit. */
-        private fun particular(all: Polynomial, r: Form): Form {
-            fun left(of: Form) = of.slope(x).let { one -> of * all[0] + one * all[1] + one.slope(x) * all[2] }.expanded()
+        /** One solution with [r] on the right: of what [r] is made of and its slopes, with numbers that fit. Null when the slopes of [r] never come to an end. */
+        private fun particular(by: List<Form>, r: Form): Form? {
+            fun left(of: Form) = Form.sum((1 until by.size).runningFold(of) { last, _ -> last.slope(x).expanded() }.zip(by) { one, a -> one * a }).expanded()
             val parts = LinkedHashMap<String, Form>()
-            fun gather(of: Form) { for (term in of.expanded().terms) Term(ONE, term.of).form().let { one -> if (one.key !in parts) { if (parts.size > MOST) throw Unclear(); parts[one.key] = one; gather(one.slope(x)) } } }
-            gather(r)
+            fun gather(of: Form): Boolean = of.expanded().terms.all { term -> own(term).let { one -> one.key in parts || parts.size < MOST && run { parts[one.key] = one; gather(one.slope(x)) } } }
+            if (!gather(r)) return null
             var tries = parts.values.toList()
             // What solves it with 0 on the right is of no use, and goes on with an x before it.
-            repeat(3) {
-                fit(tries.map(::left), r)?.let { by -> return Form.sum(tries.zip(by).map { (of, by) -> of * by }) }
+            repeat(by.size) {
+                fit(tries.map(::left), r)?.let { found -> return Form.sum(tries.zip(found).map { (of, by) -> of * by }) }
                 tries = tries.map { (it * Form.letter(x)).expanded() }
             }
-            throw Unclear()
+            return null
         }
 
+        /** What goes along with x in a term, without the numbers and letters before it. */
+        private fun own(term: Term) = Form.of(listOf(Term(ONE, term.of.filterKeys { it.has(x) })))
+
         /** Numbers that make [of] together [r]. */
-        private fun fit(of: List<Form>, r: Form): List<Rational>? {
-            fun Form.by() = expanded().terms.associate { it.key to it.by }
+        private fun fit(of: List<Form>, r: Form): List<Form>? {
+            fun Form.by() = expanded().terms.groupBy { own(it).key }.mapValues { (_, same) -> Form.of(same.map { term -> Term(term.by, term.of.filterKeys { !it.has(x) }) }) }
             val (columns, right) = of.map { it.by() } to r.by()
-            val rows = (columns.flatMapTo(LinkedHashSet()) { it.keys } + right.keys).map { key -> (columns.map { it[key] ?: Rational.ZERO } + (right[key] ?: Rational.ZERO)).toMutableList() }.toMutableList()
+            return eliminated((columns.flatMapTo(LinkedHashSet()) { it.keys } + right.keys).map { key -> columns.map { it[key] ?: Form.ZERO } + (right[key] ?: Form.ZERO) }, of.size)
+        }
+
+        /** What solves the rows, with 0 for what may be anything. Null when nothing does. */
+        private fun eliminated(of: List<List<Form>>, size: Int): List<Form>? {
+            val rows = of.map { it.toMutableList() }.toMutableList()
             val leads = ArrayList<Int>()
-            for (column in of.indices) {
+            for (column in 0 until size) {
                 val at = (leads.size until rows.size).firstOrNull { !rows[it][column].isZero } ?: continue
-                val row = rows.removeAt(at).let { row -> row.map { it / row[column] }.toMutableList() }
+                val row = rows.removeAt(at).let { row -> row.map { (it / row[column]).expanded() }.toMutableList() }
                 rows.add(leads.size, row)
-                for ((i, other) in rows.withIndex()) if (i != leads.size && !other[column].isZero) other[column].let { by -> for (j in other.indices) other[j] = other[j] - row[j] * by }
+                for ((i, other) in rows.withIndex()) if (i != leads.size && !other[column].isZero) other[column].let { by -> for (j in other.indices) other[j] = (other[j] - row[j] * by).expanded() }
                 leads += column
             }
             if (rows.drop(leads.size).any { !it.last().isZero }) return null
-            return of.indices.map { column -> leads.indexOf(column).let { if (it < 0) Rational.ZERO else rows[it].last() } }
+            return (0 until size).map { column -> leads.indexOf(column).let { if (it < 0) Form.ZERO else rows[it].last() } }
         }
 
-        /** Both constants, from two values. */
-        private fun values(rest: Form, one: Form, two: Form) {
-            if (values.size != 2) return
-            val all = listOf(rest, one, two)
-            val slope = all.map { it.slope(x) }
-            fun sum(of: List<Form>) = of[0] + Form.letter(names[0]) * of[1] + Form.letter(names[1]) * of[2]
-            if (values.any { it.first == 1 }) add(Step.DERIVE, equation(prime(), sum(slope).written()))
-            val rows = values.map { (order, at, value) -> (if (order == 0) all else slope).map { it.with(x, at).expanded() }.also { add(Step.PUT_IN_VALUES, equation(value.written(), sum(it).written())) }.let { listOf(it[1], it[2], (value - it[0]).expanded()) } }
-            val (a, b) = rows
-            val under = (a[0] * b[1] - a[1] * b[0]).expanded()
-            if (under.isZero) throw Unclear()
-            val found = listOf((a[2] * b[1] - a[1] * b[2]) / under, (a[0] * b[2] - a[2] * b[0]) / under).map { it.expanded() }
+        /** The constants before [ways], from as many values. */
+        private fun values(rest: Form, ways: List<Form>) {
+            val n = of.order
+            if (values.size != n) return
+            val all = listOf(rest) + ways
+            val slopesOf = (1 until n).runningFold(all) { last, _ -> last.map { it.slope(x) } }
+            fun sum(of: List<Form>) = of.drop(1).zip(names).fold(of[0]) { made, (way, name) -> made + Form.letter(name) * way }
+            for (k in 1..values.maxOf { it.first }) add(Step.DERIVE, equation(lower(k), sum(slopesOf[k]).written()))
+            val rows = values.map { (order, at, value) -> slopesOf[order].map { it.with(x, at).expanded() }.also { add(Step.PUT_IN_VALUES, equation(value.written(), sum(it).written())) }.let { it.drop(1) + (value - it[0]).expanded() } }
+            val found = eliminated(rows, n)?.takeIf { n > 2 || !(rows[0][0] * rows[1][1] - rows[0][1] * rows[1][0]).expanded().isZero } ?: throw Unclear()
             add(Step.CONSTANT, MathExpr.Listing(found.zip(names).map { (of, name) -> equation(letter(name), of.written()) }))
-            add(Step.RESULT, found((rest + found[0] * one + found[1] * two).written()))
+            add(Step.RESULT, found(ways.zip(found).fold(rest) { made, (way, by) -> made + by * way }.written()))
         }
+    }
+
+    // --------------------------------------------------------------------- two that hold together
+
+    /** One of the two is put into the other, which leaves one equation of the second order. */
+    private fun together(flow: Flow, lines: List<MathExpr>): List<SolvedStep>? {
+        val (first, second) = flow.sides.let { (a, b) -> if (!a.across.isZero) a to b else b to a }
+        val steps = flow.problem(lines).mapTo(ArrayList()) { SolvedStep(Step.GIVEN, it) }
+        val whole = flow.eliminated(first, second)
+        steps += SolvedStep(Step.ONE_FUNCTION, whole)
+        val given = lines.flatMap(Flow::items).filter { flow.called(it) != null }
+        val values = listOf(first, second).map { one -> given.singleOrNull { flow.called(it)!!.first == one.slopes.function } }
+        val more = ArrayList<MathExpr>()
+        if (given.isNotEmpty()) {
+            val (at, other) = values.map { flow.called(it ?: return null)!!.second }
+            if (given.size != 2 || MathPrinter.latex(at) != MathPrinter.latex(other)) return null
+            val (x, y) = values.map { Form.of(first.slopes.of((it as MathExpr.Relation).links[0].body)) }
+            val where = Form.of(first.slopes.of(at))
+            val worth = (first.own * x + first.across * y + first.rest.with(first.slopes.x, where)).expanded()
+            fun at(of: MathExpr) = MathExpr.Product(listOf(Factor(Times.NOTHING, of), Factor(Times.NOTHING, MathExpr.Group(Bracket.ROUND, at, Bracket.ROUND))))
+            more += values[0]!!
+            more += equation(at(flow.written(first, 1)), worth.written())
+            steps += SolvedStep(Step.PUT_IN_VALUES, more[1])
+        }
+        steps += (Run(first.slopes, listOf(whole) + more).solve() ?: return null).filter { it.step != Step.GIVEN }
+        val x = (steps.last().line as MathExpr.Relation).takeIf { it.first == first.slopes.function }?.links?.single()?.body?.let { Form.of(first.slopes.of(it)) } ?: return null
+        steps += SolvedStep(Step.OTHER_FUNCTION, equation(second.slopes.function, flow.expressed(first)))
+        steps += SolvedStep(Step.RESULT, equation(second.slopes.function, ((x.slope(first.slopes.x) - first.own * x - first.rest) / first.across).expanded().written()))
+        return steps
     }
 
     private val TRIED = listOf(1L, 0L, 2L, -1L)

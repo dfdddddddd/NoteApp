@@ -268,10 +268,18 @@ and L'Hôpital; for sums adding up and the usual formulas. **Every line of a sol
 another way, before it is shown. If the last one does not pass, the app says it cannot solve it. Where no exact way is found, an
 integral with bounds is given as a decimal number, and it is said that it is one.
 
+**The other way round.** A root of `a² - x²`, `x² + a²` or `x² - a²` goes with `x = a sin t`, `a sinh t` or `a cosh t`, and a power of
+`x² + a²` under a line with `x = a tan t`. `x = sin t`, `x = t²` or `x = eᵗ` in somebody's own working is turned round and then checked as any other.
+
+**Several letters.** `f(x, y) = x²y + y³` gets its first and second slopes along each letter. They are read as `∂f/∂x`, `∂²f/∂x∂y`
+and `f_x`, also at a point: `f_x(1, 2)`. An integral inside another is solved from the inside out, also where the inner bounds hold the outer letter.
+`∬` over `[0, 1] × [0, 2]` is first written as one integral in another, the ranges going to the letters in their alphabetical order.
+
 **Hints** go on from the last line that is right.
 
 **How it was tested**: over 200 workings with each line's verdict gone through by hand (`CalculusWorkingsTest`), known limits,
-integrals and sums (`NumericsTest`), and solutions of over 200 made-up problems put through the checker (`CalculusSolverTest`).
+integrals and sums (`NumericsTest`), and solutions of over 200 made-up problems put through the checker (`CalculusSolverTest`),
+and 72 more with several letters or `x = sin t` (`SeveralLettersTest`).
 
 ### 8.6 Degrees, radians and unfinished equations
 
@@ -320,7 +328,18 @@ that is not divided by the determinant, the middle sign of a cross product, a le
 - Letters stand for numbers unless a line said that they are tables: `A B = B A` alone is no mistake.
 - A test solves random tables and lets the checker look at every line of it.
 
-**Not built:** eigenvectors, rank, elimination on a table with a bar in it (Gauss written as a matrix), lines and planes.
+**Turned row by row** (`Elimination.kt`). `(1 2 | 3; 4 5 | 6)` is a system written as a table; the long line between the columns is read from
+handwriting too. It is solved with zeros below the first number of each row and then from the last row up. A system written as equations goes
+this way as well when it has no solution, or endless ones: `x = 6 - t, y = t`. After `~` the checker compares what can be made of the rows,
+so any order of steps is fine. `h(A)` and `rank A` are the rank. `A v = λ v` finds the eigenvalues and then the eigenvectors of each;
+`v_1 = (1; -1)` below such a line is checked by multiplying.
+
+**Points, lines and planes** (`Geometry.kt`). `A = [1; 2; 3]`, `p: x = 1 + t, y = 2 - t, z = 3t`, `ρ: 2x - y + 3z = 5`, `p: AB` and
+`ρ = ABC` give a name to something. Asked are `p ∩ ρ`, a distance (`|Aρ|`, `d(A, p)`, `v(A, p)`) and an angle (`∠(p, q)`). Two or three
+lines or planes with nothing asked are taken to ask for what they have in common. Statements such as `p ∥ q`, `p ⟂ ρ` and `A ∈ p` are checked.
+
+**Not built:** eigenvectors for eigenvalues that are not fractions, where there are more than two rows; letters inside a table that is turned
+row by row; circles, spheres and conics as named things.
 
 ### 8.9 Physics with units
 
@@ -342,8 +361,23 @@ something in the lines (`s`) is a unit only where no other letter stands beside 
 | `v = 10.2 m/s` | worked out from any law above that has all the rest, and compared |
 | `v = s/t = 100/9.8 = 10.2 m/s` | from one `=` to the next; numbers without units in between are not held against anyone, at the end they are |
 
-**Not built:** the app has no list of formulas, so it cannot tell that a law is the wrong one unless its units do not fit; degrees Celsius
-as a temperature (only as a difference); angles as results; a letter that cancels (`m` in `m g h = 1/2 m v^2`) without its own value.
+**Degrees Celsius** (`Warmth.kt`). `20 °C` is 293.15 K where it says how warm something is, and 20 K where it says how much warmer. The letter
+and what is beside it in a sum decide: `T = 20 °C` is the first, `Delta T = 20 °C` the second, and in `T_1 + 5 °C` the 5 are a step. `T = t + 273` is
+read as the same temperature on the other scale. A gas law that is worked out with degrees Celsius is called so (`Slip.CELSIUS`).
+
+**Angles.** A letter that stands only behind sine, cosine or tangent is an angle. The solver leaves `cos α` alone on one side and gives the angle
+that a triangle has: below 90°, up to 180° where only the cosine is used. The checker takes the other one (150° for 30°) as well.
+
+**Letters that cancel.** `m` in `m g h = 1/2 m v^2` need not be known: if two values for it give the same result, any does. The solver then
+divides every term by it as a step of its own.
+
+**Formulas** (`Formulas.kt`). There are about 70 that everybody learns at school, with what each letter is measured in. They are used only where
+something is asked for (`v = ?` or `v =`) and the formulas in the note do not lead there: one formula, or two one after the other. When two formulas
+use as many of the given numbers and say different things, the app gives no answer. A result is never called wrong because of a formula that
+nobody wrote. A few with a number in them (`E_k = 1/2 m v^2`) are known well enough to say that `E_k = m v^2` goes otherwise (`Slip.FORMULA`).
+The constants `R`, `c`, `h` and `G` are known where the other letters show that they are meant.
+
+**Not built:** more than two unwritten formulas in a row; vectors with units; directions of forces; areas and volumes of shapes from this list.
 
 ### 8.10 Complex numbers
 
@@ -355,7 +389,11 @@ by it, something is given to it (`i = 2`), or it is an index.
 * **Solved:** one operation a line, exactly, with fractions; a quotient by way of the conjugate; powers by squares; `z = 3 + 4i` into its
   length and angle; equations of the first and second degree, with `i` in the coefficients too when the root of D comes out. An equation
   for an unknown called `z` is solved in complex numbers, one for `x` is not.
-* **Not built:** `z^n = w` for n above 2, sets of points in the plane, functions of complex numbers.
+* **All n roots** of `z^n = w` by length and angle, and cubic or quartic equations with real numbers that come apart into factors.
+* **Powers and functions:** de Moivre, `e^(a + bi)`, ln, sin, cos of a complex number, `e^z = w` with its endless solutions, `f(z) = …` with a number put in.
+* **Sets of points:** `|z - a| = r`, discs, rings, `|z - a| = |z - b|`, `Re` and `Im` become a circle, a line or a half plane in x and y. The checker
+  compares two descriptions of a set by where their borders lie, so any way of writing it counts.
+* **Not built:** ellipses (`|z - a| + |z - b| = r`), sets in polar form, residues and integrals along a path.
 
 ### 8.11 Differential equations
 
@@ -375,8 +413,15 @@ function and its slope stand, or its second slope, written as `y'`, `dy/dx` or w
 those of the second with numbers before y; there the right side may be made of powers of x, e^(kx), sines and cosines. Values that are
 given decide the constants. Only what the checker has nothing against is shown.
 
-**Not built:** the harmonic oscillator with letters (`x'' + ω² x = 0`) is checked but not solved; variation of constants, substitutions
-such as `u = y/x`, systems, anything above the second order.
+Also solved, up to the fifth order: letters before y (`x'' + ω² x = 0`; letters count as positive), roots of the characteristic equation by
+factors, and by letting the constants change with x where the right side is something like `1/cos x`. `u = y/x` and `z = y^(1 - n)` are put in
+where that helps. Two equations that hold together (`DifferentialSystems.kt`) become one of the second order for one of the functions.
+
+The checker takes any `u = …` or `y = u x` as a new letter, and holds the lines with it against points of the plane, where the first equation
+says what the slope is. `C_1' = …` is held against what the constants have to do.
+
+**Not built:** letters whose sizes decide whether it swings (`x'' + 2δ x' + ω² x = 0`), an equation written with dx and dy from the start,
+letters before x' and y' in a system, three and more functions, series and the Laplace transform.
 
 ### 8.12 Probability and statistics
 
@@ -390,7 +435,14 @@ In `Statistics.kt` (checking) and `StatisticsSolver.kt` (solving).
   numbers in a bracket that only add up as vectors are *not certain*.
 * **Rows of numbers.** A first line `2, 4, 4, 6` is data, and `x` with a bar, a wave or a hat is its mean, median or mode, `s` and `σ` its
   standard deviation. Dividing by n or by n - 1 is both accepted, and has to be kept to. The solver divides by n for σ and by n - 1 for s.
-* **Not built:** tables of frequencies, the normal distribution and other ones, tests of hypotheses, regression.
+* **Other distributions** (`Distributions.kt`). `X ~ N(100, 15²)` with the variance behind the mean, `Po(3)`, `Hg(N, K, n)`, `Exp(λ)`, `U(a, b)`. `Φ` and the
+  quantiles `t_{0.975}`, `z_{0.975}`, `χ²_{0.95}` are worked out, not looked up. An edge rounded to two places, as for a table, is accepted.
+  `P(X < k) = 0.9` is solved for k.
+* **Two rows.** `x = 1, 2, 3` with `n = 4, 5, 6` is how often each is there, with `p = 0.2, 0.5, 0.3` how likely, with `y = …` pairs for the line of best
+  fit and the correlation. Either letter may be the slope of the line.
+* **Tests.** `x̄ = 52, s = 4, n = 16` (or the numbers themselves) with `μ_0 = 50` gives t, or z when σ is given; with `α = 0.05` the critical value of a
+  two-sided test and what follows from it. Without `μ_0` it is the confidence interval. Rows `O` and `E` give χ².
+* **Not built:** one-sided tests, tests of two samples or of a variance, classes such as 10–20, curves other than a line.
 
 ### 8.13 Inequalities and conditions
 
@@ -417,7 +469,9 @@ In `Statistics.kt` (checking) and `StatisticsSolver.kt` (solving).
 | Exact values | `√72 = 6√2`, `1/(√3 - 1)`, `sin π/3` | roots taken out, the root under the line removed |
 | Several letters | `(a² - b²)/(a - b) = a + b` | multiplied out, made a product, cancelled with what must not be zero |
 | Letters as coefficients, formulas | `ax + b = 0`, `S = πr²` | solved for x, or turned round for each letter |
-| Two unknowns with a curve | `x² + y² = 25, x + y = 7` | one put into the other, answers in pairs |
+| Two or three unknowns with a curve | `x² + y² = 25, x + y = 7` | one put into the others until one is left, answers in pairs or threes |
+| Only the solutions between two numbers | `sin x = 1/2`, `0 ≤ x ≤ 2π` | all solutions first, then those in the range; also `x ∈ [0, 2π]`, above or below, or in one brace |
+| Inequalities with a sine, cosine or tangent | `sin x > 1/2` | where both sides are equal, then the stretches between that fit: `π/6 + 2πk < x < 5π/6 + 2πk` |
 | Whole numbers | `360`, `gcd(84, 36)` | primes |
 | Polynomials divided with a rest | `(x³ + 2x² - 5)/(x + 1)` | long division |
 | What a function looks like | `f(x) = x³ - 3x` | zeros, slope, highest and lowest points, inflection |
@@ -426,13 +480,17 @@ In `Statistics.kt` (checking) and `StatisticsSolver.kt` (solving).
 if it holds in the first line and covers every solution that trying numbers finds; one with letters only if it is worth the
 same for numbers put in. About 300 random equations are solved in the tests, and the checker accepts first line and answer.
 
+The stretches of an inequality are held against about a thousand numbers before they are shown. In a system with a curve the checker finds
+where the curves meet, and a line is right when it is so at every one of those points; a point that is missing at the end is named.
+
 One mistake that was there before: `|x| = x` was answered with single large numbers. It is now `x ≥ 0`.
 
 ### 8.15 Not built
 
-Within calculus: `x = sin t` (a substitution the other way round), double integrals and partial derivatives are *not certain*. Within
-stages 1 and 2: steps in between are *not certain* in a system that is not linear. Only the solutions between two numbers
-(`0 ≤ x ≤ 2π`), inequalities with a sine, and three unknowns with a curve are not solved.
+Within calculus: a double integral over a region that only has a name (`∬_D`), and changing to polar coordinates, are *not certain*. Within
+stages 1 and 2: a system with a curve is solved only where a letter can be got to stand alone without a root (`x² + y² = 25, x² - y² = 7`
+is not), and its lines are *not certain* where the app cannot solve it or it has no solution. An inequality with a sine is solved where the
+equation is. More than 24 solutions between two numbers are not written down.
 
 ## 9. The AI helper
 

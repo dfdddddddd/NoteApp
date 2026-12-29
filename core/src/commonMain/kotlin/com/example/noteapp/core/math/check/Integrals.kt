@@ -40,6 +40,7 @@ internal class Integrals(private val taken: Set<String>) {
         substituted(whole, x, deep)?.let { return it }
         fraction(whole, x, deep)?.let { return it }
         parts(constant, rest, x, deep)?.let { return it }
+        turnedRound(whole, x, deep)?.let { return it }
         rewritten(rest)?.let { other -> integrate(constant * other, x, deep + 1)?.let { way -> return Way(way.of, listOf(Line(Step.SIMPLIFY, CalculusSolver.integral(constant * other, x))) + way.steps) } }
         val expanded = whole.expanded()
         if (expanded != whole) return integrate(expanded, x, deep + 1)?.let { way -> Way(way.of, listOf(Line(Step.SIMPLIFY, CalculusSolver.integral(expanded, x))) + way.steps) }
@@ -72,12 +73,15 @@ internal class Integrals(private val taken: Set<String>) {
                     "sin" to Rational.ONE -> -f("cos")
                     "cos" to Rational.ONE -> f("sin")
                     "cos" to r(-2) -> f("tan")
+                    "cos" to r(-1) -> ln(f("cos").power(r(-1)) + f("tan"))
+                    "sin" to r(-1) -> ln(Form.function("tan", atom.of * Rational.of(1, 2)))
                     "sin" to r(-2) -> -f("cot")
                     "tan" to Rational.ONE, "tg" to Rational.ONE -> -ln(f("cos"))
                     "cot" to Rational.ONE, "cotg" to Rational.ONE -> ln(f("sin"))
                     "sinh" to Rational.ONE -> f("cosh")
                     "cosh" to Rational.ONE -> f("sinh")
                     "cosh" to r(-2) -> f("tanh")
+                    "sinh" to r(-2) -> -(f("cosh") / f("sinh"))
                     else -> null
                 }?.div(a)
             }
@@ -133,6 +137,55 @@ internal class Integrals(private val taken: Set<String>) {
             return Way(back, listOf(Line(Step.SUBSTITUTE_FOR, CalculusSolver.integral(other, t), line)) + way.steps.filter { !it.isWhole } + Line(Step.INTEGRATE, way.of.written(), isWhole = true))
         }
         return null
+    }
+
+    /**
+     * `x = a sin t` for a `sqrt(a^2 - x^2)`, and likewise `a sinh t` and `a cosh t` for the other two signs, and `a tan t`
+     * for a power of `x^2 + a^2` below the line: by what follows from `sin^2 + cos^2 = 1` the root is gone.
+     */
+    private fun turnedRound(of: Form, x: String, deep: Int): Way? {
+        if (deep > 2) return null
+        val (under, isRoot) = of.terms.flatMap { it.of.entries }.firstNotNullOfOrNull { (atom, up) -> (atom as? Atom.Whole)?.takeIf { it.has(x) && (up.under == 2L || up.isWhole && up.over <= -2) }?.let { it.of to (up.under == 2L) } } ?: return null
+        val all = under.polynomial(x)?.takeIf { it.degree == 2 && it[1].isZero && !it[0].isZero } ?: return null
+        val (p, c) = all[2] to all[0]
+        if (p.sign < 0 && c.sign < 0 || !isRoot && p.sign * c.sign < 0) return null
+        fun root(it: Rational) = Form.number(if (it.sign < 0) -it else it).power(half)
+        val t = free(x)
+        val (letter, angle) = Form.letter(x) to Form.letter(t)
+        val a = root(c / p)
+        val name = if (!isRoot) "tan" else if (p.sign < 0) "sin" else if (c.sign > 0) "sinh" else "cosh"
+        // What the root is, and what `dx` is.
+        val (rooted, slope) = when (name) { "sin" -> Form.function("cos", angle).let { root(c) * it to a * it }; "sinh" -> Form.function("cosh", angle).let { root(c) * it to a * it }; "cosh" -> Form.function("sinh", angle).let { root(c) * it to a * it }; else -> Form.function("cos", angle).let { root(c) / it to a * it.power(r(-2)) } }
+        val put = a * (if (name == "tan") Form.function("sin", angle) / Form.function("cos", angle) else Form.function(name, angle))
+        val other = Form.sum(of.terms.map { term -> term.of.entries.fold(Form.number(term.by)) { made, (atom, up) ->
+            made * (if (atom is Atom.Whole && atom.of == under) rooted.power(up * r(2)) else if (atom is Atom.Letter && atom.name == x) put.power(up) else if (!atom.has(x)) Term(ONE, mapOf(atom to up)).form() else return null)
+        } }) * slope
+        val way = integrate(other, t, deep + 1) ?: return null
+        // And back: the triangle with x and the root for its sides.
+        val whole = under.power(half)
+        val (sine, cosine) = when (name) { "sin", "sinh" -> letter / a to whole / root(c); "cosh" -> whole / root(c) to letter / a; else -> (letter / a * root(c) / whole) to root(c) / whole }
+        fun turns(name: String, times: Long): Form = when {
+            times == 1L -> if (name.startsWith("sin")) sine else cosine
+            times % 2 == 1L || times < 1 -> throw Unclear()
+            name.startsWith("sin") -> turns(name, times / 2) * turns(if (name == "sin") "cos" else "cosh", times / 2) * r(2)
+            else -> turns(name, times / 2).let { it * it } * r(2) - Form.ONE
+        }
+        val back = try { way.of.changed { atom -> when {
+            atom is Atom.Letter && atom.name == t -> when (name) { "sin" -> Form.function("arcsin", letter / a); "tan" -> Form.function("arctan", letter / a); else -> Form.function("ln", (letter + whole / root(p)).let { if (name == "cosh") Form.function("abs", it) else it }) }
+            atom is Atom.Of && atom.of.has(t) -> {
+                val times = atom.of.polynomial(t)?.takeIf { it.degree == 1 && it[0].isZero && it[1].isWhole }?.get(1)?.over
+                when (atom.name) {
+                    "sin", "cos", "sinh", "cosh" -> turns(atom.name, times ?: throw Unclear())
+                    "tan", "tanh" -> turns("sin", times ?: throw Unclear()) / turns("cos", times)
+                    "cot" -> turns("cos", times ?: throw Unclear()) / turns("sin", times)
+                    else -> null
+                }
+            }
+            else -> null
+        } } } catch (_: Unclear) { return null }
+        if (back.has(t)) return null
+        val line = MathExpr.Relation(MathSolver.name(x), listOf(Link(Sign.EQUAL, (a * Form.function(name, angle)).written())))
+        return Way(back, listOf(Line(Step.SUBSTITUTE_FOR, CalculusSolver.integral(other, t), line)) + way.steps.filter { !it.isWhole } + Line(Step.INTEGRATE, way.of.written(), isWhole = true))
     }
 
     /** [of] by [slope], where that is a number times it or goes into it without rest. */
@@ -239,11 +292,13 @@ internal class Integrals(private val taken: Set<String>) {
                 else -> f("cos", a.of - b.of) + f("cos", a.of + b.of)
             } * by }
         }
-        val (atom, up) = factors.entries.firstOrNull { (atom, up) -> atom is Atom.Of && atom.name in listOf("sin", "cos", "tan", "tg", "cot", "cotg") && up.isWhole && up.over >= 2 && up.over % 2 == 0L } ?: return null
+        val (atom, up) = factors.entries.firstOrNull { (atom, up) -> atom is Atom.Of && atom.name in listOf("sin", "cos", "sinh", "cosh", "tan", "tg", "cot", "cotg") && up.isWhole && up.over >= 2 && up.over % 2 == 0L } ?: return null
         val u = (atom as Atom.Of).of
         val other = when (atom.name) {
             "sin" -> (Form.ONE - Form.function("cos", u * r(2))) * half
             "cos" -> (Form.ONE + Form.function("cos", u * r(2))) * half
+            "sinh" -> (Form.function("cosh", u * r(2)) - Form.ONE) * half
+            "cosh" -> (Form.function("cosh", u * r(2)) + Form.ONE) * half
             "tan", "tg" -> Form.function("cos", u).power(r(-2)) - Form.ONE
             else -> Form.function("sin", u).power(r(-2)) - Form.ONE
         }
@@ -304,5 +359,5 @@ internal class Integrals(private val taken: Set<String>) {
         return rows.map { it[count] }
     }
 
-    private companion object { const val MOST_DEEP = 6 }
+    private companion object { const val MOST_DEEP = 6; val ONE = Rational.ONE }
 }

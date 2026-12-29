@@ -26,7 +26,7 @@ internal class Calculus(
     }
 
     /** What a letter stands for, and the letter it goes along: `y = x^2`. */
-    private class Known(val body: Calc, val along: String?)
+    private class Known(val body: Calc, val along: String?, /** `x, y` of an `f(x, y)`. */ val args: List<String> = emptyList())
 
     /** What is being worked out: the last thing it was said to be. */
     private class Thread(val at: Int, val expr: MathExpr, val now: Calc, /** The letter of an integral without bounds. */ val open: String?, /** The letter of any integral. */ val along: String?, /** `S` in `S = ...` */ val name: String?)
@@ -41,6 +41,7 @@ internal class Calculus(
         for (line in lines) for (part in (line as? MathExpr.Listing)?.items ?: listOfNotNull(line)) {
             val says = attempt { Statement.of(part, meaning) } as? Statement.Compare ?: continue
             if (says.isEquation) (says.first as? Calc.Var)?.let { name -> known(name, says.links[0].second)?.let { if (name.name !in this) put(name.name, it) } }
+            if (says.isEquation && says.first is Calc.Var) turned(says.first.name, says.links[0].second)?.let { (letter, it) -> if (letter !in this) put(letter, it) }
         }
     }
 
@@ -62,7 +63,7 @@ internal class Calculus(
         if (says !is Statement.Compare || expr !is MathExpr.Relation) { thread = null; return null }
         if (says.first == null) return if (before == null) null else chain(at, before.expr, before.now, says, expr, before)
         val name = says.first as? Calc.Var
-        if (name != null && (name.call == null || name.call.order == 0 && name.call.at is Calc.Var)) return named(at, expr, says, name)
+        if (name != null && (name.call == null || name.call.order == 0 && (name.call.at is Calc.Var || name.call.args.isNotEmpty() && name.call.args.all { it is Calc.Var }))) return named(at, expr, says, name)
         if (name == null && !says.sides.any { it.isTask || it.isCall }) return compared(at, expr, says)
         val first = if (name != null) resolved(name) else resolved(says.first)
         // `v' = e^x` beside an integral, which is gone on with after that.
@@ -107,16 +108,54 @@ internal class Calculus(
         // In `y' = 2y` it is not y that everything goes along.
         val inside = letters(body) - setOfNotNull(name.call?.of)
         if (name.name in body.vars || body.hasIndefinite && body.parts.isEmpty()) return null
+        name.call?.args?.takeIf { it.isNotEmpty() }?.let { args -> return Known(body, null, args.map { (it as? Calc.Var)?.name ?: return null }) }
         return Known(body, (name.call?.at as? Calc.Var)?.name ?: name.call?.along ?: inside.singleOrNull() ?: "x".takeIf { it in inside })
     }
 
+    /** What t is where `x = 2 sin t`, `x = t^2` or `x = e^t`, and there is an integral along x. */
+    private fun turned(x: String, body: Calc): Pair<String, Known>? = attempt {
+        val term = Form.of(body).terms.singleOrNull() ?: return@attempt null
+        val (atom, up) = term.of.entries.singleOrNull { (atom, _) -> atom !is Atom.Letter || atom.name !in setOf("a", "b", "c", "r", "R") }?.toPair() ?: return@attempt null
+        val left = Form.letter(x) / Term(term.by, term.of - atom).form()
+        fun of(name: String) = MathExpr.FunctionCall(name, MathExpr.Group(MathExpr.Bracket.ROUND, left.written(), MathExpr.Bracket.ROUND))
+        val (letter, inverse) = when {
+            atom is Atom.Letter && up.isWhole && up.over in 2..6 -> atom.name to left.power(up.inverse()).written()
+            up != Rational.ONE -> return@attempt null
+            atom is Atom.Raised && atom.base == null -> ((atom.up.terms.singleOrNull()?.of?.keys?.singleOrNull() as? Atom.Letter)?.name?.takeIf { atom.up == Form.letter(it) } ?: return@attempt null) to of("ln")
+            atom is Atom.Of -> ((atom.of.terms.singleOrNull()?.of?.keys?.singleOrNull() as? Atom.Letter)?.name?.takeIf { atom.of == Form.letter(it) } ?: return@attempt null) to of(TURNED[atom.name] ?: return@attempt null)
+            else -> return@attempt null
+        }
+        if (letter == x) null else letter to Known(Meaning.reading(isRadian = true).of(inverse), x)
+    }
+
     private fun note(name: Calc.Var, body: Calc) {
-        val key = name.call?.let { it.of + "'".repeat(it.order) } ?: name.name
+        val key = name.call?.let { if (it.path.isEmpty()) it.of + "'".repeat(it.order) else if (it.args.isEmpty()) key(it.of, it.path) else return } ?: name.name
         if (name.call?.at != null && name.call.at !is Calc.Var) return
         known(name, body)?.let { known[key] = it }
     }
 
+    private fun key(of: String, path: List<String>) = "${of}_${path.joinToString("")}"
+
+    /** `f_xy`, from f, from f_x or from f_y, whichever was written down last of all. */
+    private fun partial(call: Call): Calc? {
+        val all = known[call.of]
+        val near = (listOf(call.path) + call.path.distinct().map { call.path - it }).firstOrNull { it.isNotEmpty() && key(call.of, it) in known }
+        val from = (near?.let { known.getValue(key(call.of, it)) } ?: all ?: return null).body
+        val left = near?.fold(call.path) { path, it -> path - it } ?: call.path
+        val slope = left.fold(resolved(from)) { made, by -> Calc.Derived(made, by, made.derivative(by)) }
+        return at(slope, all?.args.orEmpty(), call.args)
+    }
+
+    /** With the things in the brackets for the letters. */
+    private fun at(of: Calc, letters: List<String>, args: List<Calc>): Calc? {
+        if (args.isEmpty()) return of
+        if (args.size != letters.size) return null
+        return of.replaced { variable -> letters.indexOf(variable.name).takeIf { it >= 0 }?.let { resolved(args[it]) } }
+    }
+
     private fun known(call: Call): Calc? {
+        if (call.path.isNotEmpty()) return partial(call)
+        if (call.args.isNotEmpty()) return known[call.of]?.let { at(resolved(it.body), it.args, call.args) }
         for (order in call.order downTo 0) {
             val from = known[call.of + "'".repeat(order)] ?: continue
             if (call.along != null && from.along != null && call.along != from.along) return null
@@ -178,6 +217,8 @@ internal class Calculus(
     private fun named(at: Int, expr: MathExpr.Relation, says: Statement.Compare, name: Calc.Var): Found? {
         val before = thread
         val body = says.links[0].second
+        // `x = 2 sin t` under an integral along x.
+        if (before?.along == name.name && says.links.size == 1 && says.isEquation) turned(name.name, body)?.let { (letter, it) -> known[letter] = it; return Found.Check(LineCheck(Verdict.START)) }
         val isTask = says.sides.any { it.isTask || it.isCall }
         val key = name.call?.of ?: name.name
         val (slope, earlier) = known[key + "'"] to known[key]
@@ -459,6 +500,7 @@ internal class Calculus(
     private inline fun <T> attempt(what: () -> T): T? = try { what() } catch (_: Unclear) { null } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null }
 
     private companion object {
+        val TURNED = mapOf("sin" to "arcsin", "cos" to "arccos", "tan" to "arctan", "tg" to "arctan", "sinh" to "argsinh", "cosh" to "argcosh")
         val EQUAL = setOf(Sign.EQUAL, Sign.IDENTICAL, Sign.ABOUT)
         val CONSTANTS = setOf("C", "c", "K", "k", "C_{1}", "C_{2}", "c_{1}", "c_{2}", "D")
     }

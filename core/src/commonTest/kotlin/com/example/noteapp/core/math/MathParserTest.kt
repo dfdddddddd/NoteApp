@@ -129,6 +129,10 @@ class MathParserTest {
         val inner = Integral(Integral.Sign.ONE, null, null, times(x, y), d("x"))
         check(Integral(Integral.Sign.ONE, null, null, inner, d("y")), "\\int\\int xy\\,dx\\,dy")
         check(Integral(Integral.Sign.ONE, null, null, FunctionCall("sin", x), d("x")), "\\int\\sin x\\,dx")
+        // As many ds as there are signs, and the one after that is of the integral outside.
+        val double = Integral(Integral.Sign.TWO, null, null, x, d("x"), listOf(d("y")))
+        check(double, "\\iint x\\,dx\\,dy")
+        check(Integral(Integral.Sign.ONE, null, null, double, d("z")), "\\int\\iint x\\,dx\\,dy\\,dz")
     }
 
     @Test
@@ -182,6 +186,7 @@ class MathParserTest {
         val rows = listOf(listOf(s("a"), s("b")), listOf(s("c"), n("0")))
         check(Matrix(rows), "\\begin{pmatrix}a&b\\\\c&0\\end{pmatrix}", "\\left(\\begin{array}{cc}a&b\\\\c&0\\\\\\end{array}\\right)")
         check(Matrix(rows, Matrix.Kind.BAR), "\\begin{vmatrix}a&b\\\\c&0\\end{vmatrix}", "\\left|\\begin{matrix}a&b\\\\c&0\\end{matrix}\\right|")
+        check(Matrix(rows, bar = 1), "\\left(\\begin{array}{c|c}a&b\\\\c&0\\end{array}\\right)", "\\begin{pmatrix}a&|&b\\\\c&|&0\\end{pmatrix}")
         val system = Matrix(listOf(listOf(equal(plus(x, y), n("3"))), listOf(equal(x, n("1")))), Matrix.Kind.CASES)
         check(system, "\\begin{cases}x+y=3\\\\x=1\\end{cases}", "\\left\\{\\begin{array}{l}x+y=3\\\\x=1\\end{array}\\right.")
         check(Matrix(listOf(listOf(n("1"), n("2")), listOf(n("3"), Missing()))), "\\begin{pmatrix}1&2\\\\3\\end{pmatrix}")
@@ -280,7 +285,7 @@ class MathParserTest {
                 15 -> Integral(any(Integral.Sign.entries), maybe(::e), maybe(::e), maybe(::e), maybe { Differential(e()) })
                 16 -> Differential(maybe(::e), maybe(::e), random.nextBoolean())
                 17 -> any(listOf(
-                    Matrix(List(2) { List(2) { e() } }, any(Matrix.Kind.entries)), MathExpr.Binomial(e(), e()),
+                    Matrix(List(2) { List(2) { e() } }, any(Matrix.Kind.entries), any(listOf(null, 1))), MathExpr.Binomial(e(), e()),
                     Listing(List(2) { e() }, random.nextBoolean()),
                 ))
                 else -> {

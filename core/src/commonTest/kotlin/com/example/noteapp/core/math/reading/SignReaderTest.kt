@@ -140,6 +140,13 @@ class SignReaderTest {
     }
 
     @Test
+    fun aLongLineBetweenTheColumnsPartsATable() {
+        assertEquals("\\begin{pmatrix} 1 & 2 & | & 3 \\\\ 4 & 5 & | & 6 \\end{pmatrix}", read(LaidOut.signs("\\left(\\begin{array}{cc|c}1&2&3\\\\4&5&6\\end{array}\\right)")))
+        assertTrue(read(LaidOut.signs("\\left[\\begin{array}{ccc|c}1&2&0&3\\\\4&5&7&6\\\\1&1&1&1\\end{array}\\right]")).startsWith("\\begin{bmatrix} 1 & 2 & 0 & | & 3"))
+        assertEquals("\\begin{pmatrix} 1 & 1 \\\\ 4 & 1 \\end{pmatrix}", read(LaidOut.signs("\\begin{pmatrix}1&1\\\\4&1\\end{pmatrix}")))
+    }
+
+    @Test
     fun aBentLineWithAnotherToGoWithItIsNoBracket() {
         val (bent, bar) = at(")", 45, -80, 52, 5) to at("|", 125, -80, 128, 5)
         assertEquals("| x |", read(listOf(bent, x, bar)))

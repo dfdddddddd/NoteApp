@@ -322,9 +322,11 @@ internal class MoreWays(private val of: MathSolver.OneUnknown) {
     private class Family(val start: Form, val turn: Form)
 
     private val k = Form.letter(if (x == "k") "n" else "k")
+    /** What came out of a sine, before anything is said of a range. */
+    private var families = emptyList<Family>()
 
     private fun waves(all: Form): Boolean {
-        if (of.sign != Sign.EQUAL || of.conditions.isNotEmpty()) return false
+        if (of.sign != Sign.EQUAL || of.conditions.isNotEmpty() && !isBetween()) return false
         if (atoms(all).any { it !is Atom.Of || it.name !in WAVES }) return false
         fun waves(form: Form) = atoms(form).map { it as Atom.Of }
         var form = all.parted().first.expanded()
@@ -482,22 +484,149 @@ internal class MoreWays(private val of: MathSolver.OneUnknown) {
             }
             break
         }
+        this.families = families
         if (families.isEmpty()) { of.none(); of.found = { false }; return true }
         // Where something was divided by, a solution may not be one.
-        val held = families.groupBy { family -> (-3..3).map { of.holds((value(family.start) + it * value(family.turn)).let { at -> Measured(at, abs(at) * 1e-15 + 1e-15) }) }.distinct().singleOrNull() ?: return false }
+        val held = families.groupBy { family -> (-3..3).map { of.says.holds(mapOf(x to measured(value(family.start) + it * value(family.turn)))) }.distinct().singleOrNull() ?: return false }
         families = held[true].orEmpty().sortedBy { value(it.start) }
         fun line(of: List<Family>) = MathSolver.list(of.map { family -> MathSolver.relation(this.of.name, Sign.EQUAL, written(family.start, family.turn * k)) })
+        this.families = families
         held[false]?.let { steps += SolvedStep(Step.PERIODIC, line(families + it)); steps += SolvedStep(Step.THROWN_OUT, line(it)) }
         if (families.isEmpty()) { of.none(); of.found = { false }; return true }
         steps += SolvedStep(Step.PERIODIC, line(families))
-        if (families.any { family -> family.start.terms.any { term -> term.of.keys.any { it is Atom.Of } } }) steps += SolvedStep(Step.ABOUT, MathSolver.list(families.map { family ->
-            val turn = (family.turn * k).written()
-            val start = value(family.start)
-            MathSolver.relation(of.name, Sign.ABOUT, MathExpr.Sum(listOf(MathExpr.Sum.Term(if (start < 0) MathExpr.Sum.Sign.MINUS else null, Comparison.decimal(Measured(abs(start), 1e-15))), MathExpr.Sum.Term(MathExpr.Sum.Sign.PLUS, turn))))
-        }))
+        if (of.conditions.isNotEmpty()) return between()
+        if (families.any { isArc(it.start) }) steps += SolvedStep(Step.ABOUT, MathSolver.list(families.map { MathSolver.relation(of.name, Sign.ABOUT, about(it.start, it.turn * k)) }))
         of.found = { point -> families.any { family -> ((point.value - value(family.start)) / value(family.turn)).let { abs(it - kotlin.math.round(it)) < 1e-6 } } }
         return true
     }
 
-    companion object { val WAVES = setOf("sin", "cos", "tan", "tg", "cot", "cotg") }
+    /** An angle that has no other name than `arcsin 0.3`. */
+    private fun isArc(form: Form) = form.terms.any { term -> term.of.keys.any { it is Atom.Of } }
+    private fun measured(at: Double) = Measured(at, abs(at) * 1e-15 + 1e-15)
+    private fun about(start: Form, turn: Form): MathExpr = value(start).let { at ->
+        MathExpr.Sum(listOf(MathExpr.Sum.Term(if (at < 0) MathExpr.Sum.Sign.MINUS else null, Comparison.decimal(Measured(abs(at), 1e-15))), MathExpr.Sum.Term(MathExpr.Sum.Sign.PLUS, turn.written())))
+    }
+
+    // ------------------------------------------------------------------ sines in a range
+
+    /** Whether the unknown has to be more than one number and less than another. */
+    private fun isBetween() = of.conditions.map { it.links[0].first }.let { signs -> signs.any { it == Sign.LESS || it == Sign.AT_MOST } && signs.any { it == Sign.GREATER || it == Sign.AT_LEAST } }
+
+    /** Each of [all] in the range, in order. Null when there are too many to write down. */
+    private fun inRange(all: List<Family>): List<Form>? {
+        val (low, high) = of.conditions.map { it.links[0].let { (sign, side) -> sign to side.at(emptyMap()).value } }.let { sides ->
+            sides.filter { it.first == Sign.GREATER || it.first == Sign.AT_LEAST }.maxOf { it.second } to sides.filter { it.first == Sign.LESS || it.first == Sign.AT_MOST }.minOf { it.second }
+        }
+        val found = ArrayList<Pair<Double, Form>>()
+        for (family in all) {
+            val (start, turn) = value(family.start) to value(family.turn)
+            if ((high - low) / turn > MANY) return null
+            for (times in kotlin.math.floor((low - start) / turn).toInt()..kotlin.math.ceil((high - start) / turn).toInt()) {
+                val at = start + times * turn
+                if (of.conditions.all { it.holds(mapOf(x to measured(at))) } && found.none { abs(it.first - at) < 1e-9 * (1 + abs(at)) }) found += at to family.start + family.turn * Rational.of(times.toLong())
+            }
+        }
+        return found.sortedBy { it.first }.map { it.second }.takeIf { it.size <= MANY }
+    }
+
+    private fun between(): Boolean {
+        val all = (inRange(families) ?: return false).map { rootOf(it) to isArc(it) }
+        if (all.isEmpty()) { of.none(); return true }
+        steps += SolvedStep(Step.IN_RANGE, MathSolver.list(all.map { (root, _) -> MathSolver.relation(of.name, Sign.EQUAL, root.written) }))
+        if (all.any { it.second }) steps += SolvedStep(Step.ABOUT, MathSolver.list(all.map { (root, isArc) -> MathSolver.relation(of.name, if (isArc) Sign.ABOUT else Sign.EQUAL, if (isArc) Comparison.decimal(Measured(root.value, 1e-15)) else root.written) }))
+        of.roots = all.map { it.first }
+        of.found = { point -> all.any { abs(it.first.value - point.value) < 1e-6 * (1 + abs(point.value)) } }
+        return true
+    }
+
+    /**
+     * `sin x > 1/2`. First where both sides are the same, which are the edges, and then which of the stretches in between
+     * are meant: of one turn, since it is the same in each. Whatever comes of it is held against many numbers.
+     */
+    fun waveRanges(): Boolean = try { ranges() } catch (_: Unclear) { false } catch (_: OutOfReach) { false } catch (_: ArithmeticException) { false }
+
+    private fun ranges(): Boolean {
+        if (of.conditions.isNotEmpty() && !isBetween()) return false
+        val says = of.says
+        val equation = MathExpr.Relation(of.given.first, listOf(Link(Sign.EQUAL, of.given.links[0].body)))
+        val equal = MoreWays(MathSolver.OneUnknown(equation, Statement.Compare(says.first, listOf(Sign.EQUAL to says.links[0].second), says.places), of.meaning))
+        val form = Form.of(says.difference)
+        if (!equal.waves(form)) return false
+        alone(form.parted().first.expanded())
+        val same = equal.families
+        val gaps = atoms(form).filterIsInstance<Atom.Of>().flatMap { wave -> when (wave.name) { "tan", "tg" -> basic("cos", Form.ZERO, wave.of) ?: return false; "cot", "cotg" -> basic("sin", Form.ZERO, wave.of) ?: return false; else -> emptyList() } }
+        fun holds(at: Double) = try { says.holds(mapOf(x to measured(at))) } catch (_: OutOfReach) { false }
+        if (of.conditions.isNotEmpty()) {
+            val (where, all) = (inRange(same) ?: return false).map(::rootOf) to (inRange(same + gaps) ?: return false)
+            if (where.isNotEmpty()) steps += SolvedStep(Step.SAME_AT, MathSolver.list(where.map { MathSolver.relation(of.name, Sign.EQUAL, it.written) }))
+            return of.ranges(all.map(::rootOf), Step.IN_RANGE, isRounded = all.any(::isArc)) != null
+        }
+        val everywhere = MathSolver.relation(of.name, Sign.IN, MathExpr.Symbol("R", MathExpr.Symbol.Style.BLACKBOARD))
+        if (same.isEmpty() && gaps.isEmpty()) {
+            // Far enough for degrees too.
+            val tried = List(997) { it * 0.71828 - 357.1 }
+            if (tried.all(::holds)) steps += SolvedStep(Step.ALWAYS, everywhere) else if (tried.none(::holds)) of.none() else return false
+            return true
+        }
+        // A turn after which everything is as it was.
+        val first = (same + gaps)[0].turn
+        val shared = (same + gaps).fold(Rational.ONE) { all, family ->
+            val by = (family.turn / first).number ?: return false
+            Rational.of(all.over / Rational.common(all.over, by.over) * by.over, Rational.common(all.under, by.under))
+        }
+        val turn = (1L..12L).map { first * (shared * Rational.of(it)) }.firstOrNull { turn -> value(turn).let { by -> (0 until 400).all { i -> (i * by * 0.0025037 + by * 0.00091).let { holds(it) == holds(it + by) } } } } ?: return false
+        val once = value(turn)
+        val edges = (same + gaps).flatMap { family ->
+            val (start, by) = value(family.start) to value(family.turn)
+            (0..kotlin.math.round(once / by).toInt() + 1).map { times -> (times - kotlin.math.floor(start / by + 1e-9).toInt()).let { start + it * by to family.start + family.turn * Rational.of(it.toLong()) } }
+        }.filter { it.first < once - 1e-9 * once }.sortedBy { it.first }.fold(emptyList<Pair<Double, Form>>()) { all, it -> if (all.isNotEmpty() && it.first - all.last().first < 1e-9 * once) all else all + it }
+        if (edges.isEmpty() || edges.size > MANY) return false
+        fun edge(i: Int) = edges[i.mod(edges.size)].let { (at, form) -> i.floorDiv(edges.size).let { at + it * once to form + turn * Rational.of(it.toLong()) } }
+        val at = edges.map { holds(it.first) }
+        val inside = edges.indices.map { holds((edge(it).first + edge(it + 1).first) / 2) }
+        fun isAt(i: Int) = at[i.mod(at.size)]
+        fun isInside(i: Int) = inside[i.mod(inside.size)]
+        if (same.isNotEmpty()) steps += SolvedStep(Step.SAME_AT, MathSolver.list(same.map { MathSolver.relation(of.name, Sign.EQUAL, written(it.start, it.turn * k)) }))
+        if (at.all { it } && inside.all { it }) { steps += SolvedStep(Step.ALWAYS, everywhere); return true }
+        if (at.none { it } && inside.none { it }) { of.none(); return true }
+        class Part(val low: Pair<Double, Form>, val withLow: Boolean, val high: Pair<Double, Form>, val withHigh: Boolean) { val middle get() = (low.first + high.first) / 2 }
+        val parts = ArrayList<Part>()
+        for (i in edges.indices) {
+            // A single point by itself, and a stretch that begins here.
+            if (isAt(i) && !isInside(i) && !isInside(i - 1)) parts += Part(edge(i), true, edge(i), true)
+            if (!isInside(i) || isInside(i - 1) && isAt(i)) continue
+            var end = i + 1
+            while (isAt(end) && isInside(end)) end++
+            parts += Part(edge(i), isAt(i), edge(end), isAt(end))
+        }
+        // The one nearest to zero stands for all of its turns.
+        val near = parts.map { part ->
+            val by = kotlin.math.ceil(-part.middle / once - 0.5 + 1e-9).toLong()
+            fun moved(it: Pair<Double, Form>) = it.first + by * once to it.second + turn * Rational.of(by)
+            Part(moved(part.low), part.withLow, moved(part.high), part.withHigh)
+        }.sortedBy { it.middle }
+        fun isIn(x: Double) = near.any { part -> (x - part.low.first).mod(once) < part.high.first - part.low.first }
+        if ((0 until 997).map { once * (it * 0.00271828 - 1.31) }.any { x -> edges.none { abs((x - it.first + once / 2).mod(once) - once / 2) < 1e-6 * once } && isIn(x) != holds(x) }) return false
+        fun line(write: (Form) -> MathExpr, equal: Sign) = MathSolver.list(near.map { part ->
+            if (part.low.first == part.high.first) MathSolver.relation(of.name, equal, write(part.low.second))
+            else MathExpr.Relation(write(part.low.second), listOf(Link(if (part.withLow) Sign.AT_MOST else Sign.LESS, of.name), Link(if (part.withHigh) Sign.AT_MOST else Sign.LESS, write(part.high.second))))
+        })
+        steps += SolvedStep(Step.PERIODIC, line({ written(it, turn * k) }, Sign.EQUAL))
+        if (near.any { isArc(it.low.second) || isArc(it.high.second) }) steps += SolvedStep(Step.ABOUT, line({ about(it, turn * k) }, Sign.ABOUT))
+        return true
+    }
+
+    /** `2 sin x - 1 > 0` is `sin x > 1/2`. */
+    private fun alone(form: Form) {
+        val wave = atoms(form).singleOrNull() as? Atom.Of ?: return
+        val (name, value) = linear(form, wave) ?: return
+        val by = Form.of(form.terms.filter { wave in it.of }.map { Term(it.by, it.of - wave) })
+        val isTurned = value(by) < 0
+        // `sin x > 0.5` is that already, and so is `1/2 < sin x`.
+        if (listOf(of.given.first!! to of.given.links[0].body, of.given.links[0].body to of.given.first).any { (one, other) -> one is MathExpr.FunctionCall && one.power == null && !other.has { it is MathExpr.FunctionCall } }) return
+        if (isTurned) of.now = MathSolver.TURNED.getValue(of.now)
+        of.add(if (isTurned) Step.DIVIDE_AND_TURN else Step.COLLECT, of.related(MathExpr.FunctionCall(name, argument(wave.of.written())), value.written()), if (isTurned) by.written() else null)
+    }
+
+    companion object { private const val MANY = 24; val WAVES = setOf("sin", "cos", "tan", "tg", "cot", "cotg") }
 }

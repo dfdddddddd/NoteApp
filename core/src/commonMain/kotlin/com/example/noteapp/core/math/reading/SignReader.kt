@@ -121,7 +121,7 @@ internal class SignReader {
                     val close = after.filter { it.label == SignShape.OPENING[open.label] && it.box.height in open.box.height * 0.7f..open.box.height * 1.4f }.minByOrNull { it.box.left }
                     if (close == null && open.label != "\\{") return@firstNotNullOfOrNull null
                     val inner = if (close == null) after else after.filter { it !== close && it.box.x < close.box.x }
-                    val rows = rows(inner, min(1f, open.box.height / size / 1.5f))
+                    val rows = rows(if (close == null) inner else inner.filter { !isParting(it, open) }, min(1f, open.box.height / size / 1.5f))
                     // Low ones have to be clearly in two rows, or a letter with its index in brackets would be.
                     val apart = open.box.height > size * 1.35f || rows.zipWithNext().all { (a, b) -> a.maxOf { it.box.bottom } < b.minOf { it.box.top } }
                     if (rows.size < 2 || !apart) null else Triple(open, close, rows)
@@ -130,9 +130,11 @@ internal class SignReader {
                 val tokens = ArrayList<ReadToken>()
                 val box = (rows.flatten().map { it.box } + listOfNotNull(first, close).map { it.box }).together()
                 val outer = ReadSign(listOfNotNull(first, close).minOf { it.guesses[0].chance }, strokeIds = first.strokeIds + close?.strokeIds.orEmpty())
+                // `(1 2 | 3)`: the sides of some equations.
+                val bar = if (close == null) null else left.filter { it !== first && it !== close && it.box.x in first.box.x..close.box.x && isParting(it, first) }.singleOrNull()
                 val columns = if (close == null) rows.map { listOf(it) } else columns(rows)
-                left -= listOfNotNull(first, close).toSet()
-                if (first.label == "(" && rows.size == 2 && columns.all { it.size == 1 }) {
+                left -= listOfNotNull(first, close, bar).toSet()
+                if (bar == null && first.label == "(" && rows.size == 2 && columns.all { it.size == 1 }) {
                     // A vector of two numbers looks the same, and nothing here can tell.
                     tokens += ReadToken("\\binom", outer)
                     for (row in columns) tokens += braced(inside(row[0]))
@@ -141,13 +143,18 @@ internal class SignReader {
                     tokens += ReadToken("\\begin{$kind}", outer)
                     for ((r, row) in columns.withIndex()) {
                         if (r > 0) tokens += unseen("\\\\")
-                        for ((c, cell) in row.withIndex()) { if (c > 0) tokens += unseen("&"); tokens += inside(cell) }
+                        for ((c, cell) in row.withIndex()) { if (c > 0) tokens += unseen("&"); tokens += inside(cell)
+                            if (bar != null && row.getOrNull(c + 1)?.let { next -> cell.maxOf { it.box.right } < bar.box.x + size * 0.1f && next.minOf { it.box.left } > bar.box.x - size * 0.1f } == true) tokens += listOf(unseen("&"), if (r == 0) ReadToken("|", ReadSign(bar.guesses[0].chance, strokeIds = bar.strokeIds)) else unseen("|"))
+                        }
                     }
                     tokens += ReadToken("\\end{$kind}", outer)
                 }
                 made += Piece(box, box.y, size, tokens, isTall = true)
             }
         }
+
+        /** A line down through all rows of a table, not a bar in one of them. */
+        private fun isParting(sign: WrittenSign, open: WrittenSign) = open.label != "|" && sign.label in BAR_LIKE && sign.box.height > open.box.height * 0.65f && sign.box.height > size * 1.35f && sign.box.width < sign.box.height * 0.2f
 
         /** In lines one below the other, or all in one. */
         private fun rows(signs: List<WrittenSign>, scale: Float): List<List<WrittenSign>> {
@@ -532,6 +539,8 @@ internal class SignReader {
         private fun braced(tokens: List<ReadToken>) = listOf(unseen("{")) + tokens + unseen("}")
 
         private val SIGNS = setOf("-", "+", "\\pm")
+        /** What a long line may be read as. */
+        private val BAR_LIKE = setOf("|", "1", "l", "I")
         private val NO_LINE = setOf(",", ";", "\\cdot", "(", "[", "\\{")
         private const val SCRIPT = 0.68f
 

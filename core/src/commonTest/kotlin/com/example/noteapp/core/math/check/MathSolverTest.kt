@@ -86,8 +86,7 @@ class MathSolverTest {
         solves("x e^x > 0", to = "BY_TRYING: x>0")
         solves("x^2 < 2", to = "TO_ZERO: x^{2}-2<0\nRESULT: -\\sqrt{2}<x<\\sqrt{2}\nABOUT: -1.4142<x<1.4142")
         solves("x^3 + x > 1", to = "TO_ZERO: x^{3}+x-1>0\nABOUT: x>0.6823")
-        // It is so again and again.
-        assertNull(solved("\\sin x > 0.5"))
+        solves("\\sin x > 0.5", to = "SAME_AT: x=\\frac{\\pi}{6}+2\\pi k, x=\\frac{5\\pi}{6}+2\\pi k\nPERIODIC: \\frac{\\pi}{6}+2\\pi k<x<\\frac{5\\pi}{6}+2\\pi k")
         assertNull(solved("\\sin x > \\frac{x}{4}"))
     }
 
