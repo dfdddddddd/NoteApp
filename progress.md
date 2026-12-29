@@ -293,7 +293,9 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 **Tested, by automatic tests on a computer**
 
-- RESULTS1
+- 2,471 tests of the shared part: all passed.
+- 1,172 tests of the app: one failed. The two buttons were cut off with the largest text on a phone. That is put right, and the accessibility and search tests pass again.
+- The desktop version builds. The iPad version was not built.
 
 **Still to test**
 
