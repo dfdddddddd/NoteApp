@@ -1,7 +1,23 @@
 # Writing in one note together
 
-Two or more people write in the same note and see each other's lines as they are drawn. They meet on **your own server**:
-a computer of yours that passes on what they write. There is no NoteApp server and no account.
+Two or more people write in the same note and see each other's lines as they are drawn. They meet **on the tablet or phone of
+one of them**, or on **your own server**: a computer of yours that passes on what they write. There is no NoteApp server and no account.
+
+## Without a computer: one device hosts
+
+For Android tablets and phones. Everyone has to be on the same Wi-Fi, or on the hotspot of one of the devices. No internet is needed.
+
+1. One opens the note, and in its menu *Write together…*. Enter your name and press *Host on this device*. A QR code appears.
+2. The others open the menu of their library, *Join with an invitation*, and *Scan the QR code*. The note comes to them and opens.
+   An iPad reads the code with its Camera app. A computer has *Copy invitation*, as below.
+
+* **Keep NoteApp on the screen of the device that hosts.** While the note is open there the screen stays on. If you leave the app, the
+  others are cut off after a moment, and are back by themselves when you are.
+* *Stop hosting* ends it. Everyone keeps the whole note and can write on. Next time, *Host again*, or somebody else hosts: whoever has
+  the note can. If the address has changed, the others scan the new code once. It stays the same note.
+* If the others cannot get there and more than one address is offered, choose the other one. School and café Wi-Fi often keep
+  devices from reaching each other; a hotspot does not.
+* The first scan on a device needs the internet, because Google Play services fetch their reader for it. Do one at home.
 
 ## The computer that is the server
 
@@ -43,6 +59,17 @@ listens somewhere else than 8474; the address in the app is then `192.168.1.20:9
 From then on they meet by themselves whenever they have the note open, until somebody chooses *Stop writing together* for
 themselves. What was written without the others is caught up on when they meet again. Everyone keeps the whole note.
 
+## Trying it between two devices
+
+1. Both devices on the same Wi-Fi, the new version on both. Host a note on one and scan the code with the other.
+2. Write on both at once. Lines should appear on the other as soon as they are finished.
+3. Put in a large photo. It should arrive a little after its frame.
+4. On the guest, switch Wi-Fi off, write something, and switch it on again. Both should soon have everything.
+5. On the host, go to another app for half a minute and come back. The guest should be there again within a minute.
+6. Stop hosting, write on both, and host on the *other* device. After a scan both should have everything.
+7. The same once more on a hotspot, with the Wi-Fi off, and once at school.
+8. Let it run for an hour, and note how much battery the host has used.
+
 ## Meeting from different places
 
 The address `192.168.…` only works in one network, at home or at school. School and café networks often keep devices
@@ -61,6 +88,7 @@ Opening port 8474 of your router to the internet works too, but anyone can then 
   and opened on the other's. The server, and whoever listens in on the network, sees that somebody writes and how much, not what.
 * **Whoever has the invitation can read and change the note** for as long as somebody shares it. There is no way to take it
   back from one person: choose *Stop writing together*, start again and send the others the new one.
-* The server's password only decides who may begin a meeting there. It is never sent, and a wrong one costs a second.
+* The server's password only decides who may begin a meeting there. It is never sent, and a wrong one costs a second. The app keeps one
+  for each server. A device that hosts makes one up each time, so nobody else can use it for meetings of their own.
 * The server keeps nothing. When the last one leaves, it knows nothing any more.
 * A **locked** note cannot be written together. Locking one ends it.

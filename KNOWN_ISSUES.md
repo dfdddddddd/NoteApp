@@ -181,6 +181,14 @@ invitation cannot be taken back from one person: stop, start again and send the 
 only been compiled. Android and the iPad now allow connections without a certificate, for the server at home; everything
 sent there is sealed by the app, and the clouds are still asked over https only.
 
+### A tablet or phone as the meeting place has not been between two real devices
+
+Tested with several copies of the app on one computer over real connections, and the server by itself on a simulated Android 14. Not
+seen: a real Wi-Fi and hotspot, scanning with a real camera, how soon Android stops an app that is left while it hosts, the battery.
+An iPad and a computer cannot host this way; an iPad does not show a QR code, and that its camera opens an invitation in the app is
+untried. Scanning on Android needs Google Play services, and the internet the first time. Someone who scans again after the host's
+address has changed goes on with the same note.
+
 ### Concurrent editing of the same paragraph will not merge letter by letter
 
 Text is stored a paragraph per object, because the operation log has no character-level operation

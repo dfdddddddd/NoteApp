@@ -32,6 +32,7 @@ Versions are pinned in [`gradle/libs.versions.toml`](../gradle/libs.versions.tom
 | Dependency | Version | Licence | Why |
 |---|---|---|---|
 | Google Play services `play-services-wearable` | 20.0.1 | Google's own ([Android SDK terms](https://developer.android.com/studio/terms.html)), free of charge, not open source | The Wearable Data Layer, the only way from a phone to its watch that works with the app closed. In the phone app and the watch app. |
+| Google Play services `play-services-code-scanner` | 16.1.0 | Google's own ([ML Kit terms](https://developers.google.com/ml-kit/terms)), free of charge, not open source | Reads the QR code of an invitation on Google's own screen, so the app needs no permission for the camera. The picture stays on the device. Without Play services an invitation is pasted. |
 | [Compose for Wear OS](https://developer.android.com/jetpack/androidx/releases/wear-compose) (`compose-foundation`, `compose-material3`) | 1.6.2 | Apache-2.0 | The list on a round screen, swiping back, the bezel. Only in the watch app. 1.7 needs compileSdk 37 and a newer build plugin. |
 
 ### Shared screens, and Windows and Linux
@@ -41,6 +42,7 @@ Versions are pinned in [`gradle/libs.versions.toml`](../gradle/libs.versions.tom
 | [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (runtime, foundation, ui, resources) | 1.10.0 | Apache-2.0 | The same screens on every system. On Android it is Google's own Compose underneath. |
 | Compose Multiplatform `material3` | 1.9.0 | Apache-2.0 | As above. |
 | JetBrains `lifecycle` (viewmodel, runtime) | 2.9.6 | Apache-2.0 | View models outside Android. |
+| [ZXing](https://github.com/zxing/zxing) `core` | 3.5.3 | Apache-2.0 | Makes the QR code of an invitation, on Android and on a computer. |
 | [Skiko](https://github.com/JetBrains/skiko) / Skia | 0.9.37.3 | Apache-2.0 / BSD-3-Clause | Draws on a computer. Comes with Compose Multiplatform. |
 | `kotlinx-coroutines-swing` | 1.10.2 | Apache-2.0 | The window's thread. |
 | [Apache PDFBox](https://pdfbox.apache.org) | 3.0.5 | Apache-2.0 | Reads, draws and writes PDFs on a computer. |
@@ -54,7 +56,7 @@ The try-out Windows folder also has Microsoft's C++ runtime files, which Microso
 
 ### The server for writing together
 
-In the module `server`, and with it in the computers' app.
+In the module `server`, and with it in the computers' app and in the Android app.
 
 | Dependency | Version | Licence | Why |
 |---|---|---|---|
