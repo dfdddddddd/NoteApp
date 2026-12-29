@@ -15,6 +15,7 @@
     <string name="library_trash">Trash</string>
     <string name="library_folders">Folders</string>
     <string name="action_new_note">New note</string>
+    <string name="new_note_from_pdf">New note from a PDF</string>
     <string name="action_new_folder">New folder</string>
     <string name="action_sort">Sort</string>
     <string name="action_view_grid">Grid view</string>
@@ -279,6 +280,7 @@
     <string name="error_file_unreadable">That file could not be read.</string>
     <string name="scan_no_camera">No camera app was found on this device.</string>
     <string name="scan_not_added">The scan could not be added.</string>
+    <string name="scan_next">Insert, and scan the next</string>
     <string name="action_insert">Insert</string>
     <string name="page_clear">Clear page</string>
     <string name="clear_keep_locked">Keep locked</string>
@@ -1335,6 +1337,10 @@
     <plurals name="slides_imported">
         <item quantity="one">Imported %1$d slide.</item>
         <item quantity="other">Imported %1$d slides.</item>
+    </plurals>
+    <plurals name="scan_pages_added">
+        <item quantity="one">%1$d page scanned.</item>
+        <item quantity="other">%1$d pages scanned.</item>
     </plurals>
     <plurals name="pdf_imported">
         <item quantity="one">Imported %1$d page.</item>

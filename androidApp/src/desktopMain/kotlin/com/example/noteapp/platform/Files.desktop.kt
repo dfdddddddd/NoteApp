@@ -32,6 +32,7 @@ private val FileRef.file get() = (this as PathRef).file
 
 actual fun FileAccess.open(file: FileRef): Source? = file.file.takeIf { it.isFile }?.source()
 actual fun FileAccess.create(file: FileRef): Sink? = file.file.sink()
+actual fun FileAccess.nameOf(file: FileRef): String? = file.file.name
 actual fun FileAccess.sinkInto(folder: FileRef): FolderSink = PlainFolderSink(folder.file)
 
 /** Puts files in a folder, never over one that is there: `Notes.pdf`, `Notes (2).pdf`. */

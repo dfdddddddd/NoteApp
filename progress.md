@@ -355,6 +355,22 @@ _Last updated 29 December 2026. Branch `claude/project-thread-1yw4ko`._
 
 - Charts are an empty frame, and the app says so. Animations, shadows and old EMF pictures are missing. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+### Stage 3: a new note from a PDF, and several scans
+
+**Done**
+
+- *New note from a PDF* in the library: in the window for a new note, in its menu and in the Create tile. The note is called what the file is called and has no empty page. A PDF that cannot be read makes no note, and the app says why.
+- *Insert, and scan the next* after a scan: every page gets a page of its own, and the camera or the pictures open again. One undo for each page.
+- English and Czech wording. No new library.
+
+**Tested, by automatic tests on a computer**
+
+- Notes made from PDFs, damaged ones too, and several scans in all three kinds of note.
+
+**Still to test**
+
+- Choosing a PDF, and going from one photograph to the next with the camera, on a real tablet and phone.
+
 ## Features in the note editor
 
 _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step has its own pull request._

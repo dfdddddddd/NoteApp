@@ -61,6 +61,7 @@ const val SCAN_NEXT_TAG: String = "scan-next"
 const val SCAN_BACK_TAG: String = "scan-back"
 const val SCAN_CANCEL_TAG: String = "scan-cancel"
 const val SCAN_INSERT_TAG: String = "scan-insert"
+const val SCAN_AND_NEXT_TAG: String = "scan-and-next"
 const val SCAN_FULL_PHOTO_TAG: String = "scan-full-photo"
 const val SCAN_RESULT_TAG: String = "scan-result"
 const val SCAN_ERROR_TAG: String = "scan-error"
@@ -74,7 +75,8 @@ private class Loaded(val image: ArgbImage, val bitmap: Bitmap, val corners: Quad
  * Two steps because each wants the whole screen and a different control. Cropping is dragging four
  * corners over the photo; the result step is looking at a flattened page and choosing a filter,
  * which is only worth showing once the crop is right. [onInsert] is handed the encoded file and its
- * extension and is expected to put it on the page.
+ * extension and is expected to put it on the page. [onInsertAndNext] is the same, and asks for another
+ * photograph after it.
  */
 @Composable
 fun ScanFlow(
@@ -82,6 +84,7 @@ fun ScanFlow(
     onInsert: (bytes: ByteArray, extension: String) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onInsertAndNext: ((bytes: ByteArray, extension: String) -> Unit)? = null,
 ) {
     val loaded by produceState<Result<Loaded>?>(null, photo) {
         value = withContext(Dispatchers.Default) {
@@ -104,7 +107,7 @@ fun ScanFlow(
                 Text(stringResource(Res.string.scan_unreadable), modifier = Modifier.testTag(SCAN_ERROR_TAG))
                 OutlinedButton(onClick = onCancel, modifier = Modifier.testTag(SCAN_CANCEL_TAG)) { Text(stringResource(Res.string.action_close)) }
             }
-            else -> ScanSteps(result.getOrThrow(), onInsert, onCancel)
+            else -> ScanSteps(result.getOrThrow(), onInsert, onInsertAndNext, onCancel)
         }
     }
 }
@@ -113,6 +116,7 @@ fun ScanFlow(
 private fun ScanSteps(
     loaded: Loaded,
     onInsert: (ByteArray, String) -> Unit,
+    onInsertAndNext: ((ByteArray, String) -> Unit)?,
     onCancel: () -> Unit,
 ) {
     var corners by remember(loaded) { mutableStateOf(loaded.corners) }
@@ -161,7 +165,7 @@ private fun ScanSteps(
                         modifier = Modifier.testTag(SCAN_NEXT_TAG),
                     ) { Text(stringResource(Res.string.action_next)) }
                 } else {
-                    InsertButton(loaded, corners, filter, onInsert)
+                    InsertButtons(loaded, corners, filter, onInsert, onInsertAndNext)
                 }
             }
         }
@@ -175,28 +179,29 @@ private fun label(filter: ScanFilter): String = when (filter) {
 }
 
 @Composable
-private fun InsertButton(
+private fun InsertButtons(
     loaded: Loaded,
     corners: Quad,
     filter: ScanFilter,
     onInsert: (ByteArray, String) -> Unit,
+    onInsertAndNext: ((ByteArray, String) -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
-    Button(
-        enabled = !working,
-        onClick = {
-            working = true
-            scope.launch {
-                val encoded = withContext(Dispatchers.Default) {
-                    ScanPipeline.process(loaded.image, corners, filter)?.let { ScanPhotos.encode(it, filter) }
-                }
-                working = false
-                if (encoded != null) onInsert(encoded.first, encoded.second)
+    fun finish(then: (ByteArray, String) -> Unit) {
+        working = true
+        scope.launch {
+            val encoded = withContext(Dispatchers.Default) {
+                ScanPipeline.process(loaded.image, corners, filter)?.let { ScanPhotos.encode(it, filter) }
             }
-        },
-        modifier = Modifier.testTag(SCAN_INSERT_TAG),
-    ) { Text(stringResource(Res.string.action_insert)) }
+            working = false
+            if (encoded != null) then(encoded.first, encoded.second)
+        }
+    }
+    if (onInsertAndNext != null) {
+        OutlinedButton(enabled = !working, onClick = { finish(onInsertAndNext) }, modifier = Modifier.testTag(SCAN_AND_NEXT_TAG)) { Text(stringResource(Res.string.scan_next)) }
+    }
+    Button(enabled = !working, onClick = { finish(onInsert) }, modifier = Modifier.testTag(SCAN_INSERT_TAG)) { Text(stringResource(Res.string.action_insert)) }
 }
 
 /** Where a photo of [image] sits when fitted inside [box]: its scale and top-left offset. */

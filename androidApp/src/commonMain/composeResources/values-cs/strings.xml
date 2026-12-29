@@ -9,6 +9,7 @@
     <string name="library_trash">Koš</string>
     <string name="library_folders">Složky</string>
     <string name="action_new_note">Nová poznámka</string>
+    <string name="new_note_from_pdf">Nová poznámka z PDF</string>
     <string name="action_new_folder">Nová složka</string>
     <string name="action_sort">Řadit</string>
     <string name="action_view_grid">Zobrazit mřížku</string>
@@ -277,6 +278,7 @@
     <string name="error_file_unreadable">Soubor nelze přečíst.</string>
     <string name="scan_no_camera">V tomto zařízení není žádná aplikace fotoaparátu.</string>
     <string name="scan_not_added">Sken se nepodařilo vložit.</string>
+    <string name="scan_next">Vložit a skenovat další</string>
     <string name="action_insert">Vložit</string>
     <string name="page_clear">Vyčistit stránku</string>
     <string name="clear_keep_locked">Ponechat zamčené</string>
@@ -1371,6 +1373,12 @@
         <item quantity="few">Vloženy %1$d snímky.</item>
         <item quantity="many">Vloženo %1$d snímku.</item>
         <item quantity="other">Vloženo %1$d snímků.</item>
+    </plurals>
+    <plurals name="scan_pages_added">
+        <item quantity="one">Naskenována %1$d stránka.</item>
+        <item quantity="few">Naskenovány %1$d stránky.</item>
+        <item quantity="many">Naskenováno %1$d stránky.</item>
+        <item quantity="other">Naskenováno %1$d stránek.</item>
     </plurals>
     <plurals name="pdf_imported">
         <item quantity="one">Vložena %1$d stránka.</item>

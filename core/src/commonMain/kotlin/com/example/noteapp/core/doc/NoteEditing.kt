@@ -154,6 +154,23 @@ fun NoteDocument.addPage(
 }
 
 /**
+ * A page that is all one picture, as a scan is: the picture as large as [paper] allows, in the middle, and the paper
+ * turned the way the picture lies. It becomes [on], a page with nothing on it, or a new one after [after]. One undo step.
+ */
+fun NoteDocument.addPicturePage(asset: String, pixelWidth: Int, pixelHeight: Int, paper: PageSize, on: ObjectId? = null, after: ObjectId? = null): ObjectId = edit("Add scan") {
+    val turned = paper.withOrientation(if (pixelWidth > pixelHeight) Orientation.LANDSCAPE else Orientation.PORTRAIT)
+    val page = on ?: create(type = ObjectTypes.PAGE, parent = DocumentState.ROOT, order = orderForInsert(state, after))
+    setSpec(page, Fields.PAGE_SIZE, turned)
+    val scale = minOf(turned.widthPoints / pixelWidth, turned.heightPoints / pixelHeight)
+    val width = pixelWidth * scale
+    val height = pixelHeight * scale
+    val image = create(type = ObjectTypes.IMAGE, parent = page)
+    setText(image, Fields.ASSET, asset)
+    setSpec(image, Fields.TRANSFORM, Transform((turned.widthPoints - width) / 2, (turned.heightPoints - height) / 2, width, height))
+    page
+}
+
+/**
  * Copies a page and everything on it.
  *
  * Stroke geometry is *not* copied. The new stroke objects reference the same immutable point

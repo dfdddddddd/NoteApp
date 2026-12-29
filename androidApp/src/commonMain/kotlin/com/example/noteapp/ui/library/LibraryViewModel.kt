@@ -38,7 +38,9 @@ import com.example.noteapp.language.shownTitle
 import com.example.noteapp.platform.FileAccess
 import com.example.noteapp.platform.FileRef
 import com.example.noteapp.platform.ioDispatcher
+import com.example.noteapp.platform.nameOf
 import com.example.noteapp.platform.open
+import com.example.noteapp.platform.readAll
 import com.example.noteapp.platform.sinkInto
 import com.example.noteapp.previews.NotePreviews
 import com.example.noteapp.resources.*
@@ -46,6 +48,11 @@ import com.example.noteapp.resources.Res
 import com.example.noteapp.sync.SyncService
 import com.example.noteapp.sync.words
 import com.example.noteapp.sync.wordsForNote
+import com.example.noteapp.core.doc.becomePdf
+import com.example.noteapp.core.doc.pdfPageSize
+import com.example.noteapp.ui.note.pdf.PdfImportResult
+import com.example.noteapp.ui.note.pdf.PdfImporter
+import com.example.noteapp.ui.note.pdf.message
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +98,8 @@ class LibraryViewModel(
     val previews: NotePreviews,
     val sync: SyncService,
     private val shelf: LibraryShelf,
+    /** What reads PDFs; a test has a stand-in. */
+    private val pdfImporter: (NoteStore.OpenNote) -> PdfImporter = { PdfImporter(it) },
 ) : ViewModel() {
 
     /** The last thing done that can be taken back, offered on the message that reports it. */
@@ -453,6 +462,41 @@ class LibraryViewModel(
                 onFailure = { error ->
                     _state.update { now -> now.copy(undo = null, message = appText(Res.string.error_note_not_created, error.reason())) }
                 },
+            )
+        }
+    }
+
+    /** Makes a note of the PDF [file], called what the file is called. One that cannot be read makes no note. */
+    fun createNoteFromPdf(file: FileRef, files: FileAccess) {
+        viewModelScope.launch {
+            val folderId = _state.value.currentFolder?.id
+            val result = withContext(ioDispatcher) {
+                runCatching {
+                    val bytes = files.readAll(file) ?: error(appText(Res.string.error_could_not_open_file))
+                    val title = files.nameOf(file).orEmpty().let { if (it.endsWith(".pdf", ignoreCase = true)) it.dropLast(4) else it }.trim()
+                    val noteId = Ids.note()
+                    var made = false
+                    try {
+                        noteStore.create(noteId, settings.actorId(), title).use { note ->
+                            val prepared = pdfImporter(note).prepare(bytes)
+                            if (prepared !is PdfImportResult.Ready) error(prepared.message())
+                            note.document.becomePdf(prepared.asset, prepared.sizes.map { (width, height) -> pdfPageSize(width, height) })
+                            repository.registerNote(note.manifest(), folderId)
+                            made = true
+                        }
+                    } finally {
+                        if (!made) noteStore.deleteNoteDirectory(noteId)
+                    }
+                    noteId
+                }
+            }
+            result.fold(
+                onSuccess = { noteId ->
+                    refresh()
+                    librarySearch.noteLeft(noteId)
+                    _openNote.tryEmit(noteId)
+                },
+                onFailure = { error -> _state.update { now -> now.copy(undo = null, message = error.reason()) } },
             )
         }
     }

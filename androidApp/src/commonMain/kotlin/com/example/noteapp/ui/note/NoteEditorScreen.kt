@@ -453,19 +453,50 @@ fun NoteEditorScreen(
     // Scanning: a photograph, from the camera app or the gallery, goes through the crop-and-filter
     // flow, and the finished page is placed as a picture.
     var scanPhoto by remember { mutableStateOf<ByteArray?>(null) }
-    val camera = rememberCamera { photo -> if (photo != null) scanPhoto = photo }
+    // Several pages one after the other. Kept through the camera app, which often ends this one; each page is in the note before the next is taken.
+    var scanSource by rememberSaveable { mutableStateOf("") }
+    var lastScan by rememberSaveable { mutableStateOf<String?>(null) }
+    var scansAdded by rememberSaveable { mutableStateOf(0) }
+    fun endScanning() {
+        scanPhoto = null
+        if (scansAdded > 0) imageMessage = appCount(Res.plurals.scan_pages_added, scansAdded)
+        lastScan = null
+        scansAdded = 0
+    }
+    val camera = rememberCamera { photo -> if (photo != null) scanPhoto = photo else endScanning() }
     val pickScanPhoto = rememberFilePicker(anySource = true) { uri ->
         if (uri != null) {
             scope.launch {
                 val bytes = withContext(ioDispatcher) { files.readAll(uri) }
-                if (bytes != null) scanPhoto = bytes else imageMessage = appText(Res.string.error_file_unreadable)
+                if (bytes != null) {
+                    scanPhoto = bytes
+                } else {
+                    endScanning()
+                    imageMessage = appText(Res.string.error_file_unreadable)
+                }
             }
+        } else {
+            endScanning()
         }
     }
-    val startCameraScan = { if (camera?.open() != true) imageMessage = appText(Res.string.scan_no_camera) }
+    val startCameraScan = {
+        scanSource = "camera"
+        if (camera?.open() != true) imageMessage = appText(Res.string.scan_no_camera)
+    }
+    val startPhotoScan = {
+        scanSource = "photo"
+        pickScanPhoto(listOf("image/*"))
+    }
     // What is on screen, in the page's points: an infinite canvas puts what is brought in there.
     fun onScreen() = state.layout.pages.firstOrNull()?.let { page ->
         viewportState.viewport?.let { view -> page.visibleRectIn(view, viewportState.widthPx, viewportState.heightPx) }
+    }
+    /** Puts one page of several in the note, after the one before. */
+    fun addScan(scanned: ByteArray): Boolean {
+        val added = viewModel.insertScan(scanned, currentPage?.id, lastScan?.let(::ObjectId), onScreen()) ?: return false
+        lastScan = added.value
+        scansAdded++
+        return true
     }
     // A PDF is read off the main thread (it can be tens of megabytes) and imported as pages. The
     // outcome - including why a file was refused - is said in words, not left as nothing happening.
@@ -515,20 +546,35 @@ fun NoteEditorScreen(
     }
     scanPhoto?.let { bytes ->
         androidx.compose.ui.window.Dialog(
-            onDismissRequest = { scanPhoto = null },
+            onDismissRequest = ::endScanning,
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         ) {
             com.example.noteapp.ui.system.KeepFullscreen()
             com.example.noteapp.ui.note.scan.ScanFlow(
                 photo = bytes,
                 onInsert = { scanned, _ ->
-                    scanPhoto = null
-                    val page = currentPage?.id
-                    if (page == null || !viewModel.insertImage(page, scanned)) {
+                    if (scansAdded > 0) {
+                        val added = addScan(scanned)
+                        endScanning()
+                        if (!added) imageMessage = appText(Res.string.scan_not_added)
+                    } else {
+                        scanPhoto = null
+                        val page = currentPage?.id
+                        if (page == null || !viewModel.insertImage(page, scanned)) {
+                            imageMessage = appText(Res.string.scan_not_added)
+                        }
+                    }
+                },
+                onCancel = ::endScanning,
+                onInsertAndNext = { scanned, _ ->
+                    if (addScan(scanned)) {
+                        scanPhoto = null
+                        if (scanSource == "camera") startCameraScan() else startPhotoScan()
+                    } else {
+                        endScanning()
                         imageMessage = appText(Res.string.scan_not_added)
                     }
                 },
-                onCancel = { scanPhoto = null },
             )
         }
     }
@@ -640,7 +686,7 @@ fun NoteEditorScreen(
                                     com.example.noteapp.ui.note.tools.InsertAction.PASTE_INK -> pasteIntoView(viewModel, state.layout, viewportState)
                                     com.example.noteapp.ui.note.tools.InsertAction.IMAGE -> pickImage(listOf("image/*"))
                                     com.example.noteapp.ui.note.tools.InsertAction.SCAN_CAMERA -> startCameraScan()
-                                    com.example.noteapp.ui.note.tools.InsertAction.SCAN_PHOTO -> pickScanPhoto(listOf("image/*"))
+                                    com.example.noteapp.ui.note.tools.InsertAction.SCAN_PHOTO -> startPhotoScan()
                                     com.example.noteapp.ui.note.tools.InsertAction.PDF -> pickPdf(listOf("application/pdf"))
                                     com.example.noteapp.ui.note.tools.InsertAction.SHEET -> pickSheet(com.example.noteapp.ui.note.office.OfficeTypes.SHEETS)
                                     com.example.noteapp.ui.note.tools.InsertAction.SLIDES -> pickSlides(com.example.noteapp.ui.note.office.OfficeTypes.SLIDES)
