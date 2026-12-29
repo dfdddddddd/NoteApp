@@ -60,6 +60,9 @@ private val smoothly = AndroidPaint(AndroidPaint.FILTER_BITMAP_FLAG or AndroidPa
 actual fun Canvas.drawPicture(picture: Bitmap, left: Float, top: Float, right: Float, bottom: Float, smooth: Boolean) =
     drawBitmap(picture, null, RectF(left, top, right, bottom), smoothly.takeIf { smooth })
 
+actual fun Canvas.drawPartOfPicture(picture: Bitmap, fromX: Int, fromY: Int, toX: Int, toY: Int, left: Float, top: Float, right: Float, bottom: Float) =
+    drawBitmap(picture, android.graphics.Rect(fromX, fromY, toX, toY), RectF(left, top, right, bottom), smoothly)
+
 actual typealias GlyphPaint = AndroidPaint
 
 actual fun glyphPaint(face: Face, bold: Boolean, italic: Boolean, size: Float): GlyphPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {

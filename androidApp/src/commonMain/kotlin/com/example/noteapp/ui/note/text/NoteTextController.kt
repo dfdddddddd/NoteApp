@@ -32,6 +32,12 @@ import com.example.noteapp.core.doc.textAnchorOf
 import com.example.noteapp.core.doc.TextAnchoring
 import com.example.noteapp.core.doc.setStickyColor
 import com.example.noteapp.core.doc.imagesOn
+import com.example.noteapp.core.doc.ImageCrop
+import com.example.noteapp.core.doc.PictureShape
+import com.example.noteapp.core.doc.asShown
+import com.example.noteapp.core.doc.asStored
+import com.example.noteapp.core.doc.cropOf
+import com.example.noteapp.core.doc.reshapeImage
 import com.example.noteapp.core.doc.AudioColors
 import com.example.noteapp.core.doc.AudioTrack
 import com.example.noteapp.core.doc.RecordingShape
@@ -186,7 +192,7 @@ class NoteTextController(
             }
         }
         frames.tablesOn(page).forEach { add(it.bounds) }
-        images.imagesOn(page).forEach { add(it.transform.bounds) }
+        images.imagesOn(page).forEach { add(it.transform.asShown().bounds) }
         if (pdf) this@NoteTextController.pdf.placedOn(page).forEach { add(it.transform.bounds) }
         recordingsOn(page).forEach { recording -> recording.placement?.let { add(it.transform.bounds) } }
         graphsOn(page).forEach { add(it.transform.bounds) }
@@ -522,10 +528,12 @@ class NoteTextController(
         if (info.isImage && note.state.isAnchoredToText(id)) {
             val paragraph = TextAnchoring.paragraphFor(proposed.y, paragraphTopsOn(info.page.id))
             if (paragraph != null) {
-                note.moveAnchoredToText(id, proposed, paragraph.paragraph, paragraph.top, coalesceKey)
+                note.moveAnchoredToText(id, proposed.asStored(), paragraph.paragraph, paragraph.top, coalesceKey)
                 return true
             }
         }
+        // It was moved as it is seen, and a turned one is stored as it was before the turn.
+        if (note.state.typeOf(id) == ObjectTypes.IMAGE) return note.setObjectTransform(id, proposed.asStored(), coalesceKey).let { true }
         // A picture is written as proposed: whether its proportions are kept is the handle's
         // decision - the corner keeps them, the side handles stretch - and is made in ObjectDrag.
         val placed = if (info.isTable) {
@@ -540,6 +548,20 @@ class NoteTextController(
         }
         note.setObjectTransform(id, placed, coalesceKey)
         return true
+    }
+
+    /** Turns a picture a quarter clockwise, about its middle and on its page. */
+    fun turnPicture(id: ObjectId, within: RectPt?) = reshape(id) { at, crop -> PictureShape.turned(at, within) to crop }
+
+    /** Leaves [part] of a picture, where it is. */
+    fun cropPicture(id: ObjectId, part: ImageCrop) = reshape(id) { at, crop -> PictureShape.cropped(at, crop, part) to part }
+
+    private fun reshape(id: ObjectId, change: (Transform, ImageCrop) -> Pair<Transform, ImageCrop>) {
+        val page = pageOf(id) ?: return
+        val (placed, crop) = change(placementOf(id), note.state.cropOf(id))
+        val beside = if (note.state.isAnchoredToText(id)) TextAnchoring.paragraphFor(placed.asShown().y, paragraphTopsOn(page)) else null
+        note.reshapeImage(id, placed, crop, beside)
+        onChanged()
     }
 
     /** Sets a column's width, capped so the table's right edge stays on its page. */
@@ -848,7 +870,7 @@ class NoteTextController(
         val recording = note.state.audioTrackOf(id)
         val isGraph = note.state.graphContent(id) != null
         if (note.state.typeOf(id) == ObjectTypes.IMAGE || recording != null || isGraph) {
-            val transform = placementOf(id)
+            val transform = placementOf(id).asShown()
             return EditedTextObject(
                 id = id,
                 page = page,

@@ -80,6 +80,10 @@ actual fun Canvas.drawPicture(picture: Bitmap, left: Float, top: Float, right: F
     )
 }
 
+actual fun Canvas.drawPartOfPicture(picture: Bitmap, fromX: Int, fromY: Int, toX: Int, toY: Int, left: Float, top: Float, right: Float, bottom: Float) {
+    drawImageRect(picture.image, Rect(fromX.toFloat(), fromY.toFloat(), toX.toFloat(), toY.toFloat()), Rect(left, top, right, bottom), linear, null, true)
+}
+
 actual class GlyphPaint(val font: Font, val paint: SkiaPaint)
 
 /** What each face is called where the app may run: Windows, Linux, the iPad. The first one there is used. */

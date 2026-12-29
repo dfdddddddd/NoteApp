@@ -345,6 +345,16 @@
     <string name="table_row_height">Výška řádku %1$s</string>
     <string name="object_forward">Dopředu</string>
     <string name="object_backward">Dozadu</string>
+    <string name="picture_turn">Otočit</string>
+    <string name="picture_crop">Oříznout</string>
+    <string name="picture_describe">Popsat</string>
+    <string name="picture_of">Obrázek: %1$s</string>
+    <string name="picture_unreadable">Tento obrázek se nepodařilo přečíst.</string>
+    <string name="crop_whole">Celý obrázek</string>
+    <string name="crop_frame">Tažením okraje nebo rohu vyberte, co z obrázku zůstane</string>
+    <string name="describe_title">Popis obrázku</string>
+    <string name="describe_label">Co je na něm</string>
+    <string name="describe_what_for">Podle těchto slov ho najde hledání a při předčítání poznámky se přečtou.</string>
     <string name="object_reset_size">Původní velikost</string>
     <string name="object_off_page">Mimo stránku</string>
     <string name="spreadsheet">Tabulkový soubor</string>

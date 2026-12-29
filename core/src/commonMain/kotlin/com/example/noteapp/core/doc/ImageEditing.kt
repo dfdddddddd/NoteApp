@@ -4,6 +4,7 @@ import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.oplog.DocumentState
 import com.example.noteapp.core.oplog.stringOrNull
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Pictures on a page.
@@ -21,6 +22,7 @@ data class ImageContent(
     val transform: Transform,
     val altText: String,
     val locked: Boolean,
+    val crop: ImageCrop = ImageCrop.WHOLE,
 )
 
 fun DocumentState.imagesOn(page: ObjectId): List<ObjectId> =
@@ -38,6 +40,7 @@ fun DocumentState.imageContent(image: ObjectId): ImageContent? {
         transform = transformOfObject(image),
         altText = field(image, Fields.ALT_TEXT).stringOrNull().orEmpty(),
         locked = isLocked(image),
+        crop = cropOf(image),
     )
 }
 
@@ -65,8 +68,11 @@ fun NoteDocument.addImage(
     image
 }
 
-fun NoteDocument.setImageAltText(image: ObjectId, altText: String) =
-    edit("Describe image") { setText(image, Fields.ALT_TEXT, altText) }
+/** Says what is on a picture, for the search and for someone who hears the page. */
+fun NoteDocument.setImageAltText(image: ObjectId, altText: String) {
+    if (state.isLocked(image)) return
+    edit("Describe image") { setText(image, Fields.ALT_TEXT, altText.trim()) }
+}
 
 /**
  * Deletes a picture. Refused when locked, like every other destructive edit: the lock is enforced
@@ -102,11 +108,16 @@ object ImageFit {
 
     /**
      * [current] put back to the size a picture of [pixelWidth] x [pixelHeight] arrived at: its own
-     * proportions, fitted in [maxWidth] x [maxHeight], unturned - with its top-left corner where it
-     * is, because "reset the size" is not "move it".
+     * proportions, fitted in [maxWidth] x [maxHeight] - with its top-left corner where it is, because
+     * "reset the size" is not "move it". Nor is it "turn it back" or "show all of it": quarter turns
+     * and [crop] stay. A slant, which this app does not make, goes.
      */
-    fun reset(current: Transform, pixelWidth: Int, pixelHeight: Int, maxWidth: Float, maxHeight: Float): Transform {
-        val (width, height) = size(pixelWidth, pixelHeight, maxWidth, maxHeight)
-        return Transform(current.x, current.y, width, height, rotationDegrees = 0f)
+    fun reset(current: Transform, pixelWidth: Int, pixelHeight: Int, maxWidth: Float, maxHeight: Float, crop: ImageCrop = ImageCrop.WHOLE): Transform {
+        val across = (pixelWidth * crop.width).roundToInt().coerceAtLeast(1)
+        val down = (pixelHeight * crop.height).roundToInt().coerceAtLeast(1)
+        val turns = current.quarterTurns
+        val (width, height) = if (turns % 2 == 0) size(across, down, maxWidth, maxHeight) else size(down, across, maxWidth, maxHeight)
+        val shown = current.asShown()
+        return Transform(shown.x, shown.y, width, height, rotationDegrees = turns * 90f).asStored()
     }
 }

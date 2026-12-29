@@ -10,14 +10,17 @@ import com.example.noteapp.graphics.Bitmap
 import com.example.noteapp.graphics.Canvas
 import com.example.noteapp.graphics.decodePicture
 import com.example.noteapp.graphics.drawLine
+import com.example.noteapp.graphics.drawPartOfPicture
 import com.example.noteapp.graphics.drawPicture
 import com.example.noteapp.graphics.drawRect
 import com.example.noteapp.graphics.paintOf
+import com.example.noteapp.graphics.heightPx
 import com.example.noteapp.graphics.pictureSize
 import com.example.noteapp.graphics.restore
 import com.example.noteapp.graphics.rotate
 import com.example.noteapp.graphics.save
 import com.example.noteapp.graphics.strokeWidth
+import com.example.noteapp.graphics.widthPx
 import com.example.noteapp.platform.SharedMap
 import com.example.noteapp.platform.SharedSet
 import com.example.noteapp.platform.ioDispatcher
@@ -161,9 +164,13 @@ class ImageLayer(
         if (t.rotationDegrees != 0f) {
             canvas.rotate(t.rotationDegrees, (bounds.left + bounds.right) / 2f, (bounds.top + bounds.bottom) / 2f)
         }
-        val bitmap = bitmapFor(image.asset, maxOf(bounds.width, bounds.height) * pxPerPoint)
+        val bitmap = bitmapFor(image.asset, shownEdge(image, pxPerPoint))
         when {
-            bitmap != null -> canvas.drawPicture(bitmap, bounds.left, bounds.top, bounds.right, bounds.bottom)
+            bitmap != null && image.crop.isWhole -> canvas.drawPicture(bitmap, bounds.left, bounds.top, bounds.right, bounds.bottom)
+            bitmap != null -> {
+                val part = PictureCutter.pixelsOf(image.crop, bitmap.widthPx, bitmap.heightPx)
+                canvas.drawPartOfPicture(bitmap, part[0], part[1], part[2], part[3], bounds.left, bounds.top, bounds.right, bounds.bottom)
+            }
             image.asset in missing -> drawOnItsWay(canvas, bounds)
             isBroken(image.asset) -> {
                 canvas.drawRect(bounds.left, bounds.top, bounds.right, bounds.bottom, placeholder)
@@ -184,6 +191,10 @@ class ImageLayer(
         const val DEFAULT_CACHE_BYTES: Int = 64 * 1024 * 1024
         private const val PLACEHOLDER_COLOR: Int = 0x33808080
         private const val BROKEN_COLOR: Int = 0xFFB00020.toInt()
+
+        /** How long the longer side of the whole picture is on screen, of which a cut one shows a part. */
+        fun shownEdge(image: ImageContent, pxPerPoint: Float): Float =
+            maxOf(image.transform.width / image.crop.width, image.transform.height / image.crop.height) * pxPerPoint
 
         /** The smallest power-of-two sample size that brings the longer side to at most [maxEdge]. */
         fun sampleSizeFor(width: Int, height: Int, maxEdge: Int = MAX_EDGE_PIXELS): Int {

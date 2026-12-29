@@ -74,6 +74,9 @@ class TextObjectMenuTest {
                     onCopy = { copies += 1 },
                     onBringForward = { arranged += "forward" },
                     onSendBackward = { arranged += "backward" },
+                    onTurn = { arranged += "turn" },
+                    onCrop = { arranged += "crop" },
+                    onDescribe = { arranged += "describe" },
                     onResetSize = { arranged += "reset" },
                     anchoredToText = anchoredToText,
                     canAnchorToText = canAnchorToText,
@@ -346,6 +349,29 @@ class TextObjectMenuTest {
         compose.onNodeWithTag(MENU_FORWARD_TAG).assertDoesNotExist()
     }
 
+    @Test
+    @Config(qualifiers = "cs-w360dp-h800dp", fontScale = 2f)
+    fun aPictureIsTurnedAsOftenAsNeededAndThenCutOrDescribed() {
+        menu(isTable = false, isImage = true)
+        compose.onNodeWithTag(MENU_MORE_TAG).performClick()
+        repeat(2) { compose.onNodeWithTag(MENU_TURN_TAG).performClick() }
+        // All of them on a narrow phone with large letters, too.
+        for (tag in listOf(MENU_TURN_TAG, MENU_CROP_TAG, MENU_DESCRIBE_TAG, MENU_RESET_SIZE_TAG)) compose.onNodeWithTag(tag).assertIsDisplayed()
+        compose.onNodeWithTag(MENU_CROP_TAG).performClick()
+        compose.onNodeWithTag(MENU_CROP_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(MENU_MORE_TAG).performClick()
+        compose.onNodeWithTag(MENU_DESCRIBE_TAG).performClick()
+        assertEquals(listOf("turn", "turn", "crop", "describe"), arranged)
+    }
+
+    @Test
+    fun onlyAPictureIsTurned() {
+        menu(isTable = false, isImage = true, isRecording = true)
+        compose.onNodeWithTag(MENU_MORE_TAG).performClick()
+        compose.onNodeWithTag(MENU_FORWARD_TAG).assertIsDisplayed()
+        for (tag in listOf(MENU_TURN_TAG, MENU_CROP_TAG, MENU_DESCRIBE_TAG)) compose.onNodeWithTag(tag).assertDoesNotExist()
+    }
+
     /** A anchored picture can still be copied, but not rearranged or resized. */
     @Test
     fun aLockedPictureCanBeCopiedButNotArranged() {
@@ -354,6 +380,7 @@ class TextObjectMenuTest {
         compose.onNodeWithTag(MENU_COPY_TAG).assertIsEnabled()
         compose.onNodeWithTag(MENU_MORE_TAG).performClick()
         compose.onNodeWithTag(MENU_FORWARD_TAG).assertIsNotEnabled()
+        for (tag in listOf(MENU_TURN_TAG, MENU_CROP_TAG, MENU_DESCRIBE_TAG)) compose.onNodeWithTag(tag).assertIsNotEnabled()
         compose.onNodeWithTag(MENU_RESET_SIZE_TAG).assertIsNotEnabled()
     }
 

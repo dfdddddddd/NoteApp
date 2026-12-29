@@ -79,7 +79,7 @@ What remains open:
 | Missing | Arrives in |
 |---|---|
 | Grouping a selection (needs a group object type in the format) | not yet scheduled; it was listed for 6 and is not in it |
-| Rotating, cropping and describing a picture from the screen; a new note from a PDF; scanning several pages into one note | not yet scheduled |
+| A new note from a PDF; scanning several pages into one note | not yet scheduled |
 | Converting handwriting to typed text | not yet scheduled |
 | Sync with a NAS | after 9 |
 | A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
@@ -648,9 +648,11 @@ are all normal objects, and milestone 8's recognition will read *those*.) Other 
 
 - **Decoded at up to 2 048 px** on the long side. Zoomed far in, a large photograph looks soft; the
   original is untouched in the note.
-- **No rotate handle, no crop, no alternative-text field in the UI.** The format and the drawing
-  handle rotation and alternative text; nothing in the interface sets them yet. *Reset size*
-  clears a rotation that came from elsewhere.
+- **Turned by quarters only**, clockwise, about the middle; there is no handle for other angles.
+- **What is cut off a picture is still in the note**, so that it can be brought back, and goes along when the note itself
+  is shared. A picture copied to another app goes without it. A small part of a large photo looks soft, because the
+  whole photo is read at up to 2 048 px. A version from before this one shows the whole picture pressed into the
+  smaller box.
 - **Copy and paste with other apps has not been tried with another app.** A copy goes onto
   Android's clipboard as a `content://` URI to a file in the app's cache (only the latest copy is
   kept); whether a given browser, gallery or chat app accepts a pasted picture that way is up to

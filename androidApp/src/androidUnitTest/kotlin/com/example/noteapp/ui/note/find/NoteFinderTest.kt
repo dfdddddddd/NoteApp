@@ -47,6 +47,7 @@ class NoteFinderTest {
         var pdfs: Map<ObjectId, List<Pair<PdfPageRef, RectPt>>> = emptyMap()
         val lines = HashMap<PdfPageRef, List<PdfTextLine>>()
         val asked = ArrayList<PdfPageRef>()
+        var pictures: Map<ObjectId, List<Pair<String, RectPt>>> = emptyMap()
         var opened = 0
         var closed = 0
 
@@ -54,6 +55,7 @@ class NoteFinderTest {
         override fun framesOn(page: ObjectId) = f.textController!!.also { it.sync(f.layout) }.frames.editableFramesOn(page)
         override fun paragraphsOf(container: ObjectId) = f.note.state.paragraphIdsOf(container)
         override suspend fun replace(places: List<TextPlace>, find: FindInNote, with: String) = f.note.document.replaceText(places, find, with)
+        override fun picturesOn(page: ObjectId) = pictures[page].orEmpty()
         override fun hasInk() = f.totalStrokes > 0
         override fun typedOn(page: PlacedPage) = "typed on ${page.index}\n"
         override suspend fun recognition() = read
@@ -337,5 +339,21 @@ class NoteFinderTest {
         finder.refresh()
         advanceUntilIdle()
         assertEquals(FindState(), finder.state.value)
+    }
+
+    @Test
+    fun aPictureIsFoundByItsDescriptionAndReadOut() = runTest {
+        val one = f.layout.pages.first()
+        val at = RectPt(10f, 20f, 110f, 220f)
+        note.pictures = mapOf(one.id to listOf("A pendulum on a string" to at, "a cat" to RectPt(0f, 0f, 1f, 1f)))
+        val finder = finder()
+        finder.open(fromPage = 0)
+        val place = search(finder, "PENDULUM").places.single()
+        assertEquals(one.id to listOf(at), place.page to place.areas)
+        // It is nothing that could be replaced.
+        finder.setReplacing(true)
+        advanceUntilIdle()
+        assertFalse(finder.state.value.canReplaceAll)
+        assertEquals("typed on 0\nPicture: A pendulum on a string\nPicture: a cat", finder.wordsOn(one))
     }
 }

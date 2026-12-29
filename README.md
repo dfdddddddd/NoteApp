@@ -110,6 +110,8 @@ The name is a placeholder. It lives in exactly two places —
   without a paragraph ever changing which page it belongs to.
 * **Graphs** of an equation, such as `y = ax + b`: a slider under it for each letter, and Edit for the
   equation. Or the same graph as a plain picture.
+* **Pictures** can be turned, cut to a part and described in words. What is cut off stays in the note and can be
+  brought back; the search finds a picture by its description.
 * Tables: insert and delete rows and columns, merge and split cells, Tab between them — and Tab in
   the last cell adds a row.
 * Cut, copy and paste with formatting intact, inside a note and between notes.

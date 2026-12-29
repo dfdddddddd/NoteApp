@@ -305,3 +305,27 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 - Handwriting and text in PDFs cannot be replaced.
 - A phrase that goes over from one page to the next is not found.
+
+### 2. Turning, cropping and describing a picture
+
+**Done**
+
+- A selected picture's *Arrange* menu has three new buttons: *Rotate*, a quarter turn clockwise, *Crop* and *Describe*.
+- Cropping shows the whole picture with a frame to drag. What is cut off stays in the note and can be brought back.
+- A description is found by the search, in the note and in the library, and is read aloud with the page.
+- A picture copied to another app goes turned and without what was cut off.
+- English and Czech wording. FORMAT.md describes the new `crop` field; older notes open as before.
+
+**Tested, by automatic tests on a computer**
+
+- RESULTS2
+
+**Still to test**
+
+- On a real tablet and phone: dragging the crop frame with a finger and with the pen, and pasting a cropped picture into another app.
+- A cropped picture in an exported PDF, looked at by eye.
+
+**Not working, or not there**
+
+- Only quarter turns, no other angles.
+- An older version of the app shows a cropped picture whole and squeezed. The crop is not lost.

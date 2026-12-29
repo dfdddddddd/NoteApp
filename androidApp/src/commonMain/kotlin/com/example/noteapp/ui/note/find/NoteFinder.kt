@@ -10,7 +10,10 @@ import com.example.noteapp.core.recognition.NoteRecognition
 import com.example.noteapp.core.search.FindInNote
 import com.example.noteapp.core.text.TextPosition
 import com.example.noteapp.core.text.TextRange
+import com.example.noteapp.language.appText
 import com.example.noteapp.platform.ioDispatcher
+import com.example.noteapp.resources.*
+import com.example.noteapp.resources.Res
 import com.example.noteapp.ui.note.pdf.PdfTextLine
 import com.example.noteapp.ui.note.pdf.PdfTextSource
 import com.example.noteapp.ui.note.text.PlacedTextFrame
@@ -62,8 +65,8 @@ data class FindState(
 }
 
 /**
- * Searching inside the open note: typed text wherever it is, handwriting that has been read, and the
- * text of imported PDFs.
+ * Searching inside the open note: typed text wherever it is, handwriting that has been read, what
+ * pictures are described as, and the text of imported PDFs.
  *
  * Text and handwriting are at hand and are there at once. A PDF has to be read page by page, so its
  * places are added as they turn up, and what was read is kept until the search is closed.
@@ -89,6 +92,9 @@ class NoteFinder(
 
         /** Around these strokes as they are now, or null when they have been erased. */
         fun boundsOf(page: ObjectId, strokes: List<ObjectId>): RectPt?
+
+        /** What the pictures on [page] are described as, and where they are. */
+        fun picturesOn(page: ObjectId): List<Pair<String, RectPt>> = emptyList()
 
         /** The PDF pages on [page], and where each one lies. */
         fun pdfsOn(page: PlacedPage): List<Pair<PdfPageRef, RectPt>>
@@ -185,7 +191,7 @@ class NoteFinder(
             }
         }
         val written = withContext(io) { note.recognition() }?.textOn(page.id.value).orEmpty()
-        return (printed + note.typedOn(page) + written).map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        return (printed + note.typedOn(page) + note.picturesOn(page.id).map { appText(Res.string.picture_of, it.first) } + written).map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
     }
 
     fun next() = step(1)
@@ -211,7 +217,7 @@ class NoteFinder(
             }
             val recognition = withContext(io) { note.recognition() }
             val pages = note.pages()
-            val found = pages.associate { it.id to (typedOn(it, find) + writtenOn(it, find, recognition)).toMutableList() }
+            val found = pages.associate { it.id to (typedOn(it, find) + picturedOn(it, find) + writtenOn(it, find, recognition)).toMutableList() }
             val pdfs = pages.flatMap { page -> note.pdfsOn(page).map { page to it } }
             val unread = note.hasInk() && recognition?.isEmpty != false
             show(pages, found, owed, searching = pdfs.isNotEmpty(), unread)
@@ -286,6 +292,9 @@ class NoteFinder(
             }
         }
     }
+
+    private fun picturedOn(page: PlacedPage, find: FindInNote): List<FoundPlace> =
+        note.picturesOn(page.id).filter { find.placesIn(it.first).isNotEmpty() }.map { FoundPlace(page.id, listOf(it.second)) }
 
     private fun writtenOn(page: PlacedPage, find: FindInNote, recognition: NoteRecognition?): List<FoundPlace> {
         val equations = recognition?.maths?.get(page.id.value).orEmpty().filter(find::isIn)

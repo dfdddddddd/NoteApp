@@ -48,6 +48,10 @@ import com.example.noteapp.core.doc.setGraph
 import com.example.noteapp.ui.note.graph.GraphPainter
 import com.example.noteapp.ui.note.graph.WorkedGraph
 import com.example.noteapp.core.doc.graphContent
+import com.example.noteapp.core.doc.asShown
+import com.example.noteapp.core.doc.describedImagesOn
+import com.example.noteapp.core.doc.quarterTurns
+import com.example.noteapp.core.doc.setImageAltText
 import com.example.noteapp.core.doc.imageContent
 import com.example.noteapp.core.doc.insertTableRow
 import com.example.noteapp.core.doc.isLocked
@@ -1427,6 +1431,9 @@ class NoteEditorViewModel(
                 textController?.pdf?.placedOn(page.id)?.forEach { add(it.ref to it.transform.bounds) }
             }
 
+            override fun picturesOn(page: ObjectId) = open?.state?.describedImagesOn(page).orEmpty()
+                .map { it.altText to (textController?.placementOf(it.id) ?: it.transform).asShown().bounds }
+
             override fun openPdfs() = open?.let { note -> pdfText?.invoke { note.assetPath(it).asFile() } }
         },
     )
@@ -1740,6 +1747,8 @@ class NoteEditorViewModel(
             bytes = bytes,
             extension = content.asset.substringAfterLast('.', "png"),
             transform = content.transform,
+            crop = content.crop,
+            altText = content.altText,
         )
         pictureClipboard.copy(entry)
         _state.update { now -> now.copy(message = appText(Res.string.picture_copied)) }
@@ -1793,12 +1802,7 @@ class NoteEditorViewModel(
 
     /** Records what the screen put on the system clipboard for the current copy. */
     fun rememberSystemClipboardToken(token: String) {
-        val entry = pictureClipboard.entry ?: return
-        pictureClipboard.copy(
-            com.example.noteapp.core.doc.PictureClipboard.Entry(
-                entry.bytes, entry.extension, entry.transform, token, entry.recording, entry.graph,
-            ),
-        )
+        pictureClipboard.entry?.let { pictureClipboard.copy(it.withToken(token)) }
     }
 
     /** What the system clipboard holds of ours, to tell our own copy from another app's. */
@@ -1816,7 +1820,7 @@ class NoteEditorViewModel(
         }
         val asset = opened.writeAsset(entry.bytes, entry.extension)
         val image = entry.recording?.let { opened.document.pasteRecording(page, asset, it, at) }
-            ?: opened.document.pastePicture(page, asset, at)
+            ?: opened.document.pastePicture(page, asset, at, entry.crop, entry.altText)
         textController?.selectObject(image)
         refreshAfterTextStructureChange()
         return true
@@ -1850,8 +1854,8 @@ class NoteEditorViewModel(
     }
 
     /**
-     * Puts a picture back to the size and shape it arrived at: its own proportions, fitted inside
-     * the page's margins and never enlarged, unturned, its top-left corner where it is.
+     * Puts a picture back to the size it arrived at: its own proportions, fitted inside the page's
+     * margins and never enlarged, its top-left corner where it is. Turned and cut it stays.
      */
     fun resetPictureSize(id: ObjectId) {
         val opened = open ?: return
@@ -1885,9 +1889,38 @@ class NoteEditorViewModel(
             pixelHeight = pixelHeight,
             maxWidth = ((bounds?.widthPoints ?: _state.value.scrollWidthPoints) - margin * 2f).coerceAtLeast(MIN_IMAGE_EXTENT_POINTS),
             maxHeight = ((bounds?.heightPoints ?: UNBOUNDED_IMAGE_HEIGHT_POINTS) - margin * 2f).coerceAtLeast(MIN_IMAGE_EXTENT_POINTS),
+            crop = content.crop,
         )
         opened.document.setObjectTransform(id, reset)
         refreshAfterTextStructureChange()
+    }
+
+    /** A picture on the page, or null when [id] is none, or is there no longer. */
+    fun pictureOf(id: ObjectId): com.example.noteapp.core.doc.ImageContent? =
+        open?.state?.takeIf { it.typeOf(id) == ObjectTypes.IMAGE && !it.isDeleted(id) }?.imageContent(id)
+
+    fun turnPicture(id: ObjectId) {
+        textController?.turnPicture(id, pageOfObject(id)?.let(::pageBoundsOf))
+        refreshAfterTextStructureChange()
+    }
+
+    fun cropPicture(id: ObjectId, part: com.example.noteapp.core.doc.ImageCrop) {
+        textController?.cropPicture(id, part)
+        refreshAfterTextStructureChange()
+    }
+
+    fun describePicture(id: ObjectId, words: String) {
+        open?.document?.setImageAltText(id, words)
+        refreshAfterTextStructureChange()
+    }
+
+    /** The whole of a picture, turned as it is on the page, to choose a part of. Null when it cannot be read. */
+    suspend fun wholePicture(id: ObjectId): com.example.noteapp.graphics.Bitmap? {
+        val opened = open ?: return null
+        val content = pictureOf(id) ?: return null
+        return withContext(ioDispatcher) {
+            runCatching { com.example.noteapp.ui.note.image.PictureCutter.wholeTurned(opened.readAsset(content.asset), content.transform.quarterTurns, com.example.noteapp.ui.note.image.ImageLayer.MAX_EDGE_PIXELS) }.getOrNull()
+        }
     }
 
     /** The paper of [page], or null where there is no edge (an infinite canvas). */

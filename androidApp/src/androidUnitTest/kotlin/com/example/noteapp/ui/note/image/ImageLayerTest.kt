@@ -261,4 +261,48 @@ class ImageLayerTest {
         render(layer)
         assertEquals(Color.GREEN, render(layer).getPixel(25, 25))
     }
+
+    /** Red on the left, blue on the right; the top half of the right is green. */
+    private fun parts(): ByteArray {
+        val bitmap = Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888)
+        for (x in 0 until 40) for (y in 0 until 20) bitmap.setPixel(x, y, if (x < 20) Color.RED else if (y < 10) Color.GREEN else Color.BLUE)
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    @Test
+    fun aCutPictureShowsOnlyWhatIsLeftAndATurnedOneIsTurned() {
+        val right = com.example.noteapp.core.doc.ImageCrop(left = 0.5f)
+        // Two squares, side by side: the right half, upright and turned a quarter clockwise.
+        val images = listOf(
+            image("a", Transform(0f, 0f, 40f, 40f)).copy(crop = right),
+            image("a", Transform(50f, 0f, 40f, 40f, 90f)).copy(id = ObjectId("imgBBBBBBBBBBBBB"), crop = right),
+        )
+        val layer = layer(mapOf("a" to parts()), images)
+        render(layer)
+        val out = render(layer)
+        assertEquals(listOf(Color.GREEN, Color.GREEN, Color.BLUE), listOf(out.getPixel(3, 5), out.getPixel(36, 5), out.getPixel(3, 35)))
+        // What was on top is at the right after the turn.
+        assertEquals(listOf(Color.BLUE, Color.GREEN), listOf(out.getPixel(55, 20), out.getPixel(85, 20)))
+    }
+
+    @Test
+    fun aCutPictureIsReadSharpEnoughForThePartThatIsShown() {
+        val half = image("a", Transform(0f, 0f, 100f, 50f)).copy(crop = com.example.noteapp.core.doc.ImageCrop(left = 0.5f))
+        assertEquals(400f, ImageLayer.shownEdge(half, 2f))
+    }
+
+    @Test
+    fun anotherAppIsGivenThePictureAsItIsSeen() {
+        fun entry(turn: Float, crop: com.example.noteapp.core.doc.ImageCrop) =
+            com.example.noteapp.core.doc.PictureClipboard.Entry(parts(), "png", Transform(0f, 0f, 10f, 10f, turn), crop = crop)
+        val whole = entry(0f, com.example.noteapp.core.doc.ImageCrop.WHOLE)
+        assertTrue(whole.bytes === PictureCutter.forOtherApps(whole)!!.first, "an untouched picture was written anew")
+
+        val (bytes, extension) = PictureCutter.forOtherApps(entry(90f, com.example.noteapp.core.doc.ImageCrop(left = 0.5f, bottom = 0.5f)))!!
+        val seen = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        assertEquals("png", extension)
+        assertEquals(10 to 20, seen.width to seen.height)
+        assertEquals(setOf(Color.GREEN), (0 until 200).map { seen.getPixel(it % 10, it / 10) }.toSet(), "something cut off went along")
+        assertNull(PictureCutter.forOtherApps(com.example.noteapp.core.doc.PictureClipboard.Entry(byteArrayOf(1, 2), "png", Transform(0f, 0f, 1f, 1f, 90f))))
+    }
 }

@@ -72,8 +72,7 @@ class PageThumbnailRenderer(
         // as a placeholder, and a thumbnail that called itself complete would keep it for good.
         val complete = controller == null || (
             controller.images.imagesOn(page.id).all {
-                val bounds = it.transform.bounds
-                controller.images.isSettled(it.asset, maxOf(bounds.width, bounds.height) * scale)
+                controller.images.isSettled(it.asset, com.example.noteapp.ui.note.image.ImageLayer.shownEdge(it, scale))
             } &&
                 controller.pdf.placedOn(page.id).all {
                     val bounds = it.transform.bounds

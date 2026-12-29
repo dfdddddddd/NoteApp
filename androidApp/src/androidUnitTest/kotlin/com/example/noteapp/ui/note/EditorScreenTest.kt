@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -597,5 +598,48 @@ class EditorScreenTest {
         editor.undo()
         compose.waitUntil(20_000) { library.idle(); editor.state.value.textConflicts.isNotEmpty() }
         assertEquals("written here", text(), "undo brings the first one back, and the question")
+    }
+
+    @Test
+    fun aPictureIsTurnedCutAndDescribedFromItsMenu() {
+        open(pages = 1)
+        val page = editor.state.value.pages.single().id
+        val png = java.io.ByteArrayOutputStream().also {
+            android.graphics.Bitmap.createBitmap(200, 100, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(-0x10000) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it)
+        }.toByteArray()
+        assertTrue(editor.insertImage(page, png))
+        val id = editor.textController!!.selectedObjectId!!
+        compose.waitForIdle()
+        fun more(tag: String) {
+            if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) compose.onNodeWithTag(com.example.noteapp.ui.note.text.MENU_MORE_TAG).performClick()
+            compose.onNodeWithTag(tag).performClick()
+        }
+        val before = editor.pictureOf(id)!!.transform
+        more(com.example.noteapp.ui.note.text.MENU_TURN_TAG)
+        waitFor { editor.pictureOf(id)!!.transform.rotationDegrees == 90f }
+
+        more(com.example.noteapp.ui.note.text.MENU_CROP_TAG)
+        val area = com.example.noteapp.ui.note.image.CROP_PICTURE_TAG
+        waitFor { compose.onAllNodesWithTag(area).fetchSemanticsNodes().isNotEmpty() }
+        // It is 100 wide and 200 high as it is seen. Its lower edge, taken hold of in the middle, goes up by half.
+        compose.onNodeWithTag(area).performTouchInput {
+            down(androidx.compose.ui.geometry.Offset(width / 2f, height - 2f))
+            moveBy(androidx.compose.ui.geometry.Offset(0f, -height / 2f))
+            up()
+        }
+        compose.onNodeWithTag(com.example.noteapp.ui.note.image.CROP_DONE_TAG).performClick()
+        waitFor { !editor.pictureOf(id)!!.crop.isWhole }
+        val cut = editor.pictureOf(id)!!
+        // What is at the bottom now was at the right before the turn.
+        assertEquals(listOf(0f, 0f, 1f), listOf(cut.crop.left, cut.crop.top, cut.crop.bottom))
+        assertEquals(0.5f, cut.crop.right, 0.02f)
+        assertEquals(before.width / 2f, cut.transform.width, before.width * 0.02f)
+
+        more(com.example.noteapp.ui.note.text.MENU_DESCRIBE_TAG)
+        compose.onNodeWithTag(com.example.noteapp.ui.note.image.DESCRIBE_FIELD_TAG).performTextInput(" a red card ")
+        compose.onNodeWithTag(com.example.noteapp.ui.note.image.DESCRIBE_DONE_TAG).performClick()
+        waitFor { editor.pictureOf(id)!!.altText == "a red card" }
+        repeat(3) { editor.undo() }
+        assertEquals(before, editor.pictureOf(id)!!.transform)
     }
 }

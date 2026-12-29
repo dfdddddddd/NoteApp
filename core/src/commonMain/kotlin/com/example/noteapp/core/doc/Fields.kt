@@ -187,6 +187,9 @@ object Fields {
     /** Alternative text for an image, for screen readers and for export. */
     const val ALT_TEXT = "altText"
 
+    /** What is left of a picture whose edges were cut off. See [ImageCrop]. */
+    const val CROP = "crop"
+
     // --- graph ---
     /** [com.example.noteapp.core.doc.GraphSpec]: the equation, the sliders, the part of the plane shown. */
     const val GRAPH = "graph"

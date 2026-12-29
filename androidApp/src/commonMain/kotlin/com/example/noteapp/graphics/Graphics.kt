@@ -38,6 +38,9 @@ expect fun Canvas.drawShape(path: Path, paint: Paint)
 /** The whole of [picture] in a rectangle. [smooth] when it does not come out at its own size. */
 expect fun Canvas.drawPicture(picture: Bitmap, left: Float, top: Float, right: Float, bottom: Float, smooth: Boolean = true)
 
+/** The part of [picture] between [fromX], [fromY], [toX] and [toY], in its own pixels, in a rectangle. */
+expect fun Canvas.drawPartOfPicture(picture: Bitmap, fromX: Int, fromY: Int, toX: Int, toY: Int, left: Float, top: Float, right: Float, bottom: Float)
+
 /** Letters of one face and size, with the colour they are drawn in. */
 expect class GlyphPaint
 
