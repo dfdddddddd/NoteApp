@@ -422,8 +422,8 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 **Tested, by automatic tests on a computer**
 
-- 2,494 tests of the shared part: all passed.
-- 1,186 tests of the app: all passed.
+- 2,550 tests of the shared part, with the PowerPoint and NAS work in: all passed.
+- 1,203 tests of the app: all passed.
 - The desktop version builds. The iPad version was not built.
 
 **Still to test**
