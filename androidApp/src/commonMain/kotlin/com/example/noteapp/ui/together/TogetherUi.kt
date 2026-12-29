@@ -222,6 +222,7 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
                 if (together.canHost && hosting == null) TextButton({ together.host(noteId, book.name) }, Modifier.testTag(TOGETHER_HOST_TAG)) { Text(stringResource(Res.string.together_host)) }
             }
             if (hosting != null) Said(hosting.words())
+            if (book.rules[noteId.value] != null) Said(stringResource(Res.string.rule_and_together))
             if (devices != null) DevicesToInvite(devices, noteId)
             Text(stringResource(Res.string.together_invitation), style = MaterialTheme.typography.titleSmall)
             Said(stringResource(Res.string.together_invitation_about))

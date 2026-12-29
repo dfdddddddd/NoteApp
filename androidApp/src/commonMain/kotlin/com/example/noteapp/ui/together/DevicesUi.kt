@@ -130,7 +130,14 @@ internal fun DeviceSettings(together: TogetherService, devices: DeviceService) {
     var forgetting by remember { mutableStateOf<KnownDevice?>(null) }
     SettingRow(stringResource(Res.string.devices_title), detail = stringResource(Res.string.devices_about))
     for (device in known) {
-        SettingRow(device.name, detail = if (device.id in near) stringResource(Res.string.devices_near) else null) {
+        SettingRow(
+            device.name, detail = if (device.id in near) stringResource(Res.string.devices_near) else null,
+            below = {
+                // Only a device that others can come to has anything to allow.
+                if (devices.canHost) AccessChoice(device) { devices.allow(device.id, it) }
+                LookButton(device)
+            },
+        ) {
             val label = stringResource(Res.string.devices_forget_one, device.name)
             TextButton({ forgetting = device }, Modifier.testTag(DEVICE_FORGET_TAG + device.name).semantics { contentDescription = label }) { Text(stringResource(Res.string.devices_forget)) }
         }

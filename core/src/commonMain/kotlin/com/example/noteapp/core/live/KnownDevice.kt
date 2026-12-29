@@ -17,7 +17,26 @@ data class KnownDevice(
     val secret: String,
     /** Where it was last reached, the likeliest first. */
     val addresses: List<String> = emptyList(),
+    /** What it may do with the notes of this device, if anything. */
+    val access: NoteAccess = NoteAccess.NOTHING,
 )
+
+/** What a remembered device may do with one's notes. Locked ones it never sees. */
+@Serializable
+enum class NoteAccess { NOTHING, READ, EDIT }
+
+/** Who may edit one note from another device. Works together with [NoteAccess]: the stricter of the two decides. */
+@Serializable
+data class NoteRule(val who: Who = Who.ALL, /** Counts for [Who.CHOSEN]. */ val devices: Set<String> = emptySet()) {
+    @Serializable
+    enum class Who { NOBODY, CHOSEN, ALL }
+
+    fun allows(device: KnownDevice): Boolean = device.access == NoteAccess.EDIT && when (who) {
+        Who.NOBODY -> false
+        Who.CHOSEN -> device.id in devices
+        Who.ALL -> true
+    }
+}
 
 /** What two devices are paired with. Shown as a QR code, by itself or behind the invitation to a note. */
 data class PairLink(val server: String, val secret: String) {
@@ -134,6 +153,50 @@ sealed interface DeviceMessage {
     @Serializable
     @SerialName("handed")
     data class Handed(val text: String) : DeviceMessage
+
+    /** What the one it is said to may do with the notes of the one who says it. */
+    @Serializable
+    @SerialName("access")
+    data class Access(val access: NoteAccess) : DeviceMessage
+
+    /** Asks for the names of the notes. */
+    @Serializable
+    @SerialName("look")
+    data object Look : DeviceMessage
+
+    @Serializable
+    @SerialName("shelf")
+    data class Shelf(val folders: List<Folder>, val notes: List<Note>) : DeviceMessage {
+        @Serializable
+        data class Folder(val id: String, val name: String, val parent: String? = null)
+        @Serializable
+        data class Note(val id: String, val title: String, val folder: String? = null, val modified: Long = 0, val mayEdit: Boolean = false)
+    }
+
+    /** Looks no longer. */
+    @Serializable
+    @SerialName("leave")
+    data object Leave : DeviceMessage
+
+    /** Asks for one note. */
+    @Serializable
+    @SerialName("open")
+    data class Open(val note: String) : DeviceMessage
+
+    /** The note can be had with [secret], where these two are talking. Said again when [mayEdit] changes. */
+    @Serializable
+    @SerialName("lent")
+    data class Lent(val note: String, val secret: String, val mayEdit: Boolean) : DeviceMessage
+
+    /** Not, or not any more. */
+    @Serializable
+    @SerialName("withheld")
+    data class Withheld(val note: String) : DeviceMessage
+
+    /** Has put the note away. */
+    @Serializable
+    @SerialName("returned")
+    data class Returned(val note: String) : DeviceMessage
 }
 
 /** The way to those with the same secret, for [DeviceMessage]s. */

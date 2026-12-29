@@ -24,6 +24,8 @@ import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.di.inject
 import com.example.noteapp.storage.LibraryLocation
 import com.example.noteapp.storage.StorageStartup
+import com.example.noteapp.together.DeviceService
+import com.example.noteapp.together.LendingService
 import com.example.noteapp.together.TogetherService
 import com.example.noteapp.ui.note.ink.SPenEvents
 import com.example.noteapp.ui.AppRoot
@@ -115,7 +117,10 @@ class MainActivity : ComponentActivity() {
         // the settings screen and every open note alike.
         FullscreenEffect(enabled = current.fullscreen)
         val together: TogetherService = remember { inject() }
-        val keepsAwake by together.keepsAwake.collectAsState()
+        val isHosting by together.keepsAwake.collectAsState()
+        val door by remember { inject<DeviceService>() }.door.collectAsState()
+        val visits by remember { inject<LendingService>() }.visits.collectAsState()
+        val keepsAwake = isHosting || door != null || visits.isNotEmpty()
         DisposableEffect(keepsAwake) {
             if (keepsAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }

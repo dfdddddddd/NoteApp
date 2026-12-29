@@ -55,6 +55,16 @@ internal sealed interface LiveMessage {
     @SerialName("file")
     data class FilePart(val name: String, val index: Int, val count: Int) : LiveMessage
 
+    /** Said by whoever lent the note: it has all of this now, with the pictures. */
+    @Serializable
+    @SerialName("got")
+    data class Got(val has: VersionVector) : LiveMessage
+
+    /** Said by whoever lent the note: changes that came were not taken in, for they were not allowed. */
+    @Serializable
+    @SerialName("refused")
+    data object Refused : LiveMessage
+
     /** Where the pen is, or nowhere. */
     @Serializable
     @SerialName("pen")

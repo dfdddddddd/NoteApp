@@ -10,6 +10,7 @@ import com.example.noteapp.core.live.LiveInvite
 import com.example.noteapp.core.live.LiveRefused
 import com.example.noteapp.core.live.LiveTrouble
 import com.example.noteapp.core.live.MeetingKey
+import com.example.noteapp.core.live.NoteAccess
 import com.example.noteapp.core.live.PairLink
 import com.example.noteapp.core.live.ShortCode
 import com.example.noteapp.core.lock.Crypto
@@ -50,6 +51,22 @@ interface DeviceFinder {
     fun announce(port: Int?, beacon: Beacon?)
 }
 
+/** One remembered device, as long as it is reached. */
+interface DeviceTalk {
+    val deviceId: String
+    /** Where the two are talking, as this device writes it. */
+    val server: String
+    /** Nothing happens when the connection is over. */
+    suspend fun say(message: DeviceMessage)
+}
+
+/** Takes part in what remembered devices say to each other. */
+interface DeviceTalks {
+    suspend fun met(talk: DeviceTalk) = Unit
+    fun over(talk: DeviceTalk) = Unit
+    suspend fun said(talk: DeviceTalk, message: DeviceMessage) = Unit
+}
+
 /** An invitation that a remembered device has sent, waiting for a yes or no. */
 data class DeviceInvitation(val device: KnownDevice, val invite: LiveInvite, val title: String)
 
@@ -82,7 +99,11 @@ class DeviceService(
     private val codeLasts: Long = 5 * 60_000L,
 ) {
     private data class Way(val deviceId: String, val secret: String, /** Null for going to them. */ val at: String?)
-    private class Talk(val deviceId: String, val line: DeviceLine, val number: Int)
+    private class Talk(override val deviceId: String, override val server: String, val line: DeviceLine, val number: Int) : DeviceTalk {
+        override suspend fun say(message: DeviceMessage) {
+            try { line.say(message, number) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+        }
+    }
 
     private val guard = Guard()
     private val ways = HashMap<Way, Job>()
@@ -93,6 +114,9 @@ class DeviceService(
     private val codeWanted = MutableStateFlow(false)
     private val asked = MutableStateFlow<Map<Pair<String, NoteId>, Invited>>(emptyMap())
     private var beacon: Beacon? = null
+
+    /** Set before anybody is met. */
+    var others: List<DeviceTalks> = emptyList()
 
     val canHost: Boolean get() = host != null
     val known: Flow<List<KnownDevice>> = book.content.map { it.devices }.distinctUntilChanged()
@@ -132,8 +156,14 @@ class DeviceService(
             val isAsking = combine(asked, isShown, together.hosting) { invited, shown, _ ->
                 shown && invited.any { (key, state) -> (state == Invited.NOT_HERE || state == Invited.ASKED) && together.invitationToSend(key.second) != null }
             }
-            combine(doors, codeWanted, isAsking) { open, code, asking -> open > 0 || code || asking }
-                .distinctUntilChanged().collect(together::hostForDevices)
+            // Whoever may look at the notes here can do so while the app is on the screen.
+            val isLending = combine(known, isShown) { devices, shown -> shown && devices.any { it.access != NoteAccess.NOTHING } }
+            combine(doors, codeWanted, isAsking, isLending) { open, code, asking, lending -> open > 0 || code || asking || lending }
+                .distinctUntilChanged().collectLatest { isOn ->
+                    // Whoever was here is told first that it is over.
+                    if (!isOn && talks.value.isNotEmpty()) delay(LINGERS)
+                    together.hostForDevices(isOn)
+                }
         }
         // A note that others can come to now, and could not when somebody was asked into it.
         scope.launch { together.hosting.collect { for (id in asked.value.keys.map { it.first }.distinct()) deliver(id) } }
@@ -169,6 +199,9 @@ class DeviceService(
         book.update { plans -> plans.copy(devices = plans.devices.filterNot { it.id == device.id } + device) }
         paired.tryEmit(device)
     }
+
+    /** What [id] may do with the notes of this device from now on, also with those it is looking at. */
+    fun allow(id: String, access: NoteAccess) = book.update { plans -> plans.copy(devices = plans.devices.map { if (it.id == id) it.copy(access = access) else it }) }
 
     private fun device(id: String): KnownDevice? = book.content.value.devices.firstOrNull { it.id == id }
 
@@ -268,11 +301,15 @@ class DeviceService(
                             // Coming at the same moment, both say it twice.
                             if (talk?.number == heard.from) continue
                             over(talk)
-                            val began = Talk(deviceId, line, heard.from).also { talk = it }
+                            val began = Talk(deviceId, server, line, heard.from).also { talk = it }
                             talks.update { it + began }
                             showNear()
                             deliver(deviceId)
-                        } else if (heard.from == talk?.number) said(deviceId, message)
+                            for (one in others) one.met(began)
+                        } else if (heard.from == talk?.number) {
+                            said(deviceId, message)
+                            for (one in others) one.said(talk ?: break, message)
+                        }
                     }
                 }
             }
@@ -290,6 +327,7 @@ class DeviceService(
     private fun over(talk: Talk?) {
         if (talk == null) return
         talks.update { it - talk }
+        for (one in others) one.over(talk)
         // It is asked again when it is back.
         if (talks.value.none { it.deviceId == talk.deviceId }) asked.update { all -> all.mapValues { (key, state) -> if (key.first == talk.deviceId && state == Invited.ASKED) Invited.NOT_HERE else state } }
         showNear()
@@ -454,6 +492,7 @@ class DeviceService(
 
     private companion object {
         const val AGAIN = 1_000L
+        const val LINGERS = 2_000L
         const val SAID_WITHIN = 3_000L
         const val ANSWERED_WITHIN = 10_000L
         const val HOSTS_WITHIN = 5_000L

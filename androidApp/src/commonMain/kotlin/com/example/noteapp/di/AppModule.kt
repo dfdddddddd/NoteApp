@@ -37,7 +37,9 @@ import com.example.noteapp.storage.NoteCopies
 import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
 import com.example.noteapp.sync.SyncService
+import com.example.noteapp.together.BorrowingService
 import com.example.noteapp.together.DeviceService
+import com.example.noteapp.together.LendingService
 import com.example.noteapp.together.HostPlace
 import com.example.noteapp.together.TogetherBook
 import com.example.noteapp.together.TogetherService
@@ -266,6 +268,26 @@ val appModule: Module get() = module {
         DeviceService(
             book = get(), crypto = get<CoreConfig>().crypto, connector = get(), scope = get<AppTeardownScope>().scope,
             together = get(), host = getOrNull(), finder = getOrNull(),
+        ).also { it.others = listOf(get<LendingService>(), get<BorrowingService>()) }
+    }
+    single {
+        LendingService(
+            book = get(), store = get(), sessions = get(), repository = get(), crypto = get<CoreConfig>().crypto, connector = get(), fileSystem = get(),
+            scratch = get<AppPlaces>().cache / "together", scope = get<AppTeardownScope>().scope,
+            // How it was is kept in its history, whatever somebody else does to it.
+            before = { note -> get<com.example.noteapp.core.format.NoteHistory>().keep(note) },
+            after = { note ->
+                get<com.example.noteapp.core.library.LibraryRepository>().registerNote(get<NoteStore>().readManifest(note))
+                get<com.example.noteapp.storage.NoteCopies>().noteLeft(note)
+                get<com.example.noteapp.search.LibrarySearch>().noteLeft(note)
+                get<com.example.noteapp.sync.SyncService>().request()
+            },
+        )
+    }
+    single {
+        BorrowingService(
+            book = get(), config = get(), connector = get(), root = get<AppPlaces>().kept / "borrowed", scratch = get<AppPlaces>().cache / "together",
+            scope = get<AppTeardownScope>().scope,
         )
     }
 

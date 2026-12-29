@@ -400,7 +400,7 @@ class NoteStore(
                 if (!readOnly) {
                     lastEdit.atMillis = clock.nowMillis()
                     journal.append(it)
-                    committed.listener?.invoke(it)
+                    for (listener in committed.listeners) listener(it)
                 }
             },
             undoManager = UndoManager(),
@@ -821,7 +821,10 @@ class NoteStore(
      * open fast without ever being *required* for correctness - the journal alone is always enough
      * to reconstruct the document.
      */
-    internal class CommitListener { var listener: ((List<Operation>) -> Unit)? = null }
+    internal class CommitListener {
+        /** Replaced as a whole, holding the note, and read holding it. */
+        var listeners: List<(List<Operation>) -> Unit> = emptyList()
+    }
 
     class OpenNote internal constructor(
         val noteId: NoteId,
@@ -855,9 +858,10 @@ class NoteStore(
 
         /**
          * Told of every change as it is written down, holding the note: what is done here must be quick, and must not
-         * change the note. For sending it to those who are writing in it too.
+         * change the note. For sending it to those who are writing in it too, of whom there can be several groups.
          */
-        var onCommitted: ((List<Operation>) -> Unit)? by committed::listener
+        fun listen(listener: (List<Operation>) -> Unit) = lock.withNoteLock { committed.listeners += listener }
+        fun stopListening(listener: (List<Operation>) -> Unit) = lock.withNoteLock { committed.listeners -= listener }
         private val isReadOnly: Boolean get() = versions == null
 
         /** Files that only an earlier version still needs, as far as has been found out. */

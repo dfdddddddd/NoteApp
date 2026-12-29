@@ -4,6 +4,7 @@ import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.live.LiveInvite
 import com.example.noteapp.core.live.LivePasswords
 import com.example.noteapp.core.live.LivePlans
+import com.example.noteapp.core.live.NoteRule
 import com.example.noteapp.platform.Guard
 import com.example.noteapp.platform.hold
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,9 @@ class TogetherBook(private val fileSystem: FileSystem, private val file: Path, p
     fun inviteFor(id: NoteId): LiveInvite? = state.value.invites[id.value]?.let(LiveInvite::parse)?.takeIf { it.noteId == id }
     fun keep(invite: LiveInvite) = update { it.copy(invites = it.invites + (invite.noteId.value to invite.text())) }
     fun forget(id: NoteId) = update { it.copy(invites = it.invites - id.value, hosted = it.hosted - id.value) }
+
+    fun ruleFor(id: NoteId): NoteRule = state.value.rules[id.value] ?: NoteRule()
+    fun setRule(id: NoteId, rule: NoteRule) = update { it.copy(rules = if (rule.who == NoteRule.Who.ALL) it.rules - id.value else it.rules + (id.value to rule)) }
 
     fun isHosted(id: NoteId): Boolean = id.value in state.value.hosted
     fun setHosted(id: NoteId, isHosted: Boolean) = update { it.copy(hosted = if (isHosted) it.hosted + id.value else it.hosted - id.value) }

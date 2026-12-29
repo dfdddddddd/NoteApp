@@ -23,6 +23,8 @@ data class LivePlans(
     val devices: List<KnownDevice> = emptyList(),
     /** Whether scanning the invitation to a note pairs the two devices as well. */
     val remembersOthers: Boolean = true,
+    /** Who may edit a note from another device, for each note where that is not everybody. */
+    val rules: Map<String, NoteRule> = emptyMap(),
 ) {
     fun writeTo(fileSystem: FileSystem, file: Path) {
         val temporary = file.parent!! / "${file.name}.tmp"

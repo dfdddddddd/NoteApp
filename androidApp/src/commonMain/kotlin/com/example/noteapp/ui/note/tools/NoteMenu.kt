@@ -27,6 +27,7 @@ enum class NoteAction(val label: StringResource, val icon: DrawableResource, val
     SYNC(Res.string.sync_this_note, Res.drawable.ic_sync, Group.NOTE),
     ASSISTANT(Res.string.assistant_menu, Res.drawable.ic_auto_awesome, Group.NOTE),
     TOGETHER(Res.string.together_write, Res.drawable.ic_group, Group.NOTE),
+    OTHER_DEVICES(Res.string.rule_menu, Res.drawable.ic_visibility, Group.NOTE),
     WATCH(Res.string.watch_show, Res.drawable.ic_watch, Group.NOTE),
     HISTORY(Res.string.history_title, Res.drawable.ic_history, Group.NOTE),
     LOCK(Res.string.lock_note, Res.drawable.ic_lock, Group.NOTE),
@@ -60,8 +61,13 @@ fun noteMenuEntries(
     canShare: Boolean = false,
     /** A language model has been set up. */
     canAsk: Boolean = false,
+    /** There are remembered devices that could be let into it. */
+    hasDevices: Boolean = false,
+    /** Another device's note: what is done with it here is done in it, and nothing is taken out of it. */
+    isLent: Boolean = false,
 ): List<NoteAction> = NoteAction.entries.filter {
-    when (it) {
+    if (isLent && (it.group == NoteAction.Group.EXPORT || it.group == NoteAction.Group.NOTE && it != NoteAction.FIND && it != NoteAction.RENAME)) false else when (it) {
+        NoteAction.OTHER_DEVICES -> hasDevices && locked != true
         NoteAction.ADD_PAGE, NoteAction.DUPLICATE_PAGE -> paged
         NoteAction.COVER_PAGE, NoteAction.DELETE_PAGE -> paged && pageCount > 1
         NoteAction.SYNC -> canSync
@@ -94,10 +100,12 @@ fun NoteMenu(
     onDismiss: () -> Unit,
     /** Chosen for the watch already. */
     onWatch: Boolean = false,
+    hasDevices: Boolean = false,
+    isLent: Boolean = false,
     onAction: (NoteAction) -> Unit,
 ) {
     var exporting by remember(expanded) { mutableStateOf(false) }
-    val entries = noteMenuEntries(paged, pageCount, canSync, locked, canShare, canAsk)
+    val entries = noteMenuEntries(paged, pageCount, canSync, locked, canShare, canAsk, hasDevices, isLent)
     @Composable
     fun rows(group: NoteAction.Group) {
         for (action in entries.filter { it.group == group }) {
@@ -120,7 +128,7 @@ fun NoteMenu(
         } else {
             MenuHeading(stringResource(Res.string.note))
             rows(NoteAction.Group.NOTE)
-            MenuRow(
+            if (!isLent) MenuRow(
                 stringResource(Res.string.note_export_share), { exporting = true }, Modifier.testTag(NOTE_MENU_EXPORT_TAG),
                 icon = Res.drawable.ic_upload, trailing = Res.drawable.ic_keyboard_arrow_right,
             )

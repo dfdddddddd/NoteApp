@@ -573,6 +573,7 @@ private fun NarrowBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
+        com.example.noteapp.ui.together.VisitorsButton()
         IconAction(Res.drawable.ic_search, stringResource(Res.string.search_notes), viewModel::startSearching, Modifier.testTag(SEARCH_OPEN_TAG))
         if (state.scope == LibraryScope.TRASH) {
             EmptyTrashButton(state, onAsk)
@@ -730,6 +731,7 @@ private fun LibraryMenu(
                 MenuRow(stringResource(Res.string.library_import), { open = false; onImport() }, Modifier.testTag(IMPORT_NOTE_TAG), icon = Res.drawable.ic_download)
                 if (LocalTogether.current != null) {
                     MenuRow(stringResource(Res.string.together_join), { open = false; onAsk(Asking.Join) }, Modifier.testTag(JOIN_NOTE_TAG), icon = Res.drawable.ic_group)
+                    com.example.noteapp.ui.together.BrowseRows { open = false }
                 }
                 if (state.shownNotes.isNotEmpty()) {
                     MenuRow(stringResource(Res.string.library_select), { open = false; viewModel.startSelecting(null) }, Modifier.testTag(SELECT_NOTES_TAG), icon = Res.drawable.ic_select_all)
