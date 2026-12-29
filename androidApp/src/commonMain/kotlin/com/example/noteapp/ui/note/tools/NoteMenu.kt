@@ -27,6 +27,7 @@ enum class NoteAction(val label: StringResource, val icon: DrawableResource, val
     SYNC(Res.string.sync_this_note, Res.drawable.ic_sync, Group.NOTE),
     ASSISTANT(Res.string.assistant_menu, Res.drawable.ic_auto_awesome, Group.NOTE),
     TOGETHER(Res.string.together_write, Res.drawable.ic_group, Group.NOTE),
+    WATCH(Res.string.watch_show, Res.drawable.ic_watch, Group.NOTE),
     HISTORY(Res.string.history_title, Res.drawable.ic_history, Group.NOTE),
     LOCK(Res.string.lock_note, Res.drawable.ic_lock, Group.NOTE),
     REMOVE_LOCK(Res.string.lock_remove, Res.drawable.ic_lock_open, Group.NOTE),
@@ -66,6 +67,7 @@ fun noteMenuEntries(
         NoteAction.SYNC -> canSync
         // The others would have what is in it without the password.
         NoteAction.TOGETHER -> canShare && locked != true
+        NoteAction.WATCH -> locked != true
         NoteAction.ASSISTANT -> canAsk && locked != true
         // "Save a copy" does the same.
         NoteAction.SHARE -> Features.sharing
@@ -90,6 +92,8 @@ fun NoteMenu(
     canShare: Boolean = false,
     canAsk: Boolean = false,
     onDismiss: () -> Unit,
+    /** Chosen for the watch already. */
+    onWatch: Boolean = false,
     onAction: (NoteAction) -> Unit,
 ) {
     var exporting by remember(expanded) { mutableStateOf(false) }
@@ -103,7 +107,7 @@ fun NoteMenu(
                 modifier = Modifier.testTag(noteActionTag(action)),
                 icon = if (action == NoteAction.RECORD && recording) Res.drawable.ic_stop_circle else action.icon,
                 danger = group == NoteAction.Group.DELETING,
-                trailing = if (action == NoteAction.COVER_PAGE && isCover) Res.drawable.ic_check else null,
+                trailing = if ((action == NoteAction.COVER_PAGE && isCover) || (action == NoteAction.WATCH && onWatch)) Res.drawable.ic_check else null,
             )
         }
     }

@@ -610,6 +610,9 @@ fun NoteEditorScreen(
                         )
                     }
                     Box {
+                        val onWatch by viewModel.onWatch.collectAsState()
+                        // It may have been chosen in the library, or on another device.
+                        LaunchedEffect(menuOpen) { if (menuOpen) viewModel.readOnWatch() }
                         IconAction(Res.drawable.ic_more_vert, stringResource(Res.string.note_menu), { menuOpen = true }, active = menuOpen)
                         NoteMenu(
                             expanded = menuOpen,
@@ -622,6 +625,7 @@ fun NoteEditorScreen(
                             locked = lock?.let { locked },
                             canShare = together != null,
                             canAsk = canAsk,
+                            onWatch = onWatch,
                             onDismiss = { menuOpen = false },
                             onAction = { action ->
                                 val page = currentPage?.id
@@ -638,6 +642,7 @@ fun NoteEditorScreen(
                                         val seen = viewportState.viewport?.takeUnless { isWhole }?.let { at.visibleRectIn(it, viewportState.widthPx, viewportState.heightPx) }
                                         viewModel.askAbout(at.id, seen)
                                     }
+                                    NoteAction.WATCH -> viewModel.toggleOnWatch()
                                     NoteAction.HISTORY -> state.noteId?.let(openHistory)
                                     NoteAction.LOCK -> state.noteId?.let { lock?.lock(it) }
                                     NoteAction.REMOVE_LOCK -> state.noteId?.let { lock?.removeLock(it) }

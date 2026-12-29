@@ -1082,6 +1082,25 @@ class NoteEditorViewModel(
         }
     }
 
+    private val _onWatch = MutableStateFlow(false)
+
+    /** Whether the note is chosen for the watch, as of the last [readOnWatch]. */
+    val onWatch = _onWatch.asStateFlow()
+
+    fun readOnWatch() = changeOnWatch { it }
+
+    fun toggleOnWatch() = changeOnWatch { !it }
+
+    private fun changeOnWatch(to: (Boolean) -> Boolean) {
+        val id = _state.value.noteId ?: return
+        viewModelScope.launch {
+            _onWatch.value = withContext(ioDispatcher) {
+                val now = repository.note(id)?.onWatch == true
+                to(now).also { if (it != now) repository.setOnWatch(id, it) }
+            }
+        }
+    }
+
     /**
      * Makes [page] the note's picture in the library, or stops it being that.
      *

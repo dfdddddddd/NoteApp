@@ -241,3 +241,6 @@ SELECT tag.* FROM tag JOIN noteTag ON tag.id = noteTag.tagId WHERE noteTag.noteI
 notesWithTag:
 SELECT note.* FROM note JOIN noteTag ON note.id = noteTag.noteId
 WHERE noteTag.tagId = ? AND note.trashedAt IS NULL;
+
+noteIdsWithTag:
+SELECT noteId FROM noteTag WHERE tagId = ?;

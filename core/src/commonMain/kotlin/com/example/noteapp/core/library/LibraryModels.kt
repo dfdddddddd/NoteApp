@@ -63,6 +63,8 @@ data class NoteEntry(
     val sessionCount: Int = 0,
     val syncState: SyncState = SyncState.LOCAL_ONLY,
     val locked: Boolean = false,
+    /** Chosen to be looked at on a watch. */
+    val onWatch: Boolean = false,
 ) {
     val isTrashed: Boolean get() = trashedAtMillis != null
 

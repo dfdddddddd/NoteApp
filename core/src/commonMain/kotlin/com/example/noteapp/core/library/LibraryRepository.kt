@@ -220,7 +220,7 @@ class LibraryRepository(
 
     // ------------------------------------------------------------------ notes
 
-    fun upsertNote(entry: NoteEntry) {
+    fun upsertNote(entry: NoteEntry) = database.transaction {
         queries.upsertNote(
             id = entry.id.value,
             folderId = entry.folderId?.value,
@@ -240,9 +240,10 @@ class LibraryRepository(
             syncState = entry.syncState.name,
             locked = if (entry.locked) 1L else 0L,
         )
+        setOnWatch(entry.id, entry.onWatch)
     }
 
-    fun note(id: NoteId): NoteEntry? = queries.noteById(id.value).executeAsOneOrNull()?.toEntry()
+    fun note(id: NoteId): NoteEntry? = queries.noteById(id.value).executeAsOneOrNull()?.let { it.toEntry(it.id in onWatch()) }
 
     /**
      * Indexes or refreshes a note from its manifest.
@@ -273,6 +274,7 @@ class LibraryRepository(
             sessionCount = existing?.sessionCount ?: 0,
             syncState = existing?.syncState ?: SyncState.LOCAL_ONLY,
             locked = existing?.locked ?: false,
+            onWatch = existing?.onWatch ?: false,
         )
         upsertNote(entry)
         entry
@@ -288,20 +290,20 @@ class LibraryRepository(
         } else {
             queries.notesInFolder(folderId.value).executeAsList()
         }
-        return rows.map { it.toEntry() }.sortedBy(sort, direction)
+        return rows.toEntries().sortedBy(sort, direction)
     }
 
     fun allNotes(
         sort: NoteSort = NoteSort.MODIFIED,
         direction: SortDirection = SortDirection.DESCENDING,
     ): List<NoteEntry> =
-        queries.allLiveNotes().executeAsList().map { it.toEntry() }.sortedBy(sort, direction)
+        queries.allLiveNotes().executeAsList().toEntries().sortedBy(sort, direction)
 
     fun favourites(
         sort: NoteSort = NoteSort.MODIFIED,
         direction: SortDirection = SortDirection.DESCENDING,
     ): List<NoteEntry> =
-        queries.favouriteNotes().executeAsList().map { it.toEntry() }.sortedBy(sort, direction)
+        queries.favouriteNotes().executeAsList().toEntries().sortedBy(sort, direction)
 
     fun trashedNotes(): List<NoteEntry> =
         queries.trashedNoteIds().executeAsList().mapNotNull { note(NoteId(it)) }
@@ -317,6 +319,23 @@ class LibraryRepository(
 
     fun setFavourite(id: NoteId, favourite: Boolean) =
         queries.setNoteFavourite(if (favourite) 1L else 0L, id.value)
+
+    /**
+     * Chooses a note for the watch, or takes it off. Kept as a hidden tag, like [token]: a column of its
+     * own would raise the database's version, and an earlier build could then not open it.
+     */
+    fun setOnWatch(id: NoteId, onWatch: Boolean) {
+        if (onWatch) {
+            if (queries.tagById(WATCH_TAG).executeAsOneOrNull() == null) queries.upsertTag(WATCH_TAG, WATCH_TAG, null)
+            queries.linkNoteTag(id.value, WATCH_TAG)
+        } else {
+            queries.unlinkNoteTag(id.value, WATCH_TAG)
+        }
+    }
+
+    private fun onWatch(): Set<String> = queries.noteIdsWithTag(WATCH_TAG).executeAsList().toSet()
+
+    private fun List<NoteRow>.toEntries(): List<NoteEntry> = if (isEmpty()) emptyList() else onWatch().let { chosen -> map { it.toEntry(it.id in chosen) } }
 
     fun setCoverColor(id: NoteId, color: ArgbColor?) =
         queries.setNoteCover(color?.toHex(), id.value)
@@ -473,7 +492,7 @@ class LibraryRepository(
 
     // ------------------------------------------------------------------ tags
 
-    fun tags(): List<TagEntry> = queries.allTags().executeAsList().filter { it.id != TOKEN_TAG && it.id != SHELF_TAG }.map { it.toEntry() }
+    fun tags(): List<TagEntry> = queries.allTags().executeAsList().filter { it.id !in HIDDEN_TAGS }.map { it.toEntry() }
 
     fun createTag(name: String, color: ArgbColor? = null): TagEntry {
         val existing = queries.tagByName(name).executeAsOneOrNull()
@@ -488,10 +507,10 @@ class LibraryRepository(
     fun untagNote(noteId: NoteId, tagId: TagId) = queries.unlinkNoteTag(noteId.value, tagId.value)
 
     fun tagsOf(noteId: NoteId): List<TagEntry> =
-        queries.tagsOfNote(noteId.value).executeAsList().map { it.toEntry() }
+        queries.tagsOfNote(noteId.value).executeAsList().filter { it.id !in HIDDEN_TAGS }.map { it.toEntry() }
 
     fun notesWithTag(tagId: TagId): List<NoteEntry> =
-        queries.notesWithTag(tagId.value).executeAsList().map { it.toEntry() }
+        queries.notesWithTag(tagId.value).executeAsList().toEntries()
 
     fun deleteTag(tagId: TagId) = queries.deleteTag(tagId.value)
 
@@ -508,7 +527,7 @@ class LibraryRepository(
         trashedAtMillis = trashedAt,
     )
 
-    private fun NoteRow.toEntry() = NoteEntry(
+    private fun NoteRow.toEntry(onWatch: Boolean) = NoteEntry(
         id = NoteId(id),
         title = title,
         // A canvas mode written by a newer build degrades to paged rather than breaking the list.
@@ -527,6 +546,7 @@ class LibraryRepository(
         sessionCount = sessionCount.toInt(),
         syncState = SyncState.entries.firstOrNull { it.name == syncState } ?: SyncState.LOCAL_ONLY,
         locked = locked != 0L,
+        onWatch = onWatch,
     )
 
     private fun TagRow.toEntry() = TagEntry(
@@ -538,6 +558,8 @@ class LibraryRepository(
     companion object {
         private const val TOKEN_TAG = "sync-token"
         private const val SHELF_TAG = "shelf-mark"
+        private const val WATCH_TAG = "show-on-watch"
+        private val HIDDEN_TAGS = setOf(TOKEN_TAG, SHELF_TAG, WATCH_TAG)
 
         const val DEFAULT_TRASH_RETENTION_DAYS: Int = 30
         private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000

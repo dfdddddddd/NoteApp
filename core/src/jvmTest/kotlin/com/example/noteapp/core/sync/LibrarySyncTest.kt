@@ -32,7 +32,7 @@ class LibrarySyncTest {
     /** Everything about the library a person can see. */
     private fun Device.shown(): Map<String, String> =
         repository.everyFolder().associate { "folder ${it.id.value}" to "${it.name} in ${it.parentId?.value} ${it.color?.toHex()} ${it.isTrashed} ${look.look.value.iconOf(it.id)}" } +
-            repository.everyNote().associate { "note ${it.id.value}" to "${it.title} in ${it.folderId?.value} ${it.coverColor?.toHex()} ${it.favourite} ${it.isTrashed}" }
+            repository.everyNote().associate { "note ${it.id.value}" to "${it.title} in ${it.folderId?.value} ${it.coverColor?.toHex()} ${it.favourite} ${it.onWatch} ${it.isTrashed}" }
 
     /** Its folder goes with it; the other notes wait for a whole run, and are then not forgotten. */
     @Test
@@ -86,6 +86,22 @@ class LibrarySyncTest {
         assertEquals(b.shown(), a.shown())
         assertEquals("Mathematics", a.repository.folder(maths.id)?.name)
         assertNull(a.repository.note(note)?.folderId)
+    }
+
+    /** Chosen on the tablet, for the watch that only the phone can reach. */
+    @Test
+    fun whatIsChosenForTheWatchIsChosenOnEveryDevice() = runTest {
+        val (tablet, phone) = device(ACTOR_A) to device(ACTOR_B)
+        val note = tablet.newNote("Shopping")
+        val other = tablet.newNote("Diary")
+        all(tablet, phone)
+        tablet.repository.setOnWatch(note, true)
+        all(tablet, phone)
+        assertTrue(phone.repository.note(note)!!.onWatch)
+        assertFalse(phone.repository.note(other)!!.onWatch)
+        phone.repository.setOnWatch(note, false)
+        all(phone, tablet)
+        assertFalse(tablet.repository.note(note)!!.onWatch)
     }
 
     @Test
@@ -298,7 +314,7 @@ class LibrarySyncTest {
             fun folder(): FolderId? = library.allFolders().randomOrNull(random)?.id
             val note = library.allNotes().randomOrNull(random)?.id
             clock.advance(1_000)
-            when (random.nextInt(16)) {
+            when (random.nextInt(17)) {
                 0 -> library.createFolder("F${random.nextInt(99)}", folder())
                 1 -> folder()?.let { library.renameFolder(it, "R${random.nextInt(99)}") }
                 2 -> folder()?.let { from -> runCatching { library.moveFolder(from, folder(), random.nextInt(4)) } }
@@ -312,6 +328,7 @@ class LibrarySyncTest {
                 10 -> library.trashedNotes().randomOrNull(random)?.let { if (random.nextBoolean()) library.restoreNote(it.id) else { device.deleteForever(it.id); deleted += it.id } }
                 11 -> when (random.nextInt(6)) { 0 -> device.loseMemory(); 1 -> device.loseDatabase(); else -> device.restart() }
                 12 -> note?.let { device.draw(it) }
+                13 -> note?.let { library.setOnWatch(it, random.nextBoolean()) }
                 else -> device.sync()
             }
         }
