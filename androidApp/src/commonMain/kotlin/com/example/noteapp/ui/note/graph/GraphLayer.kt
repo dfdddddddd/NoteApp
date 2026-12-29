@@ -141,7 +141,8 @@ class GraphPainter {
             val label = GraphTicks.label(tick, stepUp)
             val wide = text.widthOf(label)
             val left = (axisX - wide - 2 * unit).coerceIn(plot.left + unit, maxOf(plot.left + unit, plot.right - wide - unit))
-            val base = if (label == "0") under else y(tick) + ascent / 2
+            // Beside the corner where the axes cross, or where it belongs when they do not cross in sight.
+            val base = if (label == "0" && window.left < 0 && window.right > 0) under else y(tick) + ascent / 2
             if (base - ascent >= plot.top && base <= plot.bottom) canvas.drawText(label, left, base, text)
         }
         graph.equation?.let {
