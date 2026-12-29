@@ -93,7 +93,7 @@ class LibraryFixture(
     fun newEditor() = NoteEditorViewModel(
         koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
         koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
-        koin.get<AppTeardownScope>().scope, koin.get<LibraryLookStore>()::setLastPage, sync = koin.get(), history = koin.get(), locking = koin.get(), maths = koin.get(), assistantService = koin.get(),
+        koin.get<AppTeardownScope>().scope, koin.get<LibraryLookStore>()::setLastPage, sync = koin.get(), history = koin.get(), locking = koin.get(), maths = koin.get(), assistantService = koin.get(), deflate = JavaDeflate,
     )
 
     /** The editor, open on [note], told of the library's last-viewed pages as the app tells it. */

@@ -231,6 +231,8 @@ class NoteEditorViewModel(
     private val locking: com.example.noteapp.lock.NoteLocking? = null,
     private val maths: com.example.noteapp.recognition.MathsReader? = null,
     private val assistantService: com.example.noteapp.assistant.AssistantService? = null,
+    /** Unpacks files of Office. */
+    private val deflate: com.example.noteapp.core.common.Deflate = com.example.noteapp.core.common.StoredOnlyDeflate,
 ) : ViewModel() {
 
     /** Why a note that is there cannot be shown. */
@@ -1929,12 +1931,7 @@ class NoteEditorViewModel(
             importer.commitPlaced(prepared, page) { sizes ->
                 when {
                     mode == CanvasMode.INFINITE_CANVAS ->
-                        com.example.noteapp.core.doc.PdfPlacement.forInfiniteCanvas(
-                            sizes, visible, content,
-                            paper = _state.value.layout.bounds,
-                            pdfs = textController?.pdf?.placedOn(page).orEmpty().map { it.transform.bounds },
-                            others = contentRectsOn(page, pdf = false),
-                        )
+                        placesOnCanvas(page, sizes, visible)
                     _state.value.scrollAxis == ScrollAxis.HORIZONTAL ->
                         com.example.noteapp.core.doc.PdfPlacement.forSidewaysScroll(
                             sizes, _state.value.scrollWidthPoints, content?.right,
@@ -1948,6 +1945,49 @@ class NoteEditorViewModel(
         }
         return result.also { refreshAfterTextStructureChange() }
     }
+
+    /** Imports an Excel file, each sheet as a table where it can be one. As [importPdf] otherwise. */
+    suspend fun importSheets(bytes: ByteArray, visible: com.example.noteapp.core.doc.RectPt? = null): com.example.noteapp.ui.note.office.OfficeImportResult =
+        importOffice(visible) { importer, room -> importer.prepareSheets(bytes, room) }
+
+    /** Imports a PowerPoint file, each slide as a page or as a thing on one. As [importPdf] otherwise. */
+    suspend fun importSlides(bytes: ByteArray, asPictures: Boolean, visible: com.example.noteapp.core.doc.RectPt? = null): com.example.noteapp.ui.note.office.OfficeImportResult =
+        importOffice(visible) { importer, room -> importer.prepareSlides(bytes, room, asPictures) }
+
+    private suspend fun importOffice(
+        visible: com.example.noteapp.core.doc.RectPt?,
+        prepare: (com.example.noteapp.ui.note.office.OfficeImporter, com.example.noteapp.ui.note.office.ImportRoom) -> com.example.noteapp.ui.note.office.OfficeImportResult,
+    ): com.example.noteapp.ui.note.office.OfficeImportResult {
+        val opened = open ?: return com.example.noteapp.ui.note.office.OfficeImportResult.Refused(com.example.noteapp.core.office.OfficeProblem.DAMAGED)
+        val state = _state.value
+        val room = when (state.canvasMode) {
+            CanvasMode.PAGED -> com.example.noteapp.ui.note.office.ImportRoom.Pages(opened.state.defaultPageSize)
+            CanvasMode.INFINITE_CANVAS -> com.example.noteapp.ui.note.office.ImportRoom.Canvas
+            else -> com.example.noteapp.ui.note.office.ImportRoom.Scroll(state.scrollWidthPoints, sideways = state.scrollAxis == ScrollAxis.HORIZONTAL)
+        }
+        val look = com.example.noteapp.ui.note.office.numberLookFor(com.example.noteapp.language.presentLanguage())
+        val importer = com.example.noteapp.ui.note.office.OfficeImporter(opened, deflate, look)
+        val prepared = withContext(ioDispatcher) { prepare(importer, room) }
+        if (prepared !is com.example.noteapp.ui.note.office.OfficeImportResult.Ready) return prepared
+        val page = opened.state.pages().first()
+        if (room !is com.example.noteapp.ui.note.office.ImportRoom.Pages) textController?.sync(_state.value.layout)
+        val done = when (room) {
+            is com.example.noteapp.ui.note.office.ImportRoom.Pages -> importer.commit(prepared)
+            is com.example.noteapp.ui.note.office.ImportRoom.Scroll -> importer.commitOnScroll(prepared, page, room, com.example.noteapp.core.doc.PdfPlacement.union(contentRectsOn(page)))
+            com.example.noteapp.ui.note.office.ImportRoom.Canvas -> importer.commitOnCanvas(prepared, page) { placesOnCanvas(page, it, visible) }
+        }
+        refreshAfterTextStructureChange()
+        return done
+    }
+
+    /** Where things of these [sizes] go on an infinite canvas somebody is looking at [visible] of. */
+    private fun placesOnCanvas(page: ObjectId, sizes: List<Pair<Float, Float>>, visible: com.example.noteapp.core.doc.RectPt?): List<Transform> =
+        com.example.noteapp.core.doc.PdfPlacement.forInfiniteCanvas(
+            sizes, visible, com.example.noteapp.core.doc.PdfPlacement.union(contentRectsOn(page)),
+            paper = _state.value.layout.bounds,
+            pdfs = textController?.pdf?.placedOn(page).orEmpty().map { it.transform.bounds },
+            others = contentRectsOn(page, pdf = false),
+        )
 
     /** Everything on [page] - ink, text, boxes, tables, pictures, PDF pages - as rectangles. */
     private fun contentRectsOn(page: ObjectId, pdf: Boolean = true): List<com.example.noteapp.core.doc.RectPt> =
