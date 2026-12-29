@@ -640,6 +640,6 @@ class EditorScreenTest {
         compose.onNodeWithTag(com.example.noteapp.ui.note.image.DESCRIBE_DONE_TAG).performClick()
         waitFor { editor.pictureOf(id)!!.altText == "a red card" }
         repeat(3) { editor.undo() }
-        assertEquals(before, editor.pictureOf(id)!!.transform)
+        waitFor { editor.pictureOf(id)!!.transform == before }
     }
 }

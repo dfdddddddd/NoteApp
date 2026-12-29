@@ -318,7 +318,9 @@ _Last updated 29 December 2026. Branch `claude/project-thread-v8iisn`. Each step
 
 **Tested, by automatic tests on a computer**
 
-- RESULTS2
+- 2,482 tests of the shared part: all passed.
+- 1,181 tests of the app: two failed, both in the tests themselves. One had to be told of the new full-screen crop window, the other did not wait for undo to finish. Both pass now.
+- The desktop version builds. The iPad version was not built.
 
 **Still to test**
 
