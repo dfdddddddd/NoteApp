@@ -17,7 +17,7 @@ word of that licence:
   of something that earns money is not covered by the licence. It needs an agreement with the author, and the
   author takes a share of what it earns. Its code is published all the same.
 
-To ask, write to **[CONTACT EMAIL]** with the subject "Commercial licence" and say what you would like to make.
+To ask, write to **nulvultus@gmail.com** with the subject "Commercial licence" and say what you would like to make.
 For an app store, the same address with the subject "App store".
 
 The libraries NoteApp is built with have licences of their own: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
