@@ -87,7 +87,7 @@ final class PagesTour: Tour {
         }
         step("stop") { try tap("audio-stop"); _ = try see("audio-play"); look() }
         for tag in ["audio-play", "audio-play", "audio-replay", "audio-tap-to-jump"] { step(tag) { try tap(tag); pause(1); look() } }
-        step("tap writing to listen") { touch(at(0.5, 0.4)); pause(1); look() }
+        step("tap writing to listen") { touch(at(0.32, 0.4)); pause(1); look() }
         step("place in the recording") { let bar = try see("audio-seek"); touch(CGPoint(x: bar.frame.minX + bar.frame.width * 0.7, y: bar.frame.midY)); look() }
         step("fold and open the player") { try tap("audio-collapse"); look(); try tap("audio-pill"); _ = try see("audio-play") }
         step("take it off the page") { try tap("audio-remove-from-note"); _ = try see("audio-add-to-note"); look() }
@@ -96,9 +96,12 @@ final class PagesTour: Tour {
         step("take it off the page and delete it") { try tap("audio-remove-from-note"); try tap("audio-delete"); pause(1); look(); try tap("Undo"); look() }
     }
 
+    /// A version is kept whenever the app is left.
+    private func goAway() { XCUIDevice.shared.press(.home); pause(4); app.activate(); pause(3) }
+
     func test5VersionsLockMaths() throws {
         start()
-        step("a note with versions") { try newNote("Versions", ["Blank"]); try draw(wave(from: at(0.3, 0.3), to: at(0.7, 0.3))); try library(); try tap("Versions"); pause(1.5); try draw(wave(from: at(0.3, 0.4), to: at(0.7, 0.4))) }
+        step("a note with versions") { try newNote("Versions", ["Blank"]); try draw(wave(from: at(0.3, 0.3), to: at(0.7, 0.3))); goAway(); try draw(wave(from: at(0.3, 0.4), to: at(0.7, 0.4))); goAway() }
         step("version history") { try noteMenu("Version history"); pause(1.5); look() }
         step("look at a version") {
             guard let version = spots().last(where: { $0.id.hasPrefix("history-version") }) else { throw Wrong(description: "there are no versions") }

@@ -578,11 +578,14 @@ class NoteEditorViewModel(
                         repairedJournalBytes = opened.repairedJournalBytes,
                         documentRevision = opened.document.revision.value,
                     )
+                    // The first pencil line would wait for it otherwise.
+                    viewModelScope.launch(ioDispatcher) { com.example.noteapp.core.ink.PencilGrain.prepare() }
                     // Changed in Settings while the note is open in its tab.
                     viewModelScope.launch {
                         settings.settings.collect { now ->
                             inkController?.stylusSettings = now.stylus
-                            _state.update { it.copy(invertPaperInDarkTheme = now.invertPaperInDarkTheme, lowLatencyInk = now.lowLatencyInk) }
+                            inkController?.fingerAction = now.fingerAction
+                            _state.update { it.copy(settings = now, invertPaperInDarkTheme = now.invertPaperInDarkTheme, lowLatencyInk = now.lowLatencyInk) }
                         }
                     }
                     refreshPages()

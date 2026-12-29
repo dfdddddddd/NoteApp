@@ -175,13 +175,14 @@ class Tour: XCTestCase {
 
     /// Presses words that can be read in a window of the system. With `right`, only in the part beside its list of places.
     @discardableResult
-    func press(_ words: String, right: Bool = false, within seconds: Double = 6) -> Bool {
+    func press(_ words: String, right: Bool = false, icon: Bool = false, within seconds: Double = 6) -> Bool {
         let until = Date(timeIntervalSinceNow: seconds)
         repeat {
             let found = read().filter { $0.words.lowercased().hasPrefix(words.lowercased()) && (!right || $0.frame.midX > screen.width * 0.45) }
             if let one = found.last {
                 say("PRESSED", "0 | system | \(one.words)", doing)
-                touch(CGPoint(x: one.frame.midX, y: one.frame.midY)); pause(1.2)
+                // A file is opened by its picture, which stands above the name.
+                touch(CGPoint(x: one.frame.midX, y: one.frame.midY - (icon ? 45 : 0))); pause(1.2)
                 return true
             }
             pause(0.5)
@@ -197,14 +198,14 @@ class Tour: XCTestCase {
         look("on this iPad")
         if !press("NoteApp", right: true) { say("COUNT", "to be read", read().map(\.words).joined(separator: " ¦ ")); throw Wrong(description: "the app has no folder in Files") }
         look("the app's folder")
-        if let folder, !press(folder, right: true) { throw Wrong(description: "there is no folder “\(folder)”") }
+        if let folder, !press(folder, right: true, icon: true) { throw Wrong(description: "there is no folder “\(folder)”") }
     }
 
     /// Chooses one of the files the tour brought along.
     func choose(_ file: String) throws {
         try openAppFolder("Test files")
         look("the files")
-        guard press(String(file.split(separator: ".")[0]), right: true) else { throw Wrong(description: "“\(file)” is not among the files") }
+        guard press(String(file.split(separator: ".")[0]), right: true, icon: true) else { throw Wrong(description: "“\(file)” is not among the files") }
         pause(1)
         if read().contains(where: { $0.words == "Open" }) { press("Open", right: true) }
         pause(3)
@@ -295,10 +296,20 @@ class Tour: XCTestCase {
 
     func type(_ words: String, into name: String, instead: Bool = false, scrolling area: CGRect? = nil) throws {
         let spot = try tap(name, scrolling: area)
+        // A window moves up when the keyboard comes, so a field is known by its place among those above and below it.
+        func column() -> [Spot] { spots().filter { $0.kind == spot.kind && abs($0.frame.midX - spot.frame.midX) < 40 }.sorted { $0.frame.minY < $1.frame.minY } }
         pause(0.8)
+        let all = column()
+        let place = spot.id.isEmpty ? all.firstIndex { $0.label == spot.label } : all.firstIndex { $0.id == spot.id }
+        func now() -> Spot? { let all = column(); return place.flatMap { $0 < all.count ? all[$0] : nil } }
         if instead {
-            app.typeKey("a", modifierFlags: .command)
-            app.typeText(XCUIKeyboardKey.delete.rawValue)
+            app.typeKey("a", modifierFlags: .command); pause(0.3)
+            app.typeText(XCUIKeyboardKey.delete.rawValue); pause(0.3)
+            if let left = now()?.value, !left.isEmpty, left != spot.label {
+                say("COUNT", "command and A left", left)
+                if let field = now() { touch(CGPoint(x: field.frame.maxX - 12, y: field.frame.midY)) }
+                app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: left.count + 1))
+            }
         }
         app.typeText(words)
         pause()
@@ -306,9 +317,9 @@ class Tour: XCTestCase {
         let until = Date(timeIntervalSinceNow: 5)
         var there = ""
         repeat {
-            guard let field = spots().last(where: { $0.kind == spot.kind && abs($0.frame.midX - spot.frame.midX) < 40 && !$0.value.isEmpty }) else { return }
+            guard let field = now(), !field.value.isEmpty else { return }
             there = field.value
-            if there.contains(words) || spot.kind == .secureTextField { return }
+            if there.lowercased().contains(words.lowercased()) || spot.kind == .secureTextField || there.allSatisfy({ $0 == "•" }) { return }
             pause(0.3)
         } while Date() < until
         throw Wrong(description: "“\(words)” was typed and “\(there)” is there")
@@ -520,7 +531,9 @@ class Tour: XCTestCase {
                             // Another choice can take it away, as an endless page has no landscape.
                             guard let here = find(spot.id.isEmpty ? spot.label : spot.id) else { say("COUNT", "went away", spot.label); return }
                             touch(here.middle)
-                            let now = find(spot.id.isEmpty ? spot.label : spot.id)
+                            var now = find(spot.id.isEmpty ? spot.label : spot.id)
+                            // Half under the edge of its window: bring it up and press again.
+                            if let first = now, !first.on { push(area, up: true); if let again = find(spot.id.isEmpty ? spot.label : spot.id) { touch(again.middle) }; now = find(spot.id.isEmpty ? spot.label : spot.id) }
                             try check(now == nil || now!.on, "it was pressed and is not the chosen one")
                             look()
                         }

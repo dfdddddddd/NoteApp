@@ -4,6 +4,14 @@ import XCTest
 final class ObjectsTour: Tour {
     private func menu(_ tag: String) throws { try tap(tag) }
 
+    /// Before its name each marker shows what it looks like.
+    private func mark(_ marker: String) throws {
+        func entry() -> Spot? { spots().last { $0.label.hasSuffix(marker) } }
+        if entry() == nil { if !isThere("List markers") { touch(at(0.8, 0.3)) }; try tap("List markers") }
+        guard let one = entry() else { throw Wrong(description: "“\(marker)” is not in the menu") }
+        say("PRESSED", "\(one.kind.rawValue) | \(one.id) | \(one.label)", "marker"); touch(one.middle); pause(); look()
+    }
+
     func test1TextAndTables() throws {
         start()
         step("make a note for text") { try newNote("Text", ["Blank"]) }
@@ -14,11 +22,11 @@ final class ObjectsTour: Tour {
         }
         step("list markers") { try tap("Bullet list"); try tap("List markers"); look() }
         for marker in ["Filled circle", "Hollow circle", "Square", "Dash"] {
-            step("marker \(marker)") { if !isThere(marker) { try tap("List markers") }; try tap(marker); look() }
+            step("marker \(marker)") { try mark(marker) }
         }
-        step("number markers") { try tap("Numbered list"); try tap("List markers"); look() }
+        step("number markers") { if !isThere("Numbered list") { touch(at(0.8, 0.3)) }; try tap("Numbered list"); try tap("List markers"); look() }
         for marker in ["Letters", "Capital letters", "Roman numerals", "Capital roman numerals", "Circled numbers", "Numbers"] {
-            step("marker \(marker)") { if !isThere(marker) { try tap("List markers") }; try tap(marker); look() }
+            step("marker \(marker)") { try mark(marker) }
         }
         for style in ["Title", "Heading 1", "Heading 2", "Heading 3", "Quote", "Code", "Caption", "Body"] {
             step("style \(style)") { try tap("Paragraph style"); if style == "Title" { look("styles") }; try tap(style); look() }
@@ -102,10 +110,9 @@ final class ObjectsTour: Tour {
         step("a picture from Photos") {
             try insert("Picture"); look("where from")
             try tap("Photos"); pause(3); look("Photos")
-            let pictures = spots().filter { $0.kind == .image && $0.frame.width > 60 && $0.frame.width < 400 }
-            // The newest are at the top left, under the bar of the window.
-            let first = pictures.first?.middle ?? CGPoint(x: screen.width * 0.3, y: screen.height * 0.42)
-            touch(first); pause(4); look("a photo was pressed")
+            // It opens at the favourites, of which there are none.
+            press("Photos"); look("all photos")
+            touch(CGPoint(x: screen.width * 0.62, y: screen.height * 0.5)); pause(4); look("a photo was pressed")
             _ = try see("object-menu")
             look()
         }

@@ -68,8 +68,8 @@ final class InkTour: Tour {
                 try openPen()
                 try tap(style, scrolling: middleOfScreen)
                 if style != "Solid line" {
-                    if style != "Dots" { try slide("Length of a dash", to: 0.5, scrolling: middleOfScreen) }
-                    try slide("Space between", to: 0.75, scrolling: middleOfScreen)
+                    if style != "Dots" { try slide("Length of a dash", to: style == "Dashes" ? 0.5 : 0.3, scrolling: middleOfScreen) }
+                    try slide("Space between", to: style == "Dots" ? 0.55 : 0.75, scrolling: middleOfScreen)
                 }
                 look("sheet \(style)")
                 closeSheet()
@@ -316,6 +316,8 @@ final class InkTour: Tour {
             }
         }
         step("drag the toolbar to the top") {
+            // From the side: begun at the bottom, a simulator takes it for its own swipe and makes the window small.
+            try tap("toolbar-handle"); try tap("On the left"); pause(1)
             let grip = try see("toolbar-handle")
             try draw([grip.middle, grip.middle, at(0.4, 0.6), at(0.4, 0.4), CGPoint(x: screen.midX, y: paper.minY + 10)], seconds: 1.6, hold: 0.3)
             look()
