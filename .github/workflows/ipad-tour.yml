@@ -50,7 +50,7 @@ jobs:
         id: made
         with:
           path: made
-          key: ipad-simulator-app-${{ hashFiles('core/src/**', 'androidApp/src/**', 'iosApp/iosApp/**', 'iosApp/project.yml', '**/*.gradle.kts', 'gradle/**', 'gradle.properties') }}
+          key: ipad-simulator-app-${{ hashFiles('core/src/*Main/**', 'androidApp/src/commonMain/**', 'androidApp/src/iosMain/**', 'androidApp/src/skikoMain/**', 'androidApp/src/androidMain/assets/**', 'iosApp/iosApp/**', 'iosApp/project.yml', '**/*.gradle.kts', 'gradle/**', 'gradle.properties') }}
       - uses: actions/setup-java@v4
         if: steps.made.outputs.cache-hit != 'true'
         with: { distribution: temurin, java-version: "21" }

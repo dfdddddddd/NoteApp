@@ -29,7 +29,7 @@ jobs:
   ipad:
     runs-on: macos-26
     # What hangs is stopped, so that it cannot use up the month.
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: What was asked for
@@ -53,6 +53,13 @@ jobs:
             ~/.gradle/wrapper
           key: ipad-${{ github.run_id }}
           restore-keys: ipad-
+
+      # The finished app is worked through as a whole, and by now that does not fit into the 4 GB that are
+      # enough elsewhere. One thing at a time, because the Mac has 7 GB in all.
+      - name: More memory for the compiler
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' >> ~/.gradle/gradle.properties
 
       # First what matters most: an app that does not start is no use, however right its sums are.
       - name: Start the app in a simulator, write a line
@@ -93,7 +100,7 @@ jobs:
       # Also when a test has failed: what is wrong there need not be wrong in the app.
       - name: The app for a real iPad, not signed
         if: "!cancelled() && steps.asked.outputs.what != 'tests'"
-        timeout-minutes: 25
+        timeout-minutes: 45
         run: |
           cd iosApp && mkdir -p build/app/Payload
           if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
