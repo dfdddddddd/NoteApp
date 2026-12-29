@@ -9,5 +9,5 @@ private val MICROSOFT = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12
 internal fun idIn(text: String, service: CloudService): String? = when (service) {
     CloudService.GOOGLE_DRIVE -> GOOGLE.find(text)?.value
     CloudService.ONEDRIVE -> MICROSOFT.find(text)?.value?.lowercase()
-    CloudService.NONE -> null
+    CloudService.NONE, CloudService.NAS -> null
 }

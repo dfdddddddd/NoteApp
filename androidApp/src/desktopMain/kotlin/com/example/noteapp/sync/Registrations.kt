@@ -16,7 +16,7 @@ class Registrations(val folder: File, private val built: Properties = Properties
     override fun of(service: CloudService): Registration? = when (service) {
         CloudService.GOOGLE_DRIVE -> files().firstNotNullOfOrNull(::fromGoogle) ?: built("google.desktop.clientId")?.let { Registration(it, built("google.desktop.clientSecret")) }
         CloudService.ONEDRIVE -> files().firstNotNullOfOrNull(::fromMicrosoft) ?: built("onedrive.clientId")?.let(::Registration)
-        CloudService.NONE -> null
+        CloudService.NONE, CloudService.NAS -> null
     }
 
     private fun built(name: String): String? = built.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }

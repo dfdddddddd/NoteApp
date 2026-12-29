@@ -8,7 +8,7 @@ The name is a placeholder. It lives in exactly two places —
 [`AppInfo.NAME`](core/src/commonMain/kotlin/com/example/noteapp/core/AppInfo.kt) and `app_name` in
 `androidApp/src/androidMain/res/values/strings.xml` — so renaming it is a two-line change.
 
-> **Status: milestones 1 to 9b of 14 complete**, the ninth being sync (Google Drive and OneDrive;
+> **Status: milestones 1 to 9b of 14 complete**, the ninth being sync (Google Drive, OneDrive and your own NAS;
 > it has not met a real account yet), version history and locked notes. You can draw, zoom, pan, select, snap shapes, use a
 > ruler, type — flowing rich text, text boxes and tables you can select, drag, resize, reshape,
 > lock and export as a picture or a spreadsheet, and scribble to erase or double-tap if you ask it
@@ -165,10 +165,10 @@ The name is a placeholder. It lives in exactly two places —
   behind, anchor it to text; its play button works whatever tool is chosen.
 * **Time spent** per note and a statistics screen.
 * **Sync** notes, folders, icons and the trash between devices through your own **Google Drive** or
-  **OneDrive**, over Wi-Fi only, with big files on Wi-Fi only, or over mobile data too. Writing done on
+  **OneDrive**, or **your own NAS** of any make over WebDAV, over Wi-Fi only, with big files on Wi-Fi only, or over mobile data too. Writing done on
   two devices without a connection is merged; a paragraph typed differently on both is shown for
   you to choose. **Sync now** is one touch in the library, and **Sync this note** is in every note's
-  menu. It has to be [set up once](docs/SYNC-SETUP.md) and has not met a real account yet.
+  menu. It has to be [set up once](docs/SYNC-SETUP.md) and has not met a real account or a real NAS yet.
 * **Version history**: a version of a note is kept each time you finish editing it - all of today's, then
   the last of each day, then of each week - and any you name stay. Look at one, restore it, or save it
   as a new note, from the note's menu or the library's. Kept on this device only.
@@ -298,8 +298,7 @@ To check that a produced package is a valid archive by someone else's definition
 cp config/app-config.example.properties config/app-config.properties
 ```
 
-Only sync needs it: OneDrive for its client id, and Google Drive on a computer, where a file can be used instead; WebDAV defaults and AI endpoints go there when those
-milestones land. How to register the app with Google and Microsoft is in
+Only sync needs it: OneDrive for its client id, and Google Drive on a computer, where a file can be used instead. A NAS needs nothing there. How to register the app with Google and Microsoft is in
 [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md). The real file is gitignored, and no credential is ever committed —
 the app ships as source, so a baked-in key would be public anyway.
 
@@ -334,7 +333,7 @@ and why Windows and Linux needed no change in it.
 | [FORMAT.md](FORMAT.md) | The `.inknote` format: containers, the operation log, the binary stroke codec, and exactly how compatibility is preserved. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Why the document model is an operation log, where the model's limits are, and how the layers fit together. |
 | [docs/LANGUAGES.md](docs/LANGUAGES.md) | The app's languages, how to add one, and how to write new text so that it can be translated. |
-| [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md) | Setting up sync with Google Drive and OneDrive, step by step. |
+| [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md) | Setting up sync with Google Drive, OneDrive or your own NAS, step by step. |
 | [docs/IPAD.md](docs/IPAD.md) | Building the iPad and iPhone app without owning a Mac, and putting it on an iPad. |
 | [docs/RELEASE.md](docs/RELEASE.md) | Making a release signed with your own key, and moving over from the test app. |
 | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | Every dependency and its licence. |
@@ -354,7 +353,7 @@ and why Windows and Linux needed no change in it.
 | 7 | Export: PDF, image, TXT, DOCX, batch | **done**; no PDF written on a device yet, Word files opened in LibreOffice not Word - [record](docs/milestones/M7-export.md) |
 | 8 | Recognition, search, audio synced to writing, time tracking | **done**; ML Kit, recorder and player never run on a device; no handwriting-to-typed-text conversion - [record](docs/milestones/M8-recognition-search-audio-time.md) |
 | 8b | **Reading handwritten maths**: turn ink into structured equations, with the strokes behind each part, how sure the reading is, and a tap to correct it - on the tablet, or opt in to a cloud service or **a recogniser you run on your own PC** - the foundation for the maths checker in 14 | **first part done**: select an equation with the lasso and have it read on the device, with a tap to put a sign right. The rest is 14b - [the plan and what is built](docs/milestones/M8b-handwritten-maths-reading.md) |
-| 9 | Sync (Google Drive, then OneDrive; a NAS can be added later), version history, note lock with a password and a 12-word recovery code | **done**; none of it tried with a real account or on a device; a fingerprint opens locked notes - [setup](docs/SYNC-SETUP.md), [design](docs/milestones/M9-sync-history-lock-design.md) |
+| 9 | Sync (Google Drive, OneDrive, your own NAS), version history, note lock with a password and a 12-word recovery code | **done**; none of it tried with a real account or on a device; a fingerprint opens locked notes - [setup](docs/SYNC-SETUP.md), [design](docs/milestones/M9-sync-history-lock-design.md) |
 | 9b | **A modern look, with lists better organised and compacted**: cards, stored page previews, a folder tree, the library as the first tab, grouped menus, settings in sections with search, a phone layout | **done**; not seen on a device, scrolling with previews unmeasured - [record](docs/milestones/M9b-modern-gui.md) |
 | 10 | Performance, accessibility, signed release | **done**; full notes are drawn from stored pictures, twelve times quicker on a tablet for very full ones; every screen is checked for TalkBack names, touch targets, contrast and 200 % text, not yet tried with TalkBack on a device; a release can be signed with your own key, is a third smaller, and has not run on a device - [guide](docs/RELEASE.md), [record](docs/milestones/M10-performance-accessibility-release.md) |
 | 11 | iOS and iPadOS, **including iPhone** (a phone-sized layout, not only the tablet one), **sharing notes with Android both ways** | **built, and writes in a simulated iPad**; not yet tried on a real one - [plan](docs/milestones/M11-ipad-plan.md), [how to build it](docs/IPAD.md) |
@@ -379,7 +378,7 @@ In this order, and the order is load-bearing when they conflict:
 
 No NoteApp account or server, no analytics of ours, and today no ads and no paywalls (the
 Google Play version will have both). Notes leave the device only if
-you export them or sign in to sync, and then they go to your own Google Drive or OneDrive. The app
+you export them or sign in to sync, and then they go to your own Google Drive, OneDrive or NAS. The app
 encrypts only locked notes there; Google or Microsoft could read the others, and the titles of all. The app can see only the files it made there itself. Google's handwriting
 library fetches its language models when you ask for them. Checking and solving maths is worked out on the device. The [AI helper](docs/AI-HELPER.md) is off
 until you set it up, shows exactly what would be sent and where to, and sends it when you press a button.

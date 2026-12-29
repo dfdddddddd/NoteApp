@@ -179,7 +179,7 @@ sync, and the recorder and player, which are the platform's `MediaRecorder` and 
 
 | Dependency | Licence | Used for | Cost |
 |---|---|---|---|
-| [Ktor](https://github.com/ktorio/ktor) client 3.3.3, with its OkHttp engine in the app | Apache-2.0 | Every request to Google Drive and OneDrive. The two storages are shared code (`core/sync/cloud`) and are tested against stand-in servers with Ktor's mock engine. | A WebDAV storage for a NAS would use the same. |
+| [Ktor](https://github.com/ktorio/ktor) client 3.3.3, with its OkHttp engine in the app | Apache-2.0 | Every request to Google Drive, OneDrive and a NAS. The storages are shared code (`core/sync/cloud`) and are tested against stand-in servers with Ktor's mock engine. | WebDAV for a NAS needed no other library: its lists are read by our own code (`DavListing`). |
 | [WorkManager](https://developer.android.com/jetpack/androidx/releases/work) 2.11.2 | Apache-2.0 | One more sync after the app is left, once the network allows it. | |
 | `com.google.android.gms:play-services-auth` 22.0.0 | **Proprietary** ([Google APIs terms](https://developers.google.com/terms), [Android SDK licence](https://developer.android.com/studio/terms.html)) | Signing in to Google Drive. Used in one file, `GoogleDriveProvider`, behind `CloudProvider`. | Needs Google Play services on the device; without them the other storages still work. Google does not allow its sign-in page inside an app, and this is its supported way on Android. |
 | `kotlinx-coroutines-play-services` | Apache-2.0 | Waiting for the above. | |

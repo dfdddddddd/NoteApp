@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Writing together goes to the person's own server, by its address in their own network, where there is no
-  certificate to be had. What is sent there is sealed by the app itself: see core/live. The clouds' addresses are all
+  certificate to be had. What is sent there is sealed by the app itself: see core/live. A NAS may be without a certificate too, but only in the person's own
+  network, which WebDavPlace sees to. The clouds' addresses are all
   https, and are not reached in any other way.
 -->
 <network-security-config>

@@ -3,7 +3,7 @@ package com.example.noteapp.core.sync
 import okio.Path
 
 /**
- * Somewhere files can be kept: Google Drive, OneDrive, and later a NAS.
+ * Somewhere files can be kept: Google Drive, OneDrive, or a NAS.
  *
  * This is all a service has to be able to do. In particular nothing asks it for "write only if
  * nobody else has": every file is written once, by one device, under a name no other device uses,
@@ -54,8 +54,41 @@ sealed class SyncProblem(message: String, cause: Throwable? = null) : Exception(
     /** Anything else the service said no to. */
     class Refused(message: String) : SyncProblem(message)
 
+    /** The person's own server is not as it has to be, and only they can put that right. */
+    class ServerNotReady(val fault: ServerFault, val detail: String = "") : SyncProblem("$fault $detail".trim())
+
     /** Whether going on to the next note is pointless. */
     val stopsEverything: Boolean get() = this !is Gone && this !is Refused
+}
+
+/** What can be wrong with a server of the person's own. */
+enum class ServerFault {
+    /** The address cannot be understood. */
+    BAD_ADDRESS,
+
+    /** `http://` to somewhere outside the person's own network: the password would travel for all to read. */
+    NOT_PRIVATE,
+
+    /** Something answers there, but it does not speak WebDAV. */
+    NOT_WEBDAV,
+
+    /** It sends the app on to another address, which is the detail. */
+    ELSEWHERE,
+
+    /** The certificate is not one that is trusted. The detail is its fingerprint. */
+    CERTIFICATE,
+
+    /** It only takes the password in a way the app does not know. */
+    SIGN_IN_KIND,
+
+    /** The folder for the notes is not there (any more). It is never made again behind the person's back. */
+    NO_FOLDER,
+
+    /** The person's account may not write there. */
+    NOT_ALLOWED,
+
+    /** It cannot rename a file, or says a file is there that is not whole: notes would not be safe on it. */
+    NOT_RELIABLE,
 }
 
 /** How much may be fetched and sent on the connection there is. */

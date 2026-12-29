@@ -88,9 +88,12 @@ class Device(
     private val scope: CoroutineScope,
     val clock: FakeClock,
     seed: Int = actor.value.hashCode(),
+    /** Another storage than the cloud in memory, made on this device's files. */
+    otherStorage: ((FileSystem) -> SyncStorage)? = null,
 ) {
     val files = newFakeFileSystem()
     val storage = FakeStorage(cloud, files)
+    private val used: SyncStorage = otherStorage?.invoke(files) ?: storage
     val random = Random(seed)
     val removed = mutableListOf<NoteId>()
 
@@ -129,13 +132,13 @@ class Device(
         memory.about("someone")
         val scratch = private / "scratch"
         val library = LibrarySync(
-            repository, look, purges, store, sessions, storage, memory, files, private / "library.json", scratch,
+            repository, look, purges, store, sessions, used, memory, files, private / "library.json", scratch,
             JavaDeflate, clock, { actor }, random, onRemoved = { removed += it },
         )
         val notes = NoteSync(
-            store, sessions, storage, memory, files, scratch, JavaDeflate, { actor }, random,
+            store, sessions, used, memory, files, scratch, JavaDeflate, { actor }, random,
         )
-        return SyncEngine(store, storage, memory, notes, library, files, clock)
+        return SyncEngine(store, used, memory, notes, library, files, clock)
     }
 
     /** The app was killed and started again: only what is in files, and the database, is left. */
