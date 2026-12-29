@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -41,7 +42,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.noteapp.core.common.NoteId
+import com.example.noteapp.core.live.LiveInvite
 import com.example.noteapp.core.live.LiveStatus
+import com.example.noteapp.core.live.PairLink
+import com.example.noteapp.core.live.ShortCode
 import com.example.noteapp.language.appText
 import com.example.noteapp.platform.QrRead
 import com.example.noteapp.platform.QrSquares
@@ -50,9 +54,11 @@ import com.example.noteapp.platform.qrCodeOf
 import com.example.noteapp.platform.rememberQrReader
 import com.example.noteapp.resources.*
 import com.example.noteapp.resources.Res
+import com.example.noteapp.together.DeviceService
 import com.example.noteapp.together.Hosting
 import com.example.noteapp.together.Joining
 import com.example.noteapp.together.MeetingPlace
+import com.example.noteapp.together.Pairing
 import com.example.noteapp.together.TogetherService
 import com.example.noteapp.together.TogetherState
 import com.example.noteapp.together.summary
@@ -63,10 +69,14 @@ import com.example.noteapp.ui.components.MenuRow
 import com.example.noteapp.ui.components.SettingRow
 import com.example.noteapp.ui.components.SheetTitle
 import com.example.noteapp.ui.components.SwitchRow
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** Null where notes cannot be written together, as in most tests. */
 val LocalTogether = staticCompositionLocalOf<TogetherService?> { null }
+
+/** Null where [LocalTogether] is. */
+val LocalDevices = staticCompositionLocalOf<DeviceService?> { null }
 
 /** Null on phones and tablets. */
 val LocalMeetingPlace = staticCompositionLocalOf<MeetingPlace?> { null }
@@ -113,7 +123,7 @@ private fun Hosting.words(): String = when (this) {
     Hosting.FAILED -> stringResource(Res.string.together_host_failed)
 }
 
-private val TogetherState.isTrouble: Boolean get() = this != TogetherState.WITH_OTHERS && this != TogetherState.ALONE && this != TogetherState.CONNECTING
+internal val TogetherState.isTrouble: Boolean get() = this != TogetherState.WITH_OTHERS && this != TogetherState.ALONE && this != TogetherState.CONNECTING
 
 /** The others are met for as long as the note is on the screen. */
 @Composable
@@ -125,7 +135,7 @@ fun SharedWhileShown(together: TogetherService, noteId: NoteId?) {
 }
 
 @Composable
-private fun TogetherService.statusOf(noteId: NoteId?): LiveStatus? {
+internal fun TogetherService.statusOf(noteId: NoteId?): LiveStatus? {
     val live by live.collectAsState()
     return live[noteId]?.status?.collectAsState()?.value
 }
@@ -152,11 +162,11 @@ fun TogetherButton(together: TogetherService, noteId: NoteId?, onOpen: () -> Uni
 }
 
 @Composable
-private fun Said(text: String, isTrouble: Boolean = false, modifier: Modifier = Modifier) =
+internal fun Said(text: String, isTrouble: Boolean = false, modifier: Modifier = Modifier) =
     Text(text, modifier, color = if (isTrouble) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-private fun Field(value: String, label: String, tag: String, onChange: (String) -> Unit, hint: String? = null, type: KeyboardType = KeyboardType.Text, singleLine: Boolean = true) = OutlinedTextField(
+internal fun Field(value: String, label: String, tag: String, onChange: (String) -> Unit, hint: String? = null, type: KeyboardType = KeyboardType.Text, singleLine: Boolean = true) = OutlinedTextField(
     value, onChange, Modifier.fillMaxWidth().testTag(tag), label = { Text(label) }, placeholder = hint?.let { { Text(it) } }, singleLine = singleLine,
     maxLines = if (singleLine) 1 else 4, keyboardOptions = KeyboardOptions(keyboardType = type, autoCorrectEnabled = false),
 )
@@ -167,6 +177,7 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
     val book by together.book.content.collectAsState()
     val invite = remember(book) { together.book.inviteFor(noteId) }
     val hosting = together.hosting.collectAsState().value[noteId]
+    val devices = LocalDevices.current
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SheetTitle(stringResource(Res.string.together_title))
         if (invite == null) {
@@ -181,6 +192,7 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
                 Button({ together.host(noteId, name) }, Modifier.testTag(TOGETHER_HOST_TAG), enabled = name.isNotBlank()) { Text(stringResource(Res.string.together_host)) }
                 hosting?.let { Said(it.words(), isTrouble = it == Hosting.NO_NETWORK || it == Hosting.FAILED, Modifier.testTag(TOGETHER_STATUS_TAG)) }
                     ?: Said(stringResource(Res.string.together_host_about))
+                if (devices != null && name.isNotBlank()) DevicesToInvite(devices, noteId) { together.host(noteId, name) }
                 TextButton({ usesServer = true }, Modifier.testTag(TOGETHER_USE_SERVER_TAG)) { Text(stringResource(Res.string.together_use_server)) }
                 return@Column
             }
@@ -210,15 +222,19 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
                 if (together.canHost && hosting == null) TextButton({ together.host(noteId, book.name) }, Modifier.testTag(TOGETHER_HOST_TAG)) { Text(stringResource(Res.string.together_host)) }
             }
             if (hosting != null) Said(hosting.words())
+            if (devices != null) DevicesToInvite(devices, noteId)
             Text(stringResource(Res.string.together_invitation), style = MaterialTheme.typography.titleSmall)
             Said(stringResource(Res.string.together_invitation_about))
-            val code = remember(invite) { qrCodeOf(invite.text()) }
+            if (devices != null && hosting == Hosting.ON) OpenDoor(devices)
+            val door = devices?.door?.collectAsState()?.value
+            val code = remember(invite, door, book.remembersOthers) { qrCodeOf(devices?.codeText(noteId) ?: invite.text()) }
             if (code != null) {
                 QrPicture(code, Modifier.align(Alignment.CenterHorizontally))
                 Said(stringResource(Res.string.together_code_about))
             }
             SelectionContainer { Said(invite.text(), modifier = Modifier.testTag(TOGETHER_INVITE_TAG)) }
             MenuRow(stringResource(Res.string.together_copy), { copyText(appText(Res.string.together_invitation), invite.text(), secret = true) }, icon = Res.drawable.ic_content_copy)
+            if (devices != null && devices.canShorten(noteId)) LettersToType(devices, noteId)
             if (hosting != null) {
                 val addresses = together.hostAddresses
                 if (addresses.size > 1) {
@@ -246,7 +262,7 @@ private fun EndRow(together: TogetherService, noteId: NoteId, onDismiss: () -> U
 
 /** Black on white in a dark theme too: not every camera reads it the other way round. */
 @Composable
-private fun QrPicture(code: QrSquares, modifier: Modifier) {
+internal fun QrPicture(code: QrSquares, modifier: Modifier) {
     val words = stringResource(Res.string.together_code)
     Canvas(modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).testTag(TOGETHER_CODE_TAG).semantics { contentDescription = words; role = Role.Image }) { drawCode(code) }
 }
@@ -271,10 +287,41 @@ fun JoinDialog(together: TogetherService, given: String = "", onDone: () -> Unit
     var isUnread by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(together.book.content.value.name) }
     var joining by remember { mutableStateOf<Joining?>(null) }
+    val devices = LocalDevices.current
+    val scope = rememberCoroutineScope()
+    var isAsking by remember { mutableStateOf(false) }
+    var isCodeWrong by remember { mutableStateOf(false) }
+    var remembered by remember { mutableStateOf<String?>(null) }
     val waiting = (joining as? Joining.Waiting)?.id
-    LaunchedEffect(waiting) { if (waiting != null) together.arrivals.collect { if (it == waiting) onDone() } }
+    LaunchedEffect(waiting) { if (waiting != null) { together.awaitArrival(waiting); onDone() } }
     val cancel = { waiting?.let(together::end); onDone() }
-    val join = { joining = together.join(text, name); if (joining is Joining.Here) onDone() }
+    fun use(what: String) {
+        val link = PairLink.parse(what)
+        if (devices == null || link == null || LiveInvite.parse(what) != null) {
+            joining = together.join(what, name)
+            if (link != null && joining.let { it is Joining.Here || it is Joining.Waiting }) devices?.pairToo(link)
+            if (joining is Joining.Here) onDone()
+        } else scope.launch {
+            isAsking = true
+            together.book.update { it.copy(name = name.trim()) }
+            when (val answer = devices.pair(link)) {
+                is Pairing.With -> remembered = answer.device.name
+                is Pairing.Failed -> isCodeWrong = true
+            }
+            isAsking = false
+        }
+    }
+    val join = {
+        isCodeWrong = false
+        val short = ShortCode.read(text)
+        if (devices == null || short == null) use(text) else scope.launch {
+            isAsking = true
+            val stands = devices.redeem(short)
+            isAsking = false
+            stands.fold({ use(it) }, { isCodeWrong = true })
+        }
+        Unit
+    }
     val scan = rememberQrReader { read ->
         isUnread = read == QrRead.Unavailable
         if (read is QrRead.Text) {
@@ -288,13 +335,17 @@ fun JoinDialog(together: TogetherService, given: String = "", onDone: () -> Unit
         title = { Text(stringResource(Res.string.together_join)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (waiting == null) {
+                if (remembered != null) {
+                    Said(stringResource(Res.string.devices_paired, remembered.orEmpty()), modifier = Modifier.testTag(DEVICE_PAIRED_TAG))
+                } else if (waiting == null) {
                     if (scan != null) {
                         Button(scan, Modifier.testTag(TOGETHER_SCAN_TAG)) { Text(stringResource(Res.string.together_scan)) }
                         if (isUnread) Said(stringResource(Res.string.together_scan_failed), isTrouble = true)
                     }
-                    Field(text, stringResource(Res.string.together_join_field), TOGETHER_JOIN_FIELD_TAG, { text = it; joining = null }, singleLine = false, type = KeyboardType.Uri)
+                    Field(text, stringResource(Res.string.together_join_field), TOGETHER_JOIN_FIELD_TAG, { text = it; joining = null; isCodeWrong = false }, singleLine = false, type = KeyboardType.Uri)
                     Field(name, stringResource(Res.string.together_name), TOGETHER_NAME_TAG, { name = it })
+                    if (isAsking) Said(stringResource(Res.string.together_connecting))
+                    if (isCodeWrong) Said(stringResource(Res.string.devices_code_wrong), isTrouble = true)
                     if (joining == Joining.NotAnInvitation) Said(stringResource(Res.string.together_not_invitation), isTrouble = true)
                     if (joining == Joining.Locked) Said(stringResource(Res.string.together_note_locked), isTrouble = true)
                 } else {
@@ -305,19 +356,23 @@ fun JoinDialog(together: TogetherService, given: String = "", onDone: () -> Unit
             }
         },
         confirmButton = {
-            if (waiting == null) {
-                TextButton({ join() }, Modifier.testTag(TOGETHER_JOIN_TAG), enabled = text.isNotBlank() && name.isNotBlank()) {
+            if (remembered != null) {
+                TextButton(onDone) { Text(stringResource(Res.string.action_done)) }
+            } else if (waiting == null) {
+                TextButton({ join() }, Modifier.testTag(TOGETHER_JOIN_TAG), enabled = !isAsking && text.isNotBlank() && name.isNotBlank()) {
                     Text(stringResource(Res.string.together_join_button))
                 }
             }
         },
-        dismissButton = { TextButton(cancel) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { if (remembered == null) TextButton(cancel) { Text(stringResource(Res.string.action_cancel)) } },
     )
 }
 
 @Composable
 fun TogetherSettings() {
     SettingRow(stringResource(Res.string.together_title), detail = "${stringResource(Res.string.together_about)} ${stringResource(Res.string.together_where)}")
+    val together = LocalTogether.current
+    LocalDevices.current?.let { if (together != null) DeviceSettings(together, it) }
     val place = LocalMeetingPlace.current ?: return
     val state by place.state.collectAsState()
     SwitchRow(

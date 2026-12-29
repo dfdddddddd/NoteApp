@@ -86,7 +86,8 @@ class LiveSession(
     /** Where the others' pens are, by their number. */
     val pens: StateFlow<Map<Int, LivePen>> = _pens.asStateFlow()
 
-    private val seal = LiveSeal(crypto, invite)
+    private val meeting = invite.meeting(crypto)
+    private val seal = LiveSeal(crypto, meeting)
 
     /** What was changed here and not sent yet. Null for a change that came another way: from the cloud. */
     private val changed = Channel<List<Operation>?>(Channel.UNLIMITED)
@@ -110,7 +111,7 @@ class LiveSession(
             var wait = FIRST_WAIT
             while (true) {
                 val trouble = try {
-                    val connection = connector.connect(invite.url, invite.room(crypto))
+                    val connection = connector.connect(invite.url, meeting.room)
                     wait = FIRST_WAIT
                     try {
                         Meeting(connection, note).also { meeting -> try { meeting.run() } finally { note = meeting.note } }

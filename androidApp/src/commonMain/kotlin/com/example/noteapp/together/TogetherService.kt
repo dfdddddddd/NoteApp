@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -82,6 +84,12 @@ class TogetherService(
     private val came = MutableSharedFlow<NoteId>(extraBufferCapacity = 8)
     /** Notes that came here for the first time. */
     val arrivals: SharedFlow<NoteId> = came.asSharedFlow()
+
+    /** Returns when [id] is here, which it may have become already. */
+    suspend fun awaitArrival(id: NoteId) { came.onSubscription { if (store.exists(id)) emit(id) }.first { it == id } }
+
+    /** Has a note that is here already shown like one that has come. */
+    fun show(id: NoteId) { came.tryEmit(id) }
 
     val canHost: Boolean get() = host != null
     private val hosted = MutableStateFlow<Map<NoteId, Hosting>>(emptyMap())
@@ -148,8 +156,16 @@ class TogetherService(
 
     /** On when a note wants it, whatever was asked for in between. */
     private suspend fun switchHost(): Boolean = hostSwitch.withLock {
-        if (hosted.value.isEmpty()) { host?.stop(); false } else host?.start() == true
+        if (hosted.value.isEmpty() && !isForDevices) { host?.stop(); false } else host?.start() == true
     }
+
+    private var isForDevices = false
+    /** Others can come to this device apart from any note: to be paired with it, or to be asked into a note. */
+    suspend fun hostForDevices(isOn: Boolean) { isForDevices = isOn; switchHost() }
+
+    /** Null while nobody could come: this device is to be the meeting place and is not. */
+    internal fun invitationToSend(id: NoteId): LiveInvite? = book.inviteFor(id)?.takeIf { !store.locks.isLocked(id) && (!book.isHosted(id) || hosted.value[id] == Hosting.ON) }
+    internal fun titleOf(id: NoteId): String = runCatching { store.readManifest(id).title }.getOrDefault("")
 
     /** Holding [guard]. */
     private fun hostAt(id: NoteId) {
@@ -272,6 +288,8 @@ interface HostPlace {
     suspend fun stop()
     /** What this device itself begins a meeting with, when [url] is its own. */
     fun passwordOf(url: String): String?
+    /** Where this device would be the meeting place, if it is not just now. */
+    fun reachedAt(): List<String> = state.value.addresses
 }
 
 /** This computer as the meeting place, whenever the app runs. */

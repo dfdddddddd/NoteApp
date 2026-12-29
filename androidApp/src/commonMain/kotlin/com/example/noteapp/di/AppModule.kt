@@ -37,6 +37,7 @@ import com.example.noteapp.storage.NoteCopies
 import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
 import com.example.noteapp.sync.SyncService
+import com.example.noteapp.together.DeviceService
 import com.example.noteapp.together.HostPlace
 import com.example.noteapp.together.TogetherBook
 import com.example.noteapp.together.TogetherService
@@ -258,6 +259,13 @@ val appModule: Module get() = module {
             fileSystem = get(), scratch = get<AppPlaces>().cache / "together", scope = get<AppTeardownScope>().scope,
             // Not for as long as sync waits: they are writing at the same time, and do not want to stop for it.
             quiet = { withTimeoutOrNull(TOGETHER_WAITS_MILLIS) { quiet.await(BETWEEN_STROKES_MILLIS) } },
+        )
+    }
+
+    single {
+        DeviceService(
+            book = get(), crypto = get<CoreConfig>().crypto, connector = get(), scope = get<AppTeardownScope>().scope,
+            together = get(), host = getOrNull(), finder = getOrNull(),
         )
     }
 

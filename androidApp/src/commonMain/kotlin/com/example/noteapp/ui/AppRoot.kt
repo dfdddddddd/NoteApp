@@ -32,8 +32,11 @@ import com.example.noteapp.platform.rememberIsLeaving
 import com.example.noteapp.platform.rememberSharing
 import com.example.noteapp.ui.assistant.LocalAssistant
 import com.example.noteapp.ui.lock.LocalNoteLock
+import com.example.noteapp.together.DeviceService
 import com.example.noteapp.together.MeetingPlace
 import com.example.noteapp.together.TogetherService
+import com.example.noteapp.ui.together.InvitedByDevice
+import com.example.noteapp.ui.together.LocalDevices
 import com.example.noteapp.ui.together.LocalMeetingPlace
 import com.example.noteapp.ui.together.LocalTogether
 import com.example.noteapp.ui.lock.LockDialogs
@@ -79,12 +82,14 @@ fun AppRoot(
         LocalNoteLock provides lock,
         LocalAssistant provides remember { inject<AssistantService>() },
         LocalTogether provides remember { inject<TogetherService>() },
+        LocalDevices provides remember { inject<DeviceService>() },
         LocalMeetingPlace provides remember { injectOrNull<MeetingPlace>() },
     ) {
         AppScreens(pendingImport, onImportHandled)
         if (pendingInvite != null) {
             key(pendingInvite) { LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, pendingInvite, onInviteHandled) } }
         }
+        InvitedByDevice()
         LockDialogs(lock)
     }
 }

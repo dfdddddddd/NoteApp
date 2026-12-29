@@ -3,8 +3,6 @@ package com.example.noteapp.core.live
 import com.example.noteapp.core.common.NoteJson
 import com.example.noteapp.core.common.ObjectId
 import com.example.noteapp.core.lock.Crypto
-import com.example.noteapp.core.lock.openWithNonce
-import com.example.noteapp.core.lock.sealWithNonce
 import com.example.noteapp.core.oplog.OpCodec
 import com.example.noteapp.core.oplog.Operation
 import com.example.noteapp.core.oplog.VersionVector
@@ -94,16 +92,9 @@ internal class LiveEnvelope(val message: LiveMessage, val parts: List<ByteArray>
 }
 
 /** Seals messages for one meeting. */
-internal class LiveSeal(private val crypto: Crypto, invite: LiveInvite) {
-    private val key = invite.key(crypto)
-    private val about = invite.room(crypto).encodeToByteArray()
-
-    fun seal(envelope: LiveEnvelope): ByteArray = crypto.sealWithNonce(key, about, envelope.encode())
+internal class LiveSeal(private val crypto: Crypto, private val meeting: MeetingKey) {
+    fun seal(envelope: LiveEnvelope): ByteArray = meeting.seal(crypto, envelope.encode())
 
     /** Null when it was not sealed by somebody with the invitation. */
-    fun open(sealed: ByteArray): LiveEnvelope? = try {
-        LiveEnvelope.decode(crypto.openWithNonce(key, about, sealed))
-    } catch (_: RuntimeException) {
-        null
-    }
+    fun open(sealed: ByteArray): LiveEnvelope? = meeting.open(crypto, sealed)?.let(LiveEnvelope::decode)
 }

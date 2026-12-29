@@ -284,9 +284,9 @@ class LiveSessionTest {
         assertTrue(server.seen.isNotEmpty())
         assertTrue(server.seen.none { "secret" in it.decodeToString() || id.value in it.decodeToString() })
         assertTrue(server.rooms.single() !in invite.text() && invite.secret !in server.rooms.single())
-        val stranger = LiveSeal(JavaCrypto, invite.copy(secret = "a".repeat(26)))
+        val stranger = LiveSeal(JavaCrypto, invite.copy(secret = "a".repeat(26)).meeting(JavaCrypto))
         assertTrue(server.seen.all { stranger.open(it) == null })
-        assertTrue(server.seen.all { LiveSeal(JavaCrypto, invite).open(it) != null })
+        assertTrue(server.seen.all { LiveSeal(JavaCrypto, invite.meeting(JavaCrypto)).open(it) != null })
         assertTrue(a.live.status.value.connected)
     }
 
@@ -324,8 +324,8 @@ class LiveSessionTest {
         val id = anna.newNote("Note"); val invite = invite(id)
         val a = join(anna, invite, "Anna")
         val before = anna.contentHash(id)
-        val seal = LiveSeal(JavaCrypto, invite)
-        val connection = server.connect(invite.url, invite.room(JavaCrypto))
+        val seal = LiveSeal(JavaCrypto, invite.meeting(JavaCrypto))
+        val connection = server.connect(invite.url, invite.meeting(JavaCrypto).room)
         val nothing = com.example.noteapp.core.oplog.VersionVector.NOTHING
         val bad = kotlinx.serialization.json.JsonPrimitive("no change")
         for (envelope in listOf(

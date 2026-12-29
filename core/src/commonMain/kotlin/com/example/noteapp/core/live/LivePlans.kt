@@ -18,6 +18,11 @@ data class LivePlans(
     val ownPassword: String = "",
     /** The notes that were last written together with this device as the meeting place. */
     val hosted: Set<String> = emptySet(),
+    /** What this device is known by to those it was paired with. Empty until it was. */
+    val deviceId: String = "",
+    val devices: List<KnownDevice> = emptyList(),
+    /** Whether scanning the invitation to a note pairs the two devices as well. */
+    val remembersOthers: Boolean = true,
 ) {
     fun writeTo(fileSystem: FileSystem, file: Path) {
         val temporary = file.parent!! / "${file.name}.tmp"

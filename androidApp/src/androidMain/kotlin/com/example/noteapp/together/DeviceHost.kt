@@ -64,12 +64,14 @@ class DeviceHost(
         }
     }
 
+    override fun reachedAt(): List<String> = current.value.addresses.ifEmpty { find().map { if (port == RelayServer.DEFAULT_PORT) it else "$it:$port" } }
+
     override fun passwordOf(url: String): String? =
         running?.password?.takeIf { current.value.addresses.any { LiveInvite.urlOf(it) == url } }
 
     companion object {
         /** A tablet has less memory to spare than a computer. */
-        private val LIMITS = RelayLimits(rooms = 8, waitAbove = 4L * 1024 * 1024, dropAbove = 24L * 1024 * 1024)
+        private val LIMITS = RelayLimits(rooms = 64, waitAbove = 4L * 1024 * 1024, dropAbove = 24L * 1024 * 1024)
 
         /** Not by mobile data or a VPN, where nobody beside this device gets to it. A hotspot of its own comes first: it was switched on for others. */
         fun addressesOf(context: Context): List<String> {

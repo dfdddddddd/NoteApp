@@ -97,7 +97,7 @@ targets:
         # An invitation to write together, which the system's camera reads from a QR code.
         CFBundleURLTypes:
           - CFBundleURLName: com.example.noteapp.live
-            CFBundleURLSchemes: [noteapp-live]
+            CFBundleURLSchemes: [noteapp-live, noteapp-pair]
         CFBundleDocumentTypes:
           - CFBundleTypeName: NoteApp note
             CFBundleTypeRole: Editor

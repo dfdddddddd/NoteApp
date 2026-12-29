@@ -270,10 +270,17 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         show("write together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
         show("join") { com.example.noteapp.ui.together.JoinDialog(library.together, onDone = {}) }
         library.together.begin(note, "pc", "Anna", "")
-        show("written together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
+        val devices: com.example.noteapp.together.DeviceService = library.koin.get()
+        library.together.book.update { it.copy(devices = listOf(com.example.noteapp.core.live.KnownDevice("ben-tablet", "Ben", "a".repeat(26)))) }
+        fun withDevices(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = show(name) {
+            androidx.compose.runtime.CompositionLocalProvider(com.example.noteapp.ui.together.LocalDevices provides devices, com.example.noteapp.ui.together.LocalTogether provides library.together, content = content)
+        }
+        withDevices("written together") { com.example.noteapp.ui.together.TogetherSheet(library.together, note) {} }
+        withDevices("devices") { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { com.example.noteapp.ui.together.TogetherSettings() } }
+        withDevices("add a device") { com.example.noteapp.ui.together.AddDeviceDialog(library.together, devices) {} }
         show("maths") { MathsSheetContent(MathsState(ink, MathReading("2+x", signs), busy = false, corrected = 1), { _, _ -> }, {}, {}, {}) }
         tap(mathsSignTag(2)); check("maths: a sign")
-        allIsWell(atLeast = 33)
+        allIsWell(atLeast = 35)
     }
 
     @Test
