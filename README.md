@@ -116,6 +116,8 @@ The name is a placeholder. It lives in exactly two places —
   filled cells. A sheet too large for a table comes as pages to write on, as a PDF does, and the app says why.
 * **PowerPoint files**: Insert → PowerPoint slides brings in the slides as pages to write on, or as pictures, several
   to a page, that can be moved, resized and deleted.
+* **A new note from a PDF**, made in the library, and **several pages scanned** one after the other, each on a page of
+  its own.
 * **Groups**: draw a loop round writing, pictures, boxes and notes, and tap Group. Moving one of them then moves all.
 * Tables: insert and delete rows and columns, merge and split cells, Tab between them — and Tab in
   the last cell adds a row.

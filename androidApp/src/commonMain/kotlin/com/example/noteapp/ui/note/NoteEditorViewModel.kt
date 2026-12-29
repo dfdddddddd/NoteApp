@@ -29,6 +29,9 @@ import com.example.noteapp.core.doc.Transform
 import com.example.noteapp.core.doc.addImage
 import com.example.noteapp.core.doc.addOtherText
 import com.example.noteapp.core.doc.addPage
+import com.example.noteapp.core.doc.transformOfObject
+import com.example.noteapp.core.doc.addPicturePage
+import com.example.noteapp.core.doc.imagesOn
 import com.example.noteapp.core.doc.audioTrackOf
 import com.example.noteapp.core.doc.background
 import com.example.noteapp.core.doc.bringForward
@@ -2070,6 +2073,45 @@ class NoteEditorViewModel(
         return true
     }
 
+    /**
+     * Puts one scan of several in the note. In a note of pages each has a page of its own: [current] if that is still
+     * empty, otherwise a new one after it. Elsewhere they go one below the other. [previous] is what this returned for the
+     * scan before; null means that it could not be added.
+     */
+    fun insertScan(bytes: ByteArray, current: ObjectId?, previous: ObjectId?, visible: com.example.noteapp.core.doc.RectPt? = null): ObjectId? {
+        val opened = open ?: return null
+        val imported = com.example.noteapp.ui.note.image.ImageImporter.fromBytes(bytes) ?: return null
+        val state = _state.value
+        val page = current ?: opened.state.pages().firstOrNull() ?: return null
+        val asset = opened.writeAsset(imported.bytes, imported.extension)
+        val added = if (state.canvasMode == CanvasMode.PAGED) {
+            // Gone if it was undone or deleted in between.
+            val after = previous?.takeIf { it in opened.state.pages() }
+            textController?.sync(state.layout)
+            val empty = after == null && contentRectsOn(page).isEmpty() && opened.state.pdfPageOf(page) == null
+            opened.document.addPicturePage(
+                asset, imported.widthPixels, imported.heightPixels, opened.state.defaultPageSize,
+                on = page.takeIf { empty }, after = after ?: page,
+            )
+        } else {
+            textController?.sync(state.layout)
+            val size = listOf(imported.widthPixels * SCAN_POINTS_A_PIXEL to imported.heightPixels * SCAN_POINTS_A_PIXEL)
+            val content = com.example.noteapp.core.doc.PdfPlacement.union(contentRectsOn(page))
+            val before = previous?.takeIf { it in opened.state.imagesOn(page) }?.let { opened.state.transformOfObject(it) }
+            val place = when {
+                state.canvasMode == CanvasMode.INFINITE_CANVAS ->
+                    before?.let { Transform(it.x, it.y + it.height + com.example.noteapp.core.doc.PdfPlacement.GAP_POINTS, size[0].first, size[0].second) }
+                        ?: placesOnCanvas(page, size, visible).single()
+                state.scrollAxis == ScrollAxis.HORIZONTAL -> com.example.noteapp.core.doc.PdfPlacement.forSidewaysScroll(size, state.scrollWidthPoints, content?.right).single()
+                else -> com.example.noteapp.core.doc.PdfPlacement.forEndlessScroll(size, state.scrollWidthPoints, content?.bottom).single()
+            }
+            opened.document.addImage(page, asset, place.bounds)
+        }
+        refreshAfterTextStructureChange()
+        refreshPages()
+        return added
+    }
+
     // ------------------------------------------------------- moving and resizing an object
 
     /**
@@ -2512,6 +2554,9 @@ private const val READ_PREVIEW_LENGTH = 120
 
 /** Where a picture is sized to on a canvas that has no page height to fit. */
 private const val UNBOUNDED_IMAGE_HEIGHT_POINTS = 600f
+
+/** About the size of the sheet itself, for a photo as sharp as the scanner keeps it. */
+private const val SCAN_POINTS_A_PIXEL = 0.35f
 
 /** The least room a picture is fitted into, so a very narrow page still shows something. */
 private const val MIN_IMAGE_EXTENT_POINTS = 48f

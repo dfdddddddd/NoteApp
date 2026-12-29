@@ -57,6 +57,8 @@ import org.jetbrains.compose.resources.stringResource
 fun NewNoteDialog(
     defaults: AppSettings,
     onDismiss: () -> Unit,
+    /** Offers to make the note from a PDF instead. */
+    onFromPdf: (() -> Unit)? = null,
     onCreate: (
         title: String,
         canvasMode: CanvasMode,
@@ -93,6 +95,7 @@ fun NewNoteDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (onFromPdf != null) TextButton(onClick = onFromPdf) { Text(stringResource(Res.string.new_note_from_pdf)) }
 
                 SectionLabel(stringResource(Res.string.new_note_canvas))
                 CanvasModeOption(
