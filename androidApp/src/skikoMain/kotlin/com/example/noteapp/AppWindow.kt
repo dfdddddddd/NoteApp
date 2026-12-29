@@ -15,7 +15,7 @@ import com.example.noteapp.ui.theme.NoteAppTheme
 
 /** The whole app, in its window. [pending] is a `.inknote` that was opened with it. */
 @Composable
-fun AppWindow(pending: FileRef?, onImportHandled: () -> Unit) {
+fun AppWindow(pending: FileRef?, onImportHandled: () -> Unit, invite: String? = null, onInviteHandled: () -> Unit = {}) {
     val settings: SettingsStore = remember { inject() }
     val current by settings.settings.collectAsState()
     // A window that is put away is not time spent on a note.
@@ -24,7 +24,7 @@ fun AppWindow(pending: FileRef?, onImportHandled: () -> Unit) {
         onStopOrDispose { inject<NoteTimeTracker>().pauseAll() }
     }
     NoteAppTheme(themeMode = current.themeMode, dynamicColor = false, density = current.uiDensity) {
-        AppRoot(pendingImport = pending, onImportHandled = onImportHandled)
+        AppRoot(pendingImport = pending, onImportHandled = onImportHandled, pendingInvite = invite, onInviteHandled = onInviteHandled)
         NoticeHost()
     }
 }

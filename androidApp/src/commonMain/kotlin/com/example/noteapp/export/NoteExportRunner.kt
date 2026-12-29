@@ -99,6 +99,10 @@ class NoteExportRunner(
     suspend fun <T> withVersion(open: suspend () -> NoteStore.OpenNote, block: suspend (ExportSource) -> T): T =
         drawing(open, { it.close() }, block)
 
+    /** The same for a note that is in none of the library's folders, held by [others]. */
+    suspend fun <T> withNoteOf(others: com.example.noteapp.core.format.NoteSessions, id: NoteId, block: suspend (ExportSource) -> T): T =
+        drawing({ others.acquire(id) }, { others.release(id) }, block)
+
     private suspend fun <T> drawing(
         open: suspend () -> NoteStore.OpenNote,
         close: suspend (NoteStore.OpenNote) -> Unit,

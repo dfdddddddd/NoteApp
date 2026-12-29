@@ -80,7 +80,19 @@
                 <data android:pathPattern=".*\\..*\\.inknote" />
                 <data android:pathPattern=".*\\..*\\..*\\.inknote" />
             </intent-filter>
+
+            <!-- An invitation to write in a note together: tapped, or read by the system's camera. It is asked about first. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="noteapp-live" />
+                <data android:scheme="noteapp-pair" />
+            </intent-filter>
         </activity>
+
+        <!-- Has Google Play fetch what reads QR codes together with the app. Otherwise it is fetched the first time. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
         <!--
           Hands a packed .inknote to another app for the share sheet. Scoped to the export staging

@@ -284,9 +284,9 @@ class LiveSessionTest {
         assertTrue(server.seen.isNotEmpty())
         assertTrue(server.seen.none { "secret" in it.decodeToString() || id.value in it.decodeToString() })
         assertTrue(server.rooms.single() !in invite.text() && invite.secret !in server.rooms.single())
-        val stranger = LiveSeal(JavaCrypto, invite.copy(secret = "a".repeat(26)))
+        val stranger = LiveSeal(JavaCrypto, invite.copy(secret = "a".repeat(26)).meeting(JavaCrypto))
         assertTrue(server.seen.all { stranger.open(it) == null })
-        assertTrue(server.seen.all { LiveSeal(JavaCrypto, invite).open(it) != null })
+        assertTrue(server.seen.all { LiveSeal(JavaCrypto, invite.meeting(JavaCrypto)).open(it) != null })
         assertTrue(a.live.status.value.connected)
     }
 
@@ -324,8 +324,8 @@ class LiveSessionTest {
         val id = anna.newNote("Note"); val invite = invite(id)
         val a = join(anna, invite, "Anna")
         val before = anna.contentHash(id)
-        val seal = LiveSeal(JavaCrypto, invite)
-        val connection = server.connect(invite.url, invite.room(JavaCrypto))
+        val seal = LiveSeal(JavaCrypto, invite.meeting(JavaCrypto))
+        val connection = server.connect(invite.url, invite.meeting(JavaCrypto).room)
         val nothing = com.example.noteapp.core.oplog.VersionVector.NOTHING
         val bad = kotlinx.serialization.json.JsonPrimitive("no change")
         for (envelope in listOf(
@@ -341,6 +341,80 @@ class LiveSessionTest {
         assertEquals(before, anna.contentHash(id))
         anna.draw(id); runCurrent()
         assertTrue(a.job.isActive)
+    }
+
+    // ---- a note that is lent
+
+    private fun TestScope.lend(owner: Device, invite: LiveInvite, mayChange: () -> Boolean): Person {
+        val live = LiveSession(invite, "Anna", owner.store, owner.sessions, JavaCrypto, server, owner.files, "/lent".toPath(), mayChange = mayChange)
+        return Person(owner, live, backgroundScope.launch { live.run() }).also { runCurrent() }
+    }
+
+    private suspend fun Device.holdsMoreThan(id: NoteId, person: Person) = look(id) { !person.live.delivered.value.covers(store.contiguousVersions(this)) }
+
+    @Test
+    fun aLentNoteIsNotChangedByAnAppThatTriesItAllTheSame() = runTest {
+        val anna = device("Anna"); val ben = device("Ben")
+        val id = anna.newNote("Kinematics")
+        anna.draw(id)
+        val invite = invite(id)
+        val before = anna.contentHash(id)
+        val a = lend(anna, invite) { false }
+        val b = join(ben, invite, "Ben")
+        assertSame(id, a, b)
+        assertFalse(ben.holdsMoreThan(id, b))
+        ben.draw(id)
+        runCurrent()
+        advanceTimeBy(60_000); runCurrent()
+        assertEquals(before, anna.contentHash(id))
+        assertTrue(b.live.status.value.isRefused)
+        assertTrue(ben.holdsMoreThan(id, b))
+        // What Anna goes on to write still comes.
+        anna.draw(id); runCurrent()
+        assertEquals(2, anna.lines(id)); assertEquals(3, ben.lines(id))
+    }
+
+    @Test
+    fun whoeverBorrowsKnowsWhenTheOwnerHasIt() = runTest {
+        val anna = device("Anna"); val ben = device("Ben")
+        val id = anna.newNote("Kinematics")
+        val invite = invite(id)
+        var may = true
+        val a = lend(anna, invite) { may }
+        val b = join(ben, invite, "Ben")
+        ben.draw(id); runCurrent()
+        assertSame(id, a, b)
+        assertFalse(ben.holdsMoreThan(id, b))
+        // Written while the connection is lost, it is still to come.
+        server.refuses = LiveTrouble.NOT_REACHED
+        server.cutEverybodyOff(); runCurrent()
+        ben.draw(id); runCurrent()
+        assertTrue(ben.holdsMoreThan(id, b))
+        server.refuses = null
+        advanceTimeBy(60_000); runCurrent()
+        assertSame(id, a, b)
+        assertFalse(ben.holdsMoreThan(id, b))
+        // Not allowed any more, from one moment to the next.
+        may = false
+        ben.draw(id); runCurrent()
+        assertEquals(2, anna.lines(id))
+        assertTrue(ben.holdsMoreThan(id, b))
+    }
+
+    @Test
+    fun twoGroupsInOneNoteSeeEachOthersLines() = runTest {
+        val anna = device("Anna"); val ben = device("Ben"); val eva = device("Eva")
+        val id = anna.newNote("Kinematics")
+        val first = invite(id); val second = invite(id)
+        val a = lend(anna, first) { true }
+        val other = lend(anna, second) { true }
+        val b = join(ben, first, "Ben"); val e = join(eva, second, "Eva")
+        ben.draw(id); runCurrent(); eva.draw(id); runCurrent(); anna.draw(id); runCurrent()
+        assertSame(id, a, b, e)
+        assertEquals(3, eva.lines(id))
+        a.job.cancel(); runCurrent()
+        anna.draw(id); runCurrent()
+        assertSame(id, other, e)
     }
 }
 

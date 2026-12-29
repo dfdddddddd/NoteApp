@@ -2,7 +2,9 @@ package com.example.noteapp.together
 
 import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.live.LiveInvite
+import com.example.noteapp.core.live.LivePasswords
 import com.example.noteapp.core.live.LivePlans
+import com.example.noteapp.core.live.NoteRule
 import com.example.noteapp.platform.Guard
 import com.example.noteapp.platform.hold
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import okio.FileSystem
 import okio.Path
 
-/** One secret text that the device keeps as safely as it can: the server's password. */
+/** One secret text that the device keeps as safely as it can: the servers' passwords, for one. */
 interface KeptSecret {
     fun get(): String?
     fun put(text: String?)
@@ -26,11 +28,19 @@ class TogetherBook(private val fileSystem: FileSystem, private val file: Path, p
     private val state = MutableStateFlow(LivePlans.readFrom(fileSystem, file))
     val content: StateFlow<LivePlans> = state.asStateFlow()
 
-    /** Null when there is none, and when it cannot be read or kept: then it is asked for again. */
-    private var latest: String? = null
-    var password: String
-        get() = latest ?: runCatching { secret.get() }.getOrNull().orEmpty().also { latest = it }
-        set(value) { latest = value; runCatching { secret.put(value.ifBlank { null }) } }
+    private var passwords: LivePasswords? = null
+    private fun kept(): LivePasswords =
+        passwords ?: LivePasswords.read(runCatching { secret.get() }.getOrNull(), state.value.server).also { passwords = it }
+
+    /** Empty when there is none, and when it cannot be read or kept: then it is asked for again. */
+    fun passwordOf(server: String): String = guard.hold { kept().of(server) }
+
+    fun keepPassword(server: String, password: String) = guard.hold {
+        val next = kept().with(server, password)
+        passwords = next
+        runCatching { secret.put(next.text()) }
+        Unit
+    }
 
     fun update(change: (LivePlans) -> LivePlans) = guard.hold {
         val next = change(state.value)
@@ -39,5 +49,11 @@ class TogetherBook(private val fileSystem: FileSystem, private val file: Path, p
 
     fun inviteFor(id: NoteId): LiveInvite? = state.value.invites[id.value]?.let(LiveInvite::parse)?.takeIf { it.noteId == id }
     fun keep(invite: LiveInvite) = update { it.copy(invites = it.invites + (invite.noteId.value to invite.text())) }
-    fun forget(id: NoteId) = update { it.copy(invites = it.invites - id.value) }
+    fun forget(id: NoteId) = update { it.copy(invites = it.invites - id.value, hosted = it.hosted - id.value) }
+
+    fun ruleFor(id: NoteId): NoteRule = state.value.rules[id.value] ?: NoteRule()
+    fun setRule(id: NoteId, rule: NoteRule) = update { it.copy(rules = if (rule.who == NoteRule.Who.ALL) it.rules - id.value else it.rules + (id.value to rule)) }
+
+    fun isHosted(id: NoteId): Boolean = id.value in state.value.hosted
+    fun setHosted(id: NoteId, isHosted: Boolean) = update { it.copy(hosted = if (isHosted) it.hosted + id.value else it.hosted - id.value) }
 }

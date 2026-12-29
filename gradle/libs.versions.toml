@@ -18,6 +18,8 @@ workManager = "2.11.2"
 playServicesAuth = "22.0.0"
 appauth = "0.11.1"
 playServicesWearable = "20.0.1"
+playServicesCodeScanner = "16.1.0"
+zxing = "3.5.3"
 # 1.7 requires compileSdk 37 and AGP 9.1; 1.6 is the newest for compileSdk 36.
 wearCompose = "1.6.2"
 
@@ -79,6 +81,9 @@ androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 # Proprietary (Google Play services terms). Notes to a watch; see docs/DEPENDENCIES.md.
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
+# Proprietary (Google Play services terms). Reading an invitation's QR code; see docs/DEPENDENCIES.md.
+play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "playServicesCodeScanner" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 
 # JVM tests for the Android layer. Robolectric gives real android.* classes on the JVM, which is

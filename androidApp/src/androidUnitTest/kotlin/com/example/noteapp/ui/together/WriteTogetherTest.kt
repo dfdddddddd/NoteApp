@@ -115,6 +115,7 @@ class WriteTogetherTest {
         compose.onNodeWithTag(TOGETHER_BUTTON_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Note menu").performClick()
         compose.onNodeWithTag(noteActionTag(NoteAction.TOGETHER)).performClick()
+        compose.onNodeWithTag(TOGETHER_USE_SERVER_TAG).performScrollTo().performClick()
         compose.onNodeWithTag(TOGETHER_NAME_TAG).performScrollTo().performTextReplacement("Anna")
         compose.onNodeWithTag(TOGETHER_SERVER_TAG).performScrollTo().performTextReplacement("not an address")
         compose.onNodeWithTag(TOGETHER_BEGIN_TAG).performScrollTo().performClick()
@@ -124,7 +125,8 @@ class WriteTogetherTest {
         compose.onNodeWithTag(TOGETHER_BEGIN_TAG).performScrollTo().performClick()
         val invite = assertNotNull(anna.together.book.inviteFor(id))
         compose.onNodeWithTag(TOGETHER_INVITE_TAG).performScrollTo().assertTextContains(invite.text())
-        assertEquals("open sesame", anna.together.book.password)
+        assertEquals("open sesame", anna.together.book.passwordOf("192.168.1.20"))
+        assertEquals("", anna.together.book.passwordOf("192.168.1.21"))
         waitFor { anna.together.live.value[id]?.status?.value?.connected == true }
         compose.onNodeWithTag(TOGETHER_STATUS_TAG).assertTextContains("Nobody else is here yet.")
 
@@ -187,7 +189,7 @@ class WriteTogetherTest {
         val invite = assertNotNull(anna.together.begin(id, "pc", "Anna", ""))
         var isDone by mutableStateOf(false)
         compose.setContent {
-            NoteAppTheme(ThemeMode.LIGHT, dynamicColor = false) { if (!isDone) JoinDialog(ben.together) { isDone = true } }
+            NoteAppTheme(ThemeMode.LIGHT, dynamicColor = false) { if (!isDone) JoinDialog(ben.together, onDone = { isDone = true }) }
         }
         compose.onNodeWithTag(TOGETHER_NAME_TAG).performTextReplacement("Ben")
         compose.onNodeWithTag(TOGETHER_JOIN_FIELD_TAG).performTextReplacement("hello")

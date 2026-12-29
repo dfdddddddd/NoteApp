@@ -7,19 +7,26 @@ import android.content.IntentSender
 import android.net.Uri
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.example.noteapp.core.live.LiveInvite
+import com.example.noteapp.core.live.PairLink
 import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.di.inject
 import com.example.noteapp.storage.LibraryLocation
 import com.example.noteapp.storage.StorageStartup
+import com.example.noteapp.together.DeviceService
+import com.example.noteapp.together.LendingService
+import com.example.noteapp.together.TogetherService
 import com.example.noteapp.ui.note.ink.SPenEvents
 import com.example.noteapp.ui.AppRoot
 import com.example.noteapp.ui.storage.StorageGateContent
@@ -37,6 +44,10 @@ class MainActivity : ComponentActivity() {
      */
     private val pendingImport = mutableStateOf<Uri?>(null)
 
+    /** An invitation to write together that was tapped or scanned outside the app. */
+    private val pendingInvite = mutableStateOf<String?>(null)
+    private fun isInvitation(uri: Uri) = listOf(LiveInvite.SCHEME, PairLink.SCHEME).any { it.startsWith("${uri.scheme}:") }
+
     // A note on a tablet that is put down is not time spent on it: sessions end when the app leaves
     // the foreground and begin again when it returns.
     override fun onStart() {
@@ -47,6 +58,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         runCatching { inject<com.example.noteapp.stats.NoteTimeTracker>().pauseAll() }
+    }
+
+    /** Closed for good, not turned round or left for a moment: then others no longer meet on this device. */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) runCatching { inject<TogetherService>().stopHosting() }
     }
 
     /** The language chosen in Settings, on the Androids that leave that to the app. */
@@ -61,9 +78,14 @@ class MainActivity : ComponentActivity() {
         // The intent outlives the activity: one that is recreated is handed the same intent, and
         // must not import the same file a second time.
         pendingImport.value = if (savedInstanceState == null) {
-            intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
+            intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.takeUnless(::isInvitation)
         } else {
             savedInstanceState.getString(KEY_PENDING_IMPORT)?.let(Uri::parse)
+        }
+        pendingInvite.value = if (savedInstanceState == null) {
+            intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.takeIf(::isInvitation)?.toString()
+        } else {
+            savedInstanceState.getString(KEY_PENDING_INVITE)
         }
 
         setContent {
@@ -94,6 +116,15 @@ class MainActivity : ComponentActivity() {
         // The window is the activity's, so fullscreen is decided here once, for the library,
         // the settings screen and every open note alike.
         FullscreenEffect(enabled = current.fullscreen)
+        val together: TogetherService = remember { inject() }
+        val isHosting by together.keepsAwake.collectAsState()
+        val door by remember { inject<DeviceService>() }.door.collectAsState()
+        val visits by remember { inject<LendingService>() }.visits.collectAsState()
+        val keepsAwake = isHosting || door != null || visits.isNotEmpty()
+        DisposableEffect(keepsAwake) {
+            if (keepsAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        }
 
         CompositionLocalProvider(LocalFullscreen provides current.fullscreen) {
             NoteAppTheme(
@@ -104,6 +135,8 @@ class MainActivity : ComponentActivity() {
                 AppRoot(
                     pendingImport = pendingImport.value,
                     onImportHandled = { pendingImport.value = null },
+                    pendingInvite = pendingInvite.value,
+                    onInviteHandled = { pendingInvite.value = null },
                 )
             }
         }
@@ -157,15 +190,18 @@ class MainActivity : ComponentActivity() {
     /** `singleTask` means a second tapped file arrives here rather than in a new activity. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_VIEW) pendingImport.value = intent.data
+        val data = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
+        if (isInvitation(data)) pendingInvite.value = data.toString() else pendingImport.value = data
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingImport.value?.let { outState.putString(KEY_PENDING_IMPORT, it.toString()) }
+        pendingInvite.value?.let { outState.putString(KEY_PENDING_INVITE, it) }
     }
 
     private companion object {
         const val KEY_PENDING_IMPORT = "pendingImport"
+        const val KEY_PENDING_INVITE = "pendingInvite"
     }
 }

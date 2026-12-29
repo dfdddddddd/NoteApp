@@ -23,7 +23,8 @@ class KtorLiveConnector(
     private val crypto: Crypto,
     /** Longer than the server is ever silent. */
     private val silentFor: Long = 50_000L,
-    private val password: () -> String?,
+    /** The password of the server at this address, and of no other: whoever runs another could try to guess it. */
+    private val password: (url: String) -> String?,
 ) : LiveConnector {
     private val client = client.config { install(WebSockets) }
 
@@ -40,7 +41,7 @@ class KtorLiveConnector(
         try {
             val hello = withTimeout(REACHED_WITHIN) { session.text() }?.split(' ')
             if (hello?.size != 3 || hello[0] != "noteapp") throw LiveRefused(LiveTrouble.NOT_A_SERVER)
-            val proof = password()?.takeIf { it.isNotBlank() }?.let { crypto.hmacSha256(it.encodeToByteArray(), "${hello[2]} $room".encodeToByteArray()).toHex() }
+            val proof = password(url)?.takeIf { it.isNotBlank() }?.let { crypto.hmacSha256(it.encodeToByteArray(), "${hello[2]} $room".encodeToByteArray()).toHex() }
             session.send(Frame.Text("room $room ${proof ?: "-"}"))
             val answer = withTimeout(REACHED_WITHIN) { session.text() }?.split(' ')
             if (answer?.firstOrNull() == "in") return Connection(session, silentFor)

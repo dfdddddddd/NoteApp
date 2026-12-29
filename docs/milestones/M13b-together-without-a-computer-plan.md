@@ -1,7 +1,7 @@
 # Milestone 13b: writing together without a computer (plan)
 
-Nothing of it is built yet. In [milestone 13](M13-writing-together.md) a computer has to be the server. Here a tablet or phone becomes the
-meeting place, and the others scan a QR code. Read in the code of version 0.13.0; nothing here has been tried on a device.
+In [milestone 13](M13-writing-together.md) a computer has to be the server. Here a tablet or phone becomes the meeting place.
+Stages 1 and 2 are built: Android hosts, and the others scan a QR code. The rest is planned. None of it has been tried on a real device.
 
 ## What it does
 
@@ -16,7 +16,30 @@ meeting place, and the others scan a QR code. Read in the code of version 0.13.0
 * A device often gets a new address on another Wi-Fi. The others then scan the new code once. It is the same note, not a copy.
 * A computer as the server, as in milestone 13, stays as it is.
 
-Not in it: finding a host by itself, without a code; more than 12 people in a note.
+Not in it: more than 12 people in a note.
+
+### Remembered devices
+
+* Two devices are paired **once**, by a QR code or a short code typed in. After that each has the other in a list, by its name.
+* The host picks a name from the list. The other device asks *Join?* and nothing is opened without a yes. Both have to be on
+  the same network with NoteApp open.
+* Being remembered gives no access to any note. *Forget* takes a device off the list, and it cannot come back without a new code.
+* **A short code** does what the QR code does where there is no camera: about twelve letters, for five minutes and one use.
+
+### Looking through the notes of a remembered device
+
+* In the settings of each remembered device its owner chooses what that one may do with their notes: **nothing**, **read**, or
+  **read and edit**. It begins with nothing. Changing it back ends what is going on at once.
+* The owner sees who is looking just now, and which note they have open.
+* **In each note**: *Editing from other devices* by **nobody**, by **chosen devices**, or by **all**. It begins with all. The stricter of the
+  two decides: a device that may only read never edits, and *nobody* stops editing, not reading.
+* When editing is not allowed, the note says so and why. The owner's device refuses the changes as well, whatever the other one's app does.
+* **Locked notes are never shown**, not even by name.
+* **What the other device keeps: nothing.** Notes are lent while they are open and removed when they are closed. The exception is
+  a change that has not reached the owner yet, because the connection was lost: it is kept until it has. A note one was *invited*
+  to is different, as before: everyone keeps that one.
+* An invitation to write in one note together goes on being a decision of its own: it lets those invited edit that note, and the app
+  says so if the note is set to *nobody*. One's own devices, which sync by a cloud or a NAS, are not touched by any of this.
 
 ## How
 
@@ -27,17 +50,21 @@ Not in it: finding a host by itself, without a code; more than 12 people in a no
 | Invitation | The same `noteapp-live://…` text, drawn as a QR code. A new address keeps the note's secret, so old copies still match |
 | Which address | A tablet can have several, such as Wi-Fi, hotspot and mobile data. The one others can reach has to be picked |
 | Drawing the code | ZXing (Apache 2.0) on Android and computers, the system on an iPad. To be entered in DEPENDENCIES.md |
+| Pairing | A code of its own with a secret only the two devices have, never the one of a note, which others know too |
+| Finding each other | The host announces itself on the network, in a way that only remembered devices recognise. Where a network does not pass that on, the last address is tried |
+| The short code | The address and eight random letters, stretched as a password is. Too few to be a key for good, enough for five minutes |
+| Lent notes | The same messages as in writing together, in a place apart from the library. The owner's device checks every change against both settings |
 | Scanning it | On Android [Google's code scanner](https://developers.google.com/ml-kit/code-scanner), which needs no camera permission but needs Google Play services. On an iPad the system's camera |
 
-**To put right first:** the app keeps one server password and uses it for every server. Someone who once saved a password and
-then joins a device that is not hosting yet is told "wrong password", and the app stops trying. Passwords must be kept per
-server, and the proof of one sent only to the server it belongs to.
+**Put right first:** the app kept one server password and used it for every server. Someone who had once saved a password and
+then joined a device that was not hosting yet was told "wrong password", and the app stopped trying. Passwords are now kept per
+server, and the proof of one goes only to the server it belongs to.
 
 ## What was checked
 
 | Question | Answer |
 |---|---|
-| Does the server run on Android? | Likely: it is ordinary Kotlin for Java 17 and the app already uses Ktor. Not built or run there yet, and the shrunk release has to be tried too |
+| Does the server run on Android? | Yes, on a simulated Android 14: two connections, and 300 KB passed on between them. The release can be shrunk with it. Not run on a real device yet. When the port was taken, a fault inside the server would have ended the whole app; that is caught now |
 | And on an iPad? | Ktor's server is published for iPad in the version used here (3.3.3). `Relay` uses some Java parts that need replacing |
 | Must the host keep the app open? | **iPad: yes.** The system suspends an app in the background, and Apple [advises](https://developer.apple.com/forums/thread/840808) to stop listening then. **Android:** an app in the background can be [frozen](https://source.android.com/docs/core/perf/cached-apps-freezer) after about ten seconds. A permanent notification can prevent that. The first version keeps the app on screen, and stage 3 shows whether that is enough |
 | Does a short break matter? | Devices try again by themselves, at most 30 seconds apart |
@@ -50,14 +77,20 @@ Each ends with passing tests and can be used by itself.
 
 0. **Try what exists between two real devices**, with a computer as the server: writing at once, Wi-Fi off and on, a tablet
    put to sleep, a large picture. This has never been done, and everything below depends on it.
-1. **Android hosts**, with the invitation copied as text. Passwords are kept per server.
-2. **QR code**, showing and scanning.
-3. **Try it for real:** home Wi-Fi, a hotspot, a school's Wi-Fi, the host leaving, an hour's battery. Then decide about the notification.
-4. **An iPad hosts.** Last, because it is the most work. Until then an iPad can join.
+1. **Android hosts**, with the invitation copied as text. Passwords are kept per server. **Built.**
+2. **QR code**, showing and scanning. **Built.** An iPad reads it with its own camera, and shows none yet.
+3. **Remembered devices**, and the short code. **Built.**
+4. **Looking through each other's notes**, with the settings for a device and for a note. **Built.**
+5. **Try it for real:** home Wi-Fi, a hotspot, a school's Wi-Fi, the host leaving, an hour's battery. Then decide about the
+   notification. The steps are in [WRITE-TOGETHER.md](../WRITE-TOGETHER.md#trying-it-between-two-devices).
+6. **An iPad hosts.** Last, because it is the most work. Until then an iPad can join.
 
 ## Done when
 
 * Two Android devices write together on a hotspot, with no computer, no internet and nothing typed but a name.
 * Tests: joining before the host is there, a new address for the same note, a saved password for another server, the host
   leaving, another device hosting next, a stranger without an invitation.
+* Remembered devices: a stranger on the network learns nothing, one that was forgotten cannot come back, nothing opens without a yes.
+* Looking through notes: every pairing of the two settings, a setting changed while somebody is looking, a changed app that sends edits
+  anyway, a locked note, a connection lost with changes on their way.
 * All texts are there in English and Czech, and `WRITE-TOGETHER.md`, `KNOWN_ISSUES.md`, `DEPENDENCIES.md` and `README.md` are up to date.

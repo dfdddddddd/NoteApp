@@ -210,8 +210,9 @@ fun NoteEditorScreen(
 
     var renaming by remember { mutableStateOf(false) }
     val openHistory = LocalOpenHistory.current
-    val lock = LocalNoteLock.current
-    val together = com.example.noteapp.ui.together.LocalTogether.current
+    val lock = LocalNoteLock.current.takeUnless { viewModel.isLent }
+    val together = com.example.noteapp.ui.together.LocalTogether.current.takeUnless { viewModel.isLent }
+    var showRule by remember { mutableStateOf(false) }
     var showTogether by remember { mutableStateOf(false) }
     val assistant = com.example.noteapp.ui.assistant.LocalAssistant.current
     val assistantPlan = assistant?.plan?.collectAsState()
@@ -660,6 +661,7 @@ fun NoteEditorScreen(
                 onUndo = viewModel::undo,
                 openNotes = openNotes,
                 menus = {
+                    com.example.noteapp.ui.together.VisitorsButton()
                     if (together != null) com.example.noteapp.ui.together.TogetherButton(together, state.noteId) { showTogether = true }
                     // A phone has it in the menu: its bar has no room for one more.
                     if (openNotes == null) {
@@ -720,6 +722,8 @@ fun NoteEditorScreen(
                             locked = lock?.let { locked },
                             canShare = together != null,
                             canAsk = canAsk,
+                            hasDevices = together?.book?.content?.collectAsState()?.value?.devices?.isNotEmpty() == true,
+                            isLent = viewModel.isLent,
                             onWatch = onWatch,
                             onDismiss = { menuOpen = false },
                             onAction = { action ->
@@ -731,6 +735,7 @@ fun NoteEditorScreen(
                                     NoteAction.READ_HANDWRITING -> viewModel.readHandwritingNow()
                                     NoteAction.SYNC -> viewModel.syncThisNote()
                                     NoteAction.TOGETHER -> showTogether = true
+                                    NoteAction.OTHER_DEVICES -> showRule = true
                                     NoteAction.ASSISTANT -> currentPage?.let { state.layout.page(it.id) }?.let { at ->
                                         // Shrunk to a picture, a page without an end could not be read.
                                         val isWhole = state.canvasMode == CanvasMode.PAGED
@@ -1162,6 +1167,9 @@ fun NoteEditorScreen(
     viewModel.selectedMaths?.let { maths -> MathsSheet(maths) }
     viewModel.assistant?.let { com.example.noteapp.ui.assistant.AssistantSheet(it, viewModel::putAnswer) }
 
+    if (showRule && together != null) {
+        state.noteId?.let { com.example.noteapp.ui.together.RuleDialog(together, it) { showRule = false } }
+    }
     if (showTogether && together != null) {
         state.noteId?.let { com.example.noteapp.ui.together.TogetherSheet(together, it) { showTogether = false } }
     }

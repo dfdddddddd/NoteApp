@@ -12,6 +12,7 @@ import com.example.noteapp.core.format.NoteStore
 import com.example.noteapp.core.format.StrokePoints
 import com.example.noteapp.core.live.KtorLiveConnector
 import com.example.noteapp.core.live.LiveInvite
+import com.example.noteapp.core.live.LivePasswords
 import com.example.noteapp.core.live.LiveSession
 import com.example.noteapp.core.live.LiveTrouble
 import com.example.noteapp.core.platform.JavaCrypto
@@ -46,10 +47,12 @@ class WritingTogetherTest {
     private inner class Person(val name: String, private val password: String?) {
         val root = (directory.toOkioPath() / name).also(FileSystem.SYSTEM::createDirectories)
         val store = NoteStore(FileSystem.SYSTEM, root, Clock { System.currentTimeMillis() }, JavaDeflate, noteLockFactory = ::JvmNoteLock)
+        /** Another server's too, which must not get in the way here. */
+        val passwords = LivePasswords().with("192.168.1.20", "for another").let { if (password == null) it else it.with("127.0.0.1:${server.boundPort()}", password) }
         val actor = ActorId("actor$name".padEnd(12, 'x'))
         val sessions = NoteSessions(store, Clock { System.currentTimeMillis() }, { actor }, scope)
         fun join(invite: LiveInvite, silentFor: Long = 50_000) = LiveSession(
-            invite, name, store, sessions, JavaCrypto, KtorLiveConnector(HttpClient(OkHttp), JavaCrypto, silentFor) { password }, FileSystem.SYSTEM, root / "scratch",
+            invite, name, store, sessions, JavaCrypto, KtorLiveConnector(HttpClient(OkHttp), JavaCrypto, silentFor, passwords::of), FileSystem.SYSTEM, root / "scratch",
         ).also { live -> scope.launch { live.run() } }
         suspend fun draw(id: NoteId) = sessions.withNote(id) { note ->
             val points = StrokePoints(FloatArray(300) { it * 1f }, FloatArray(300) { it * 2f })

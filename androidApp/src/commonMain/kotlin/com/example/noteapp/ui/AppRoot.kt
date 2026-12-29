@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,6 +20,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.noteapp.assistant.AssistantService
 import com.example.noteapp.core.common.NoteId
 import com.example.noteapp.core.format.NoteHistory
+import com.example.noteapp.core.format.NoteSessions
+import com.example.noteapp.core.format.NoteStore
 import com.example.noteapp.di.inject
 import com.example.noteapp.di.injectOrNull
 import com.example.noteapp.export.NoteExporter
@@ -31,8 +35,16 @@ import com.example.noteapp.platform.rememberIsLeaving
 import com.example.noteapp.platform.rememberSharing
 import com.example.noteapp.ui.assistant.LocalAssistant
 import com.example.noteapp.ui.lock.LocalNoteLock
+import com.example.noteapp.together.BorrowingService
+import com.example.noteapp.together.DeviceService
+import com.example.noteapp.together.LendingService
 import com.example.noteapp.together.MeetingPlace
 import com.example.noteapp.together.TogetherService
+import com.example.noteapp.ui.together.BrowseScreen
+import com.example.noteapp.ui.together.InvitedByDevice
+import com.example.noteapp.ui.together.LocalBorrowing
+import com.example.noteapp.ui.together.LocalDevices
+import com.example.noteapp.ui.together.LocalLending
 import com.example.noteapp.ui.together.LocalMeetingPlace
 import com.example.noteapp.ui.together.LocalTogether
 import com.example.noteapp.ui.lock.LockDialogs
@@ -67,6 +79,9 @@ import kotlinx.coroutines.launch
 fun AppRoot(
     pendingImport: FileRef? = null,
     onImportHandled: () -> Unit = {},
+    /** An invitation to write together that was opened outside the app. */
+    pendingInvite: String? = null,
+    onInviteHandled: () -> Unit = {},
 ) {
     val lock: LockViewModel = viewModel(
         factory = remember { viewModelFactory { initializer { LockViewModel(inject(), injectOrNull()) } } },
@@ -75,9 +90,16 @@ fun AppRoot(
         LocalNoteLock provides lock,
         LocalAssistant provides remember { inject<AssistantService>() },
         LocalTogether provides remember { inject<TogetherService>() },
+        LocalDevices provides remember { inject<DeviceService>() },
+        LocalLending provides remember { inject<LendingService>() },
+        LocalBorrowing provides remember { inject<BorrowingService>() },
         LocalMeetingPlace provides remember { injectOrNull<MeetingPlace>() },
     ) {
         AppScreens(pendingImport, onImportHandled)
+        if (pendingInvite != null) {
+            key(pendingInvite) { LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, pendingInvite, onInviteHandled) } }
+        }
+        InvitedByDevice()
         LockDialogs(lock)
     }
 }
@@ -100,38 +122,7 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
 
     // One editor per tab, disposed with its tab. Not `viewModel(key = ...)`: that would tie every
     // editor ever opened to this activity's store, with no way to clear one - see [TabEditors].
-    val editors = remember {
-        noteEditors {
-            NoteEditorViewModel(
-                sessions = inject(),
-                noteStore = inject(),
-                repository = inject(),
-                settings = inject(),
-                templateStore = inject(),
-                pictureClipboard = inject(),
-                exporter = inject(),
-                clipboard = inject(),
-                textClipboard = inject(),
-                exportRunner = inject(),
-                noteCopies = inject(),
-                timeTracker = inject(),
-                librarySearch = inject(),
-                handwriting = inject(),
-                audioFactory = inject(),
-                clock = inject(),
-                teardownScope = inject<com.example.noteapp.di.AppTeardownScope>().scope,
-                lastPages = inject<com.example.noteapp.core.library.LibraryLookStore>()::setLastPage,
-                pdfText = ::pdfTextSource,
-                sync = inject(),
-                history = inject(),
-                locking = inject(),
-                maths = inject(),
-                assistantService = inject(),
-                deflate = inject<com.example.noteapp.core.di.CoreConfig>().deflate,
-                writing = inject(),
-            )
-        }
-    }
+    val editors = remember { noteEditors { noteEditor(inject(), inject()) } }
     DisposableEffect(editors) {
         onDispose {
             // Releases every note still held: each editor's teardown is what writes its snapshot.
@@ -224,6 +215,14 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
         return
     }
 
+    // Over the settings too: that is where one gets to it from.
+    val borrowing = LocalBorrowing.current
+    val lookingAt = borrowing?.lookingAt?.collectAsState()?.value
+    if (borrowing != null && lookingAt != null) {
+        BrowseScreen(borrowing, lookingAt) { note -> noteEditor(note.sessions, note.store, isLent = true) }
+        return
+    }
+
     if (showSettings) {
         val settingsViewModel: SettingsViewModel = viewModel(
             factory = remember {
@@ -251,3 +250,34 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
         )
     }
 }
+
+/** The editor for a note in [store], which is the library's own except for a note of another device. */
+internal fun noteEditor(sessions: NoteSessions, store: NoteStore, isLent: Boolean = false) = NoteEditorViewModel(
+    sessions = sessions,
+    noteStore = store,
+    isLent = isLent,
+    repository = inject(),
+    settings = inject(),
+    templateStore = inject(),
+    pictureClipboard = inject(),
+    exporter = inject(),
+    clipboard = inject(),
+    textClipboard = inject(),
+    exportRunner = inject(),
+    noteCopies = inject(),
+    timeTracker = inject(),
+    librarySearch = inject(),
+    handwriting = inject(),
+    audioFactory = inject(),
+    clock = inject(),
+    teardownScope = inject<com.example.noteapp.di.AppTeardownScope>().scope,
+    lastPages = if (isLent) null else inject<com.example.noteapp.core.library.LibraryLookStore>()::setLastPage,
+    pdfText = ::pdfTextSource,
+    sync = if (isLent) null else inject(),
+    history = if (isLent) null else inject(),
+    locking = if (isLent) null else inject(),
+    maths = inject(),
+    assistantService = if (isLent) null else inject(),
+    deflate = inject<com.example.noteapp.core.di.CoreConfig>().deflate,
+    writing = inject(),
+)

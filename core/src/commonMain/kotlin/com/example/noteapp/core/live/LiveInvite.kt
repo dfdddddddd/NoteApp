@@ -19,32 +19,27 @@ data class LiveInvite(
     /** As it is sent to somebody. */
     fun text(): String = "$SCHEME${address(server)}/${noteId.value}/$secret"
 
-    /** What the server knows the meeting by. */
-    internal fun room(crypto: Crypto): String = crypto.hmacSha256(secret.encodeToByteArray(), "room".encodeToByteArray()).toHex().take(ROOM_LENGTH)
-
-    internal fun key(crypto: Crypto): ByteArray = crypto.hmacSha256(secret.encodeToByteArray(), "key".encodeToByteArray())
+    fun meeting(crypto: Crypto): MeetingKey = MeetingKey.of(secret, crypto)
 
     /** Where the server listens. Without encryption of its own unless asked for: what is sent is sealed already. */
-    val url: String
-        get() {
+    val url: String get() = urlOf(server)
+
+    companion object {
+        /** The same for every way of writing down one server. */
+        fun urlOf(server: String): String {
             val secure = server.trim().startsWith("wss://", ignoreCase = true) || server.trim().startsWith("https://", ignoreCase = true)
             val at = address(server).removePrefix("wss:")
             return if (secure) "wss://$at$PATH" else "ws://${if (hasPort(at)) at else "$at:$DEFAULT_PORT"}$PATH"
         }
 
-    companion object {
         const val SCHEME: String = "noteapp-live://"
         const val PATH: String = "/live/1"
         const val DEFAULT_PORT: Int = 8474
-        const val SECRET_LENGTH: Int = 26
-        const val ROOM_LENGTH: Int = 32
-        private const val LETTERS = "abcdefghijkmnpqrstuvwxyz23456789"
+        const val SECRET_LENGTH: Int = MeetingKey.SECRET_LENGTH
 
         fun new(server: String, noteId: NoteId, crypto: Crypto): LiveInvite {
             require(isServer(server)) { "'$server' is not the address of a server" }
-            // 32 letters, so that every one is as likely as another.
-            val secret = crypto.randomBytes(SECRET_LENGTH).joinToString("") { LETTERS[it.toInt() and 31].toString() }
-            return LiveInvite(server.trim(), noteId, secret)
+            return LiveInvite(server.trim(), noteId, MeetingKey.newSecret(crypto))
         }
 
         /** Finds an invitation in [text], which may be the whole message it came in. */
@@ -57,6 +52,8 @@ data class LiveInvite(
         }
 
         fun isServer(text: String): Boolean = SERVER.matches(address(text).removePrefix("wss:"))
+
+        internal fun withoutScheme(server: String): String = address(server)
 
         /** Without what is before the name, except that an encrypted connection is wanted. */
         private fun address(server: String): String {
