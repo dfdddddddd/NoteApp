@@ -29,12 +29,15 @@ import com.example.noteapp.lock.AppleFingerprintKeys
 import com.example.noteapp.lock.FingerprintLock
 import com.example.noteapp.platform.asFile
 import com.example.noteapp.recognition.RecognitionModels
+import com.example.noteapp.sync.AppleNasLine
 import com.example.noteapp.sync.AppleRegistrations
 import com.example.noteapp.sync.AppleSignInDoor
 import com.example.noteapp.sync.BrowserProvider
 import com.example.noteapp.sync.CloudProviders
 import com.example.noteapp.sync.DeviceConnection
+import com.example.noteapp.sync.KeychainSecret
 import com.example.noteapp.sync.KeychainSignIns
+import com.example.noteapp.sync.NasProvider
 import com.example.noteapp.sync.SignInDoors
 import com.example.noteapp.sync.SignInServer
 import io.ktor.client.HttpClient
@@ -125,7 +128,7 @@ fun appleModule(folders: AppleFolders): Module = module {
         CloudProviders(
             listOf(SignInServer.GOOGLE, SignInServer.MICROSOFT).map {
                 BrowserProvider(it, registrations, KeychainSignIns, get(), get(), config.privateRoot, doors, config.crypto::randomBytes)
-            },
+            } + NasProvider(::AppleNasLine, KeychainSecret("nas"), get(), config.privateRoot / "nas-trial"),
         )
     }
 

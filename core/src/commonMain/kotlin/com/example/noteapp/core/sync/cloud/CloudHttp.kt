@@ -65,7 +65,8 @@ internal class CloudHttp(
                         emptyList()
                     }
                 }
-            } catch (broken: okio.IOException) {
+            } catch (broken: Exception) {
+                if (!isBrokenConnection(broken)) throw broken
                 throw SyncProblem.Offline(broken)
             }
             val no = refusal ?: return answer.single()
@@ -89,6 +90,9 @@ internal class CloudHttp(
         private const val LONGEST_ERROR = 4_000
     }
 }
+
+/** Java has one kind of exception for this. On an iPad the network's is another than the files'. */
+internal fun isBrokenConnection(what: Throwable): Boolean = what is okio.IOException || what is kotlinx.io.IOException
 
 /** Copies the body to [sink] piece by piece: a recording need not fit in memory. */
 internal suspend fun HttpResponse.copyTo(sink: BufferedSink) {

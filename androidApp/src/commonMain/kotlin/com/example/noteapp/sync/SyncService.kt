@@ -5,12 +5,14 @@ import com.example.noteapp.core.library.NoteEntry
 import com.example.noteapp.core.settings.CloudService
 import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.core.sync.NewerSegmentException
+import com.example.noteapp.core.sync.ServerFault
 import com.example.noteapp.core.sync.SyncEngine
 import com.example.noteapp.core.sync.SyncMemory
 import com.example.noteapp.core.sync.SyncProblem
 import com.example.noteapp.core.sync.SyncReport
 import com.example.noteapp.core.sync.SyncStorage
 import com.example.noteapp.core.sync.cloud.CloudUser
+import com.example.noteapp.core.sync.cloud.NasAccount
 import com.example.noteapp.platform.Guard
 import com.example.noteapp.platform.hold
 import com.example.noteapp.platform.nowMillis
@@ -44,6 +46,15 @@ sealed interface SyncTrouble {
 
     /** Some notes could not be synced; the others were. */
     data class SomeNotes(val count: Int) : SyncTrouble
+
+    /** A NAS did not take the name or the password. */
+    data object WrongPassword : SyncTrouble
+
+    /** Nothing answers at the address of a NAS. */
+    data object NoAnswer : SyncTrouble
+
+    /** Something about the person's own server that only they can put right. */
+    data class Server(val fault: ServerFault, val detail: String = "") : SyncTrouble
     data class Said(val message: String) : SyncTrouble
 }
 
@@ -224,6 +235,17 @@ class SyncService(
         }
     }
 
+    /** The NAS that can be connected to with [connectNas], where there is such a thing. */
+    val nas: NasProvider? get() = providers.firstNotNullOfOrNull { it as? NasProvider }
+
+    fun connectNas(account: NasAccount): Job = signing(CloudService.NAS) { provider ->
+        (provider as NasProvider).connect(account)
+        signedIn(provider)
+    }
+
+    /** What went wrong while signing in was read, and is over. */
+    fun forgetSignInTrouble() = state.update { it.copy(signInTrouble = null) }
+
     fun finishSignIn(service: CloudService, answer: SignInAnswer?): Job = signing(service) { provider ->
         if (provider.finishSignIn(answer)) signedIn(provider)
     }
@@ -241,7 +263,14 @@ class SyncService(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            state.update { it.copy(signInTrouble = if (failure is SyncProblem.Offline) SyncTrouble.Offline else troubleOf(failure)) }
+            val isNas = service == CloudService.NAS
+            val trouble = when (failure) {
+                is SyncProblem.Offline -> if (isNas) SyncTrouble.NoAnswer else SyncTrouble.Offline
+                is SyncProblem.TryLater -> if (isNas) SyncTrouble.NoAnswer else null
+                is SyncProblem.SignInNeeded -> if (isNas) SyncTrouble.WrongPassword else SyncTrouble.SignIn
+                else -> troubleOf(failure)
+            }
+            state.update { it.copy(signInTrouble = trouble) }
         } finally {
             state.update { it.copy(signingIn = false) }
         }
@@ -343,6 +372,7 @@ class SyncService(
         return when {
             causes.any { it is SyncProblem.SignInNeeded } -> SyncTrouble.SignIn
             causes.any { it is SyncProblem.StorageFull } -> SyncTrouble.StorageFull
+            causes.any { it is SyncProblem.ServerNotReady } -> troubleOf(causes.first { it is SyncProblem.ServerNotReady })
             causes.any { it is NewerSegmentException } -> SyncTrouble.NewerApp
             else -> report.troubles.count { it.note != null && (it.cause as? SyncProblem)?.stopsEverything != true }.takeIf { it > 0 }?.let(SyncTrouble::SomeNotes)
         }
@@ -356,6 +386,7 @@ class SyncService(
             is SyncProblem.Offline, is SyncProblem.TryLater -> null
             is SyncProblem.SignInNeeded -> SyncTrouble.SignIn
             is SyncProblem.StorageFull -> SyncTrouble.StorageFull
+            is SyncProblem.ServerNotReady -> SyncTrouble.Server(cause.fault, cause.detail)
             is NewerSegmentException -> SyncTrouble.NewerApp
             is AppNotRegistered -> SyncTrouble.NotRegistered
             is NotAllowed -> SyncTrouble.NotAllowed

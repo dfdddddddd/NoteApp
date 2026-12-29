@@ -3,7 +3,7 @@ package com.example.noteapp.core.settings
 import com.example.noteapp.core.sync.NetworkAllowance
 import kotlinx.serialization.Serializable
 
-enum class CloudService { NONE, GOOGLE_DRIVE, ONEDRIVE }
+enum class CloudService { NONE, GOOGLE_DRIVE, ONEDRIVE, NAS }
 
 /** What sync may use mobile data for. A phone's hotspot is mobile data too. */
 enum class SyncNetwork {

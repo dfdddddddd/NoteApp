@@ -59,18 +59,35 @@ fun SyncSection(sync: SyncService, network: SyncNetwork, onNetwork: (SyncNetwork
     var offered by remember { mutableStateOf(sync.providers.filter { it.isAvailable }.map { it.service }) }
     // The person is told what to put where. It is found without leaving this screen.
     LaunchedEffect(sync) {
-        while (offered.isEmpty()) {
+        while (offered.none { it != CloudService.NAS }) {
             delay(1_000)
             offered = sync.providers.filter { it.isAvailable }.map { it.service }
         }
     }
+    var nasOpen by rememberSaveable { mutableStateOf(false) }
+    var nasTried by remember { mutableStateOf(false) }
+    // Connected: there is nothing more to ask.
+    LaunchedEffect(status.signingIn, status.signInTrouble, nasTried) {
+        if (nasTried && !status.signingIn) {
+            if (status.signInTrouble == null && status.service == CloudService.NAS) nasOpen = false
+            nasTried = false
+        }
+    }
+    val nas = sync.nas
+    if (nasOpen && nas != null) NasDialog(
+        last = nas.last, connecting = status.signingIn, trouble = status.signInTrouble,
+        onChange = sync::forgetSignInTrouble,
+        onConnect = { typed -> scope.launch { sync.connectNas(typed).join(); nasTried = true } },
+        onDismiss = { nasOpen = false; if (status.signingIn) sync.cancelSignIn(); sync.forgetSignInTrouble() },
+    )
     SyncSectionContent(
-        status = status,
+        // While it is asked about the NAS, that is where it says how it goes.
+        status = if (nasOpen) status.copy(signingIn = false, signInTrouble = null) else status,
         offered = offered,
         network = network,
         onNetwork = { onNetwork(it); sync.request() },
         onSignIn = { service ->
-            sync.signIn(service) { ask ->
+            if (service == CloudService.NAS) { sync.forgetSignInTrouble(); nasOpen = true } else sync.signIn(service) { ask ->
                 asking = service
                 window(ask.question)
             }
@@ -95,10 +112,10 @@ fun SyncSectionContent(
     var stopping by remember { mutableStateOf(false) }
     if (!status.isOn) {
         SettingRow(stringResource(Res.string.sync_service), detail = stringResource(Res.string.sync_off_detail))
-        if (offered.isEmpty()) Column(Modifier.testTag(SYNC_SETUP_TAG)) { SyncSetup() }
+        if (offered.none { it != CloudService.NAS }) Column(Modifier.testTag(SYNC_SETUP_TAG)) { SyncSetup() }
         for (service in offered) {
             MenuRow(
-                stringResource(Res.string.sync_sign_in_to, service.name()), { if (!status.signingIn) onSignIn(service) },
+                if (service == CloudService.NAS) stringResource(Res.string.sync_nas_use) else stringResource(Res.string.sync_sign_in_to, service.name()), { if (!status.signingIn) onSignIn(service) },
                 Modifier.testTag(syncSignInTag(service)), icon = Res.drawable.ic_cloud_upload, trailing = Res.drawable.ic_keyboard_arrow_right,
             )
         }
@@ -110,12 +127,14 @@ fun SyncSectionContent(
             style = MaterialTheme.typography.bodyMedium,
             color = if (status.trouble != null && !status.running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
-        if (status.trouble == SyncTrouble.SignIn) {
+        if (status.trouble == SyncTrouble.SignIn || status.trouble is SyncTrouble.Server) {
             MenuRow(
                 stringResource(Res.string.sync_sign_in_again), { if (!status.signingIn) onSignIn(status.service) },
                 Modifier.testTag(syncSignInTag(status.service)), icon = Res.drawable.ic_sync_problem,
             )
-        } else {
+        }
+        // A disk that is back is reason enough to try again.
+        if (status.trouble != SyncTrouble.SignIn) {
             MenuRow(stringResource(Res.string.sync_now), onSyncNow, Modifier.testTag(SYNC_NOW_TAG), icon = Res.drawable.ic_sync)
         }
         MenuRow(stringResource(Res.string.sync_stop), { stopping = true }, Modifier.testTag(SYNC_STOP_TAG), icon = Res.drawable.ic_cloud_off)
@@ -140,7 +159,7 @@ fun SyncSectionContent(
     if (stopping) {
         ConfirmDialog(
             title = stringResource(Res.string.sync_stop_title),
-            body = stringResource(Res.string.sync_stop_body, status.service.name()),
+            body = stringResource(Res.string.sync_stop_body, status.user?.label?.takeIf { status.service == CloudService.NAS } ?: status.service.name()),
             confirmLabel = stringResource(Res.string.sync_stop_confirm),
             onDismiss = { stopping = false },
             onConfirm = { stopping = false; onStop() },

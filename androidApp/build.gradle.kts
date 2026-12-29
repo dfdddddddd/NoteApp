@@ -187,7 +187,10 @@ kotlin {
             implementation(libs.koin.core)
         }
         // What Android and the desktop have alike, for both run on Java.
-        val jvmSharedMain by creating { dependsOn(commonMain.get()) }
+        val jvmSharedMain by creating {
+            dependsOn(commonMain.get())
+            dependencies { implementation(libs.ktor.client.okhttp) }
+        }
         androidMain.get().dependsOn(jvmSharedMain)
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
