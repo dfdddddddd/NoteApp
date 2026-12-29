@@ -96,6 +96,7 @@ class PageThumbnailRenderer(
                     selectionColor = ArgbColor.BLACK, boxOutlineColor = colors.line,
                     images = controller.images, floatingOrder = controller.floatingOrder(page.id), pdf = controller.pdf,
                     recordings = controller.recordings,
+                    graphs = controller.graphs,
                 )
             }
             drawInkLayer(

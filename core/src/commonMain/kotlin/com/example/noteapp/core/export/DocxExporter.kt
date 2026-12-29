@@ -515,7 +515,7 @@ object DocxExporter {
 object PageContent {
     fun hasDrawing(state: DocumentState, page: ObjectId): Boolean = state.children(page).any {
         when (state.typeOf(it)) {
-            ObjectTypes.STROKE, ObjectTypes.IMAGE, ObjectTypes.PDF_PAGE -> true
+            ObjectTypes.STROKE, ObjectTypes.IMAGE, ObjectTypes.GRAPH, ObjectTypes.PDF_PAGE -> true
             else -> false
         }
     }

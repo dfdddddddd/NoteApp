@@ -108,6 +108,8 @@ The name is a placeholder. It lives in exactly two places —
   checkbox lists that nest and renumber themselves.
 * Text overflows onto the next page through linked frames, so a body can run the length of a note
   without a paragraph ever changing which page it belongs to.
+* **Graphs** of an equation, such as `y = ax + b`: a slider under it for each letter, and Edit for the
+  equation. Or the same graph as a plain picture.
 * Tables: insert and delete rows and columns, merge and split cells, Tab between them — and Tab in
   the last cell adds a row.
 * Cut, copy and paste with formatting intact, inside a note and between notes.

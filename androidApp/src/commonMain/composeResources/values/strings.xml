@@ -409,6 +409,26 @@
     <string name="insert_text_box">Text box</string>
     <string name="insert_sticky_note">Sticky note</string>
     <string name="table">Table</string>
+    <string name="graph">Graph</string>
+    <string name="graph_new">Add a graph</string>
+    <string name="graph_edit">Edit graph</string>
+    <string name="graph_equation">Equation</string>
+    <string name="graph_equation_hint">Such as y = ax + b, y = sin(x) or x^2 + y^2 = 9. Letters other than x and y get a slider. Angles are in radians.</string>
+    <string name="graph_add">Add graph</string>
+    <string name="graph_as_picture">Add as picture</string>
+    <string name="graph_of">Graph of %1$s</string>
+    <string name="graph_from">%1$s from</string>
+    <string name="graph_to">%1$s to</string>
+    <string name="graph_slider_named">Slider for %1$s in %2$s</string>
+    <string name="graph_copied">Graph copied</string>
+    <string name="graph_deleted">Graph deleted</string>
+    <string name="graph_range_wrong">Each range needs two numbers, the smaller one first.</string>
+    <string name="graph_problem_empty">Type an equation.</string>
+    <string name="graph_problem_unreadable">This cannot be read as an equation, or it could mean two things. Brackets may help.</string>
+    <string name="graph_problem_not_one">Only one equation with one = can be drawn.</string>
+    <string name="graph_problem_no_axis">There is no x or y in it, so there is nothing to draw.</string>
+    <string name="graph_problem_letters">There are too many letters. A graph can have six sliders.</string>
+    <string name="graph_problem_cannot">NoteApp cannot draw this kind of equation yet.</string>
     <string name="insert_pdf">PDF</string>
     <string name="insert_scan_camera">Scan with camera</string>
     <string name="insert_scan_photo">Scan from a photo</string>

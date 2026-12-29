@@ -124,6 +124,7 @@ fun DrawScope.drawCanvas(
                     floatingOrder = state.floatingOrder(page.id),
                     pdf = state.pdf,
                     recordings = state.recordings,
+                    graphs = state.graphs,
                 )
             }
 
@@ -447,6 +448,8 @@ class TextLayerState(
     val pdf: com.example.noteapp.ui.note.pdf.PdfLayer? = null,
     /** The recordings that have been put on a page, or null when the note has none. */
     val recordings: com.example.noteapp.ui.note.audio.RecordingLayer? = null,
+    /** The graphs of equations, or null when the note has none. */
+    val graphs: com.example.noteapp.ui.note.graph.GraphLayer? = null,
     /**
      * The page's floating objects - boxes, tables, pictures - bottom first. They are drawn in this
      * one order so a picture can be brought in front of a sticky note, and the other way round.

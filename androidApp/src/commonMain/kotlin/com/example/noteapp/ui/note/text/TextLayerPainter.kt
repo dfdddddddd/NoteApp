@@ -43,6 +43,8 @@ fun DrawScope.drawTextLayer(
     pdf: com.example.noteapp.ui.note.pdf.PdfLayer? = null,
     /** The recordings on this page. Null leaves them out, which is what an export does. */
     recordings: com.example.noteapp.ui.note.audio.RecordingLayer? = null,
+    /** The graphs of equations on this page. */
+    graphs: com.example.noteapp.ui.note.graph.GraphLayer? = null,
     /**
      * False to leave out everything that is *typed* - the body, boxes, sticky notes, tables - and
      * draw only pictures and PDF pages. For the picture of a page's drawing that goes in a Word
@@ -55,16 +57,18 @@ fun DrawScope.drawTextLayer(
     val pictures = images?.imagesOn(page.id).orEmpty()
     val placedPdfs = pdf?.placedOn(page.id).orEmpty()
     val recorded = recordings?.recordingsOn(page.id).orEmpty()
-    if (tables.isEmpty() && frames.isEmpty() && pictures.isEmpty() && placedPdfs.isEmpty() && recorded.isEmpty()) return
+    val graphed = graphs?.graphsOn(page.id).orEmpty()
+    if (tables.isEmpty() && frames.isEmpty() && pictures.isEmpty() && placedPdfs.isEmpty() && recorded.isEmpty() && graphed.isEmpty()) return
 
     val tableById = tables.associateBy { it.id }
     val boxById = frames.filter { it.kind == TextFrameKind.BOX }.associateBy { it.id }
     val pictureById = pictures.associateBy { it.id }
     val pdfById = placedPdfs.associateBy { it.id }
     val recordingById = recorded.associateBy { it.id }
+    val graphById = graphed.associateBy { it.id }
     // Anything the order does not name - an object added since it was read - still draws, on top.
-    val ordered = floatingOrder.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById } +
-        (tableById.keys + boxById.keys + pictureById.keys + pdfById.keys + recordingById.keys).filterNot { it in floatingOrder.toSet() }
+    val ordered = floatingOrder.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById || it in graphById } +
+        (tableById.keys + boxById.keys + pictureById.keys + pdfById.keys + recordingById.keys + graphById.keys).filterNot { it in floatingOrder.toSet() }
 
     withTransform({
         translate(pageViewport.offsetXPx, pageViewport.offsetYPx)
@@ -105,6 +109,9 @@ fun DrawScope.drawTextLayer(
             }
             recordingById[id]?.let { recording ->
                 drawIntoCanvas { recordings?.drawOne(it.nativeCanvas, recording, visiblePage) }
+            }
+            graphById[id]?.let { graph ->
+                drawIntoCanvas { graphs?.drawOne(it.nativeCanvas, graph, visiblePage) }
             }
         }
     }

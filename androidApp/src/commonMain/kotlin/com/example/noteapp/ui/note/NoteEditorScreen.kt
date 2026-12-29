@@ -229,6 +229,8 @@ fun NoteEditorScreen(
     var pageSheetForId by remember { mutableStateOf<ObjectId?>(null) }
     var recolouringSelection by remember { mutableStateOf(false) }
     var showTableSheet by remember { mutableStateOf(false) }
+    var showGraphSheet by remember { mutableStateOf(false) }
+    var graphToEdit by remember { mutableStateOf<ObjectId?>(null) }
     var showTemplates by remember { mutableStateOf(false) }
     var insertOpen by remember { mutableStateOf(false) }
     // The id, not the spec: the same lesson as the page setup sheet, which showed the page as it
@@ -600,6 +602,7 @@ fun NoteEditorScreen(
                                     // user to add rows one at a time was several taps for the
                                     // common case of knowing what you want.
                                     com.example.noteapp.ui.note.tools.InsertAction.TABLE -> showTableSheet = true
+                                    com.example.noteapp.ui.note.tools.InsertAction.GRAPH -> showGraphSheet = true
                                     com.example.noteapp.ui.note.tools.InsertAction.TEXT_BOX ->
                                         currentPage?.let { viewModel.addTextBoxAt(it.id, margin, margin) }
                                     com.example.noteapp.ui.note.tools.InsertAction.STICKY_NOTE ->
@@ -820,6 +823,13 @@ fun NoteEditorScreen(
                     )
                 }
 
+                if (textController != null) {
+                    val reachable = remember(textController, state.documentRevision, state.textCaretRevision, state.layout) {
+                        state.layout.pages.flatMap { textController.reachableGraphsOn(it.id) }
+                    }
+                    com.example.noteapp.ui.note.graph.GraphSliders(reachable, state.layout, { viewportState.viewport }, viewModel::beginObjectDrag, viewModel::setGraphValue)
+                }
+
                 // Handles for the box or table being edited: one to move it, one to resize it,
                 // and a chip per column and row border on a table.
                 //
@@ -853,7 +863,7 @@ fun NoteEditorScreen(
                                 setLocked = viewModel::setObjectLocked,
                                 openTableOptions = { tableOptionsFor = it },
                                 // The menu over the selection: Edit, Lock, Export, Delete.
-                                edit = { viewModel.toggleEditSelectedObject() },
+                                edit = { id -> if (viewModel.graphOf(id) != null) graphToEdit = id else viewModel.toggleEditSelectedObject() },
                                 delete = viewModel::deleteObject,
                                 exportPng = viewModel::exportTableAsPng,
                                 exportSpreadsheet = viewModel::exportTableAsSpreadsheet,
@@ -1114,6 +1124,34 @@ fun NoteEditorScreen(
                 }
             },
             onDismiss = { showTableSheet = false },
+        )
+    }
+
+    if (showGraphSheet) {
+        val margin = com.example.noteapp.ui.note.text.TextFrameCache.BODY_MARGIN_POINTS
+        com.example.noteapp.ui.note.graph.GraphSheet(
+            initial = null,
+            onSave = { spec ->
+                showGraphSheet = false
+                currentPage?.let { viewModel.addGraphAt(it.id, margin, margin, spec) }
+            },
+            onPicture = { spec ->
+                showGraphSheet = false
+                val page = currentPage?.id
+                if (page != null && !viewModel.addGraphPicture(page, margin, margin, spec)) imageMessage = appText(Res.string.picture_unusable)
+            },
+            onDismiss = { showGraphSheet = false },
+        )
+    }
+    graphToEdit?.let { id ->
+        // Gone meanwhile, on another device or by an undo: there is nothing left to edit.
+        val graph = remember(id) { viewModel.graphOf(id) }
+        if (graph == null) LaunchedEffect(id) { graphToEdit = null }
+        else com.example.noteapp.ui.note.graph.GraphSheet(
+            initial = graph,
+            onSave = { spec -> graphToEdit = null; viewModel.changeGraph(id, spec) },
+            onPicture = null,
+            onDismiss = { graphToEdit = null },
         )
     }
 

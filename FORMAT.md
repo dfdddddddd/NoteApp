@@ -286,6 +286,7 @@ the reducer: note properties are fields, pages are children.
 | `table` | A table. Holds `tableCell` children. |
 | `tableCell` | One cell, which holds `paragraph` children — so a cell is a small text frame. |
 | `image`, `pdfPage` | Pictures and imported PDF pages (milestone 6). |
+| `graph` | The graph of an equation, a child of its page in order with the pictures and text boxes there. Fields: `graph` (see §4.6), `transform`, `locked` and the text anchor, all as for a picture. |
 | `audioTrack` | A recording (milestone 8). Child of the note, or, once placed, of its page, in order with the pictures and text boxes there. Fields: `asset` (the file, Opus in Ogg), `audioDuration` (ms), `audioStartedAt` (wall clock), `audioColor`; and, when placed, `transform` (position and size in page points, as for a picture), `locked` and `anchor`. A track with no `asset` was never finished and is ignored. Written by earlier versions: `audioPage` (a reference to the page, with the track still a child of the note), which is turned into a child of that page when the note is opened, and `audioCollapsed`, which is ignored. |
 
 A **stroke** written while a recording ran also carries `audioTrack` (a reference to that track) and
@@ -419,6 +420,26 @@ have to be rewritten on every span change.
 Every cell exists from the moment the table is created. A cell that did not exist would have no
 identity, so two devices typing into "the empty cell at row 2, column 3" would create two of them
 and the table would gain a column.
+
+### 4.6 Graphs are stored as what they are of
+
+A `graph` object's `graph` field is a `json` value:
+
+```json
+{
+  "equation": "y = a x + b",
+  "sliders": { "a": { "value": 2.5, "from": -10, "to": 10 } },
+  "left": -10, "right": 10, "bottom": -10, "top": 10
+}
+```
+
+`equation` is what the person typed, not a parsed form of it: a reader that cannot read it shows the
+text and leaves it alone. `sliders` is keyed by the letter's LaTeX name (`a`, `\alpha`, `x_1`). A
+letter with no entry stands at 1, between -10 and 10; an entry whose letter is not in the equation is
+kept and ignored. The other four say which part of the plane is shown.
+
+No points and no picture are stored. An earlier version of the app does not know the type, so it draws
+nothing there, and keeps the object (§6.2).
 
 ---
 

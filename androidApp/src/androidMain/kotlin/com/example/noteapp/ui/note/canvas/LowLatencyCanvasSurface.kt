@@ -563,9 +563,10 @@ internal class LowLatencyCanvasRenderer(
         val pictureById = state.images?.imagesOn(page.id).orEmpty().associateBy { it.id }
         val pdfById = state.pdf?.placedOn(page.id).orEmpty().associateBy { it.id }
         val recordingById = state.recordings?.recordingsOn(page.id).orEmpty().associateBy { it.id }
+        val graphById = state.graphs?.graphsOn(page.id).orEmpty().associateBy { it.id }
         val order = state.floatingOrder(page.id)
-        val ordered = order.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById } +
-            (tableById.keys + boxById.keys + pictureById.keys + pdfById.keys + recordingById.keys).filterNot { it in order.toSet() }
+        val ordered = order.filter { it in tableById || it in boxById || it in pictureById || it in pdfById || it in recordingById || it in graphById } +
+            (tableById.keys + boxById.keys + pictureById.keys + pdfById.keys + recordingById.keys + graphById.keys).filterNot { it in order.toSet() }
 
         // The page's own text first, then everything that floats in its one stacking order - the
         // same order the Compose surface draws, so the two cannot disagree about what is in front.
@@ -580,6 +581,7 @@ internal class LowLatencyCanvasRenderer(
             pictureById[id]?.let { picture -> state.images?.drawOne(canvas, picture, pageVisible, pxPerPoint) }
             pdfById[id]?.let { placed -> state.pdf?.drawPlaced(canvas, placed, pxPerPoint, pageVisible) }
             recordingById[id]?.let { recording -> state.recordings?.drawOne(canvas, recording, pageVisible) }
+            graphById[id]?.let { graph -> state.graphs?.drawOne(canvas, graph, pageVisible) }
         }
     }
 

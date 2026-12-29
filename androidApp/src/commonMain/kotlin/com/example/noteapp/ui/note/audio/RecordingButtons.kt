@@ -90,7 +90,7 @@ fun RecordingButtons(
 }
 
 /** Lays this out exactly over [bounds] of [page], wherever the viewport has it. */
-private fun Modifier.over(bounds: RectPt, page: ObjectId, layout: CanvasLayout, viewportOf: () -> Viewport?): Modifier =
+internal fun Modifier.over(bounds: RectPt, page: ObjectId, layout: CanvasLayout, viewportOf: () -> Viewport?): Modifier =
     layout { measurable, constraints ->
         val viewport = viewportOf()
         val placed = layout.page(page)
