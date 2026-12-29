@@ -193,7 +193,7 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 **Tested, by automatic tests on a computer**
 
 - All tests of the maths part: 326 passed. 59 made-up problems without a formula go through the checker line by line.
-- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+- All tests of the Android app, with all seven steps together: 1145 passed.
 
 **Still to test**
 
