@@ -96,7 +96,7 @@ jobs:
           DEVICE: ${{ inputs.device || 'iPad Pro 13-inch' }}
         run: |
           brew install --quiet xcodegen
-          mkdir -p out && tar -C made -xzf made/app.tgz
+          mkdir -p out/pictures && export TEST_RUNNER_PICTURES="$PWD/out/pictures" && tar -C made -xzf made/app.tgz
           IPAD=$(xcrun simctl list devices available -j | python3 -c "
           import json, os, sys
           found = [d for r, ds in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in ds if d['name'].startswith(os.environ['DEVICE'])]
@@ -117,21 +117,16 @@ jobs:
           python3 iosApp/Tour/summary.py out/tour.log | tee out/summary.md
           cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
           grep -E '^TOUR (COUNT|END)|error: |Test Case.*(passed|failed)' out/tour.log | sort -u | cut -c1-400 | head -80 || true
-          xcrun xcresulttool export attachments --path iosApp/build/result.xcresult --output-path out/raw > /dev/null || true
-          python3 - << 'EOF'
-          import json, os, re, subprocess
-          os.makedirs('out/pictures', exist_ok=True)
-          try: tests = json.load(open('out/raw/manifest.json'))
-          except OSError: tests = []
-          for test in tests:
-              for a in test['attachments']:
-                  name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
-                  name = re.sub(r'[^A-Za-z0-9 ._-]', '', name).strip()[:110]
-                  subprocess.run(['sips', '-Z', '1100', '-s', 'format', 'jpeg', '-s', 'formatOptions', '60', 'out/raw/' + a['exportedFileName'], '--out', 'out/pictures/' + os.path.splitext(name)[0] + '.jpg'], stdout=subprocess.DEVNULL)
-          EOF
           find ~/Library/Logs/DiagnosticReports -name 'NoteApp*' -exec cp {} out/ \; || true
           ls out | head -30; ls out/pictures | wc -l
-          rm -rf out/raw
+          # Small ones in the log as well, for whoever sees only that. There is nothing on them but notes made by the tour.
+          echo "::group::Pictures"
+          for picture in out/pictures/*.jpg; do
+            [ -f "$picture" ] && echo "PICTURE $(basename "$picture" .jpg | tr ' ' '_') $(base64 -i "$picture" | tr -d '\n')"
+          done
+          echo "::endgroup::"
+          echo "::group::What the tour said"; grep '^TOUR ' out/tour.log | cut -c1-500 || true
+          echo "::endgroup::"
           exit $RESULT
       - uses: actions/upload-artifact@v4
         if: always()

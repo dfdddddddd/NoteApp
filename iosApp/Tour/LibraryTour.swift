@@ -19,6 +19,10 @@ final class LibraryTour: Tour {
         step("the library is there") { try library(); look() }
         step("the window for a new note") { try tap("New note"); _ = try see("Create"); look() }
         tryAll("new note", in: middleOfScreen.insetBy(dx: -90, dy: 0), except: ["Create", "Cancel", "New note from a PDF"], pushes: 4)
+        step("the window with the keyboard open") {
+            for _ in 0..<6 where !isThere("Name") { push(middleOfScreen, up: false) }
+            try type("A name", into: "Name"); look()
+        }
         step("leave it") { try tap("Cancel"); try gone("Create") }
         for (name, choices) in [
             ("Paged A5 landscape", ["A5", "Landscape", "Dotted"]), ("Endless sideways", ["Infinite scroll", "Scroll sideways", "Lined"]),

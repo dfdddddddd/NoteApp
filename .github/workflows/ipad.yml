@@ -90,8 +90,9 @@ jobs:
         timeout-minutes: 25
         run: ./gradlew :core:iosSimulatorArm64Test :androidApp:iosSimulatorArm64Test -Pnoteapp.enableIosTargets=true --continue --console=plain
 
+      # Also when a test has failed: what is wrong there need not be wrong in the app.
       - name: The app for a real iPad, not signed
-        if: steps.asked.outputs.what != 'tests'
+        if: "!cancelled() && steps.asked.outputs.what != 'tests'"
         timeout-minutes: 25
         run: |
           cd iosApp && mkdir -p build/app/Payload

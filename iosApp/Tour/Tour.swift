@@ -18,13 +18,16 @@ class Tour: XCTestCase {
     private var doing = "start"
     private var wrong: [String] = []
     private var failures = 0
-    private var pictures = 0
+    private static var pictures = 0
     private var seen = Set<String>()
     private(set) var screen = CGRect.zero
 
     var part: String { String(describing: Swift.type(of: self)) }
 
-    override func setUp() { continueAfterFailure = true }
+    /// Without its note the rest of a test would only say again and again that there is none.
+    private var stuck = false
+
+    override func setUp() { continueAfterFailure = true; stuck = false }
 
     /// What XCTest itself finds wrong belongs to the step that is being done.
     override func record(_ issue: XCTIssue) { wrong.append(issue.compactDescription) }
@@ -51,6 +54,7 @@ class Tour: XCTestCase {
     // MARK: Steps
 
     func step(_ name: String, _ body: () throws -> Void) {
+        if stuck { say("SKIPPED", name); return }
         doing = name
         wrong = []
         do { try body() } catch { wrong.append("\(error)") }
@@ -58,7 +62,10 @@ class Tour: XCTestCase {
             failures += 1
             say("FAILED", name, wrong.joined(separator: "; "))
             look("FAILED \(name)")
-            say("THERE", spots().filter { !$0.label.isEmpty }.map(\.label).suffix(90).joined(separator: " ¦ "))
+            // Each name once, and without the keyboard.
+            var names: [String] = []
+            for spot in spots() where spot.kind != .key && spot.label.count > 1 && !names.contains(spot.label) { names.append(spot.label) }
+            say("THERE", names.suffix(60).joined(separator: " ¦ "))
         }
     }
 
@@ -68,11 +75,15 @@ class Tour: XCTestCase {
     @discardableResult
     func look(_ name: String? = nil) -> UIImage {
         let shot = XCUIScreen.main.screenshot()
-        pictures += 1
-        let kept = XCTAttachment(image: shot.image, quality: .medium)
-        kept.name = String(format: "%@ %03d %@", part, pictures, name ?? doing)
-        kept.lifetime = .keepAlways
-        add(kept)
+        Tour.pictures += 1
+        // Written straight to the Mac's disk, which a simulated iPad can reach, and small enough for a log.
+        if let folder = ProcessInfo.processInfo.environment["PICTURES"] {
+            let name = String(format: "%@ %03d %@", part, Tour.pictures, name ?? doing).filter { $0.isLetter || $0.isNumber || " -_.".contains($0) }
+            let size = CGSize(width: 620, height: 620 * shot.image.size.height / shot.image.size.width)
+            let how = UIGraphicsImageRendererFormat(); how.scale = 1
+            let small = UIGraphicsImageRenderer(size: size, format: how).image { _ in shot.image.draw(in: CGRect(origin: .zero, size: size)) }
+            try? small.jpegData(compressionQuality: 0.5)?.write(to: URL(fileURLWithPath: "\(folder)/\(name.prefix(110)).jpg"))
+        }
         note(spots())
         return shot.image
     }
@@ -328,15 +339,20 @@ class Tour: XCTestCase {
 
     /// Makes a note of a name and leaves it open.
     func newNote(_ name: String, _ choices: [String] = []) throws {
+        stuck = true
         try library()
         if !isThere("New note") { try tap("library-scope-all") }
         try tap("New note")
         _ = try see("Create")
-        try type(name, into: "Name")
+        // Before the name is typed: with the keyboard there is little room left in the window.
         for choice in choices { try tap(choice, scrolling: middleOfScreen) }
+        if !choices.isEmpty { look("choices for \(name)") }
+        for _ in 0..<6 where !isThere("Name") { push(middleOfScreen, up: false) }
+        try type(name, into: "Name")
         try tap("Create")
         _ = try see("Lasso select", within: 15)
         pause(1)
+        stuck = false
     }
 
     func noteMenu(_ entry: String) throws {
