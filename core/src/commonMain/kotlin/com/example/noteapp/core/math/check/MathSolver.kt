@@ -162,6 +162,15 @@ enum class Step {
     PARTICULAR,
     /** Both of them together. */
     ADD_BOTH,
+    /** The equation for the letter that was put for something else. */
+    NEW_EQUATION,
+    /** What the slopes of the constants have to do when those may go along with x. */
+    VARY_CONSTANTS,
+    CONSTANT_SLOPES,
+    /** One equation for one of two functions. */
+    ONE_FUNCTION,
+    /** The other one, by way of the first. */
+    OTHER_FUNCTION,
     /** `n! / (k! (n - k)!)` */
     COUNT_WAYS,
     /** All numbers added up, by how many there are. */

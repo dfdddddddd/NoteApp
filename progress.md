@@ -132,3 +132,27 @@ Started 29 December 2026. Seven steps, each with its own pull request: algebra, 
 **Not working, or not there**
 
 - Ellipses are checked but not solved. No integrals along a path.
+
+#### 5. Differential equations (branch `claude/maths-differential`)
+
+**Done**
+
+- Letters before y: `x'' + ω² x = 0`, with a force on the right and with `x(0) = A`.
+- Up to the fifth order, with values at the start.
+- Constants that change (variation of constants), `u = y/x`, and equations with a power of y (Bernoulli).
+- Two equations that hold together, such as `x' = x + 2y, y' = 3x + 2y`.
+- Integrals of `1/cos x` and `1/sin x`, which these needed.
+
+**Tested, by automatic tests on a computer**
+
+- All tests of the maths part: 308 passed. About 110 made-up problems go through the checker line by line.
+- The app's tests of the maths panel and of the languages: 28 passed. The rest of the app's tests were not run for this step.
+
+**Still to test**
+
+- On a real device with handwriting: `y'''`, dots over a letter, `C₁'`.
+
+**Not working, or not there**
+
+- Damping with letters only (`x'' + 2δ x' + ω² x = 0`), because the app cannot know which letter is greater. With numbers it works.
+- Equations written with dx and dy from the start, three or more functions, the Laplace transform.

@@ -73,6 +73,8 @@ internal class Integrals(private val taken: Set<String>) {
                     "sin" to Rational.ONE -> -f("cos")
                     "cos" to Rational.ONE -> f("sin")
                     "cos" to r(-2) -> f("tan")
+                    "cos" to r(-1) -> ln(f("cos").power(r(-1)) + f("tan"))
+                    "sin" to r(-1) -> ln(Form.function("tan", atom.of * Rational.of(1, 2)))
                     "sin" to r(-2) -> -f("cot")
                     "tan" to Rational.ONE, "tg" to Rational.ONE -> -ln(f("cos"))
                     "cot" to Rational.ONE, "cotg" to Rational.ONE -> ln(f("sin"))

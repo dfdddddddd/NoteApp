@@ -250,6 +250,7 @@ private fun text(step: Step): StringResource = when (step) {
     Step.DOMAIN -> Res.string.maths_step_domain
     Step.SAME_AT -> Res.string.maths_step_same_at
     Step.ELIMINATE -> Res.string.maths_step_eliminate
+    Step.OTHER_FUNCTION -> Res.string.maths_step_other_function
     Step.SUBSTITUTE -> Res.string.maths_step_substitute
     Step.RESULT -> Res.string.maths_step_result
     Step.ABOUT -> Res.string.maths_step_about
@@ -316,6 +317,10 @@ private fun text(step: Step): StringResource = when (step) {
     Step.WITHOUT_RIGHT_SIDE -> Res.string.maths_step_without_right_side
     Step.PARTICULAR -> Res.string.maths_step_particular
     Step.ADD_BOTH -> Res.string.maths_step_add_both
+    Step.NEW_EQUATION -> Res.string.maths_step_new_equation
+    Step.VARY_CONSTANTS -> Res.string.maths_step_vary_constants
+    Step.CONSTANT_SLOPES -> Res.string.maths_step_constant_slopes
+    Step.ONE_FUNCTION -> Res.string.maths_step_one_function
     Step.COUNT_WAYS -> Res.string.maths_step_count_ways
     Step.MEAN -> Res.string.maths_step_mean
     Step.MEDIAN -> Res.string.maths_step_median

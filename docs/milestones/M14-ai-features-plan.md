@@ -398,8 +398,15 @@ function and its slope stand, or its second slope, written as `y'`, `dy/dx` or w
 those of the second with numbers before y; there the right side may be made of powers of x, e^(kx), sines and cosines. Values that are
 given decide the constants. Only what the checker has nothing against is shown.
 
-**Not built:** the harmonic oscillator with letters (`x'' + ω² x = 0`) is checked but not solved; variation of constants, substitutions
-such as `u = y/x`, systems, anything above the second order.
+Also solved, up to the fifth order: letters before y (`x'' + ω² x = 0`; letters count as positive), roots of the characteristic equation by
+factors, and by letting the constants change with x where the right side is something like `1/cos x`. `u = y/x` and `z = y^(1 - n)` are put in
+where that helps. Two equations that hold together (`DifferentialSystems.kt`) become one of the second order for one of the functions.
+
+The checker takes any `u = …` or `y = u x` as a new letter, and holds the lines with it against points of the plane, where the first equation
+says what the slope is. `C_1' = …` is held against what the constants have to do.
+
+**Not built:** letters whose sizes decide whether it swings (`x'' + 2δ x' + ω² x = 0`), an equation written with dx and dy from the start,
+letters before x' and y' in a system, three and more functions, series and the Laplace transform.
 
 ### 8.12 Probability and statistics
 

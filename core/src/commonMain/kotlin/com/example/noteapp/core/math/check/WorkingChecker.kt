@@ -67,8 +67,9 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
         private val rows = if (lines.any { line -> line != null && line.has { it is MathExpr.Matrix && it.bar != null } }) RowsWorking(lines, meaning) else null
         private val quantities = lines.filterNotNull().let { all -> if (QuantityMeaning.isAbout(all)) Quantities(meaning, all) else null }
         private val complex = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && ComplexMeaning.isAbout(all)) ComplexWorking(isUnitKnown || all.any { ComplexFunctions.isWaved(it) }) else null }
-        private val slopes = if (matrices == null && quantities == null) Slopes.find(lines.filterNotNull())?.let { DifferentialEquations(it, isUnitKnown) } else null
-        private val statistics = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && complex == null && slopes == null && StatisticsMeaning.isAbout(all)) try { Statistics(all) } catch (_: Unclear) { null } else null }
+        private val flow = if (quantities == null) Flow.find(lines.filterNotNull())?.let { FlowWorking(it, isUnitKnown) } else null
+        private val slopes = if (flow == null && matrices == null && quantities == null) Slopes.find(lines.filterNotNull())?.let { DifferentialEquations(it, isUnitKnown) } else null
+        private val statistics = lines.filterNotNull().let { all -> if (matrices == null && quantities == null && complex == null && flow == null && slopes == null && StatisticsMeaning.isAbout(all)) try { Statistics(all) } catch (_: Unclear) { null } else null }
         /** What the next line has to follow from. */
         private var last: Line? = null
         /** The last line that has exactly the solutions of the first. Differs from [last] once some have come in. */
@@ -147,6 +148,7 @@ class WorkingChecker(/** What a number is that has no degree sign: see [AngleUni
         private fun checked(at: Int, expr: MathExpr): LineCheck {
             val before = last
             quantities?.next(at, expr)?.let { end = null; forget(); return it }
+            if (flow != null) return flow.next(at, expr)
             if (slopes != null) return slopes.next(at, expr)
             if (complex != null) return complex.next(at, expr)
             if (statistics != null) return statistics.next(at, expr)

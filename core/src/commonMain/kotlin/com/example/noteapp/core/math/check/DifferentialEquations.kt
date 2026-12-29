@@ -14,8 +14,8 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
-/** Reads `y'`, `dy/dx` and `dy` of a [function] that is looked for, along [along], as letters of their own. */
-internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol) {
+/** Reads `y'`, `dy/dx` and `dy` of a [function] that is looked for, along [along], as letters of their own. [also] is another one that may stand beside it. */
+internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol, private val also: Slopes? = null) {
     val y = MathPrinter.latex(function)
     val x = MathPrinter.latex(along)
     /** `(y e^x)'`, by what stands for it. */
@@ -32,6 +32,7 @@ internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol)
 
     private fun rewritten(expr: MathExpr): MathExpr {
         order(expr)?.let { return if (it == 0) function else slope(it) }
+        also?.order(expr)?.let { return if (it == 0) also.function else also.slope(it) }
         return when (expr) {
             is MathExpr.Differential -> differential(expr.of)?.takeIf { expr.order == null } ?: throw Unclear()
             is MathExpr.Integral -> {
@@ -79,9 +80,14 @@ internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol)
         private val DY = MathExpr.Subscript(MathExpr.Symbol("d"), MathExpr.Number("911"))
         private val DX = MathExpr.Subscript(MathExpr.Symbol("d"), MathExpr.Number("912"))
 
+        /** Beyond this nobody solves them by hand. */
+        const val HIGHEST = 5
+
         /** Of which letter it is a slope, and how often. */
         fun orderOf(expr: MathExpr): Pair<MathExpr.Symbol, Int>? = when {
             expr is Postfix && expr.sign == Postfix.Sign.PRIME -> orderOf(expr.body)?.let { it.first to it.second + 1 } ?: (expr.body as? MathExpr.Symbol)?.let { it to 1 }
+            // `y^{(4)}`
+            expr is MathExpr.Power && expr.base is MathExpr.Symbol && (expr.exponent as? MathExpr.Group)?.open == Bracket.ROUND -> ((expr.exponent as MathExpr.Group).body as? MathExpr.Number)?.digits?.toIntOrNull()?.takeIf { it in 3..HIGHEST }?.let { expr.base to it }
             expr is MathExpr.Accent && expr.body is MathExpr.Symbol -> when (expr.kind) { MathExpr.Accent.Kind.DOT -> expr.body to 1; MathExpr.Accent.Kind.TWO_DOTS -> expr.body to 2; else -> null }
             expr is MathExpr.Fraction && expr.over is MathExpr.Differential && expr.over.of is MathExpr.Symbol -> {
                 val order = expr.over.order?.let { (it as? MathExpr.Number)?.digits?.toIntOrNull() } ?: 1
@@ -90,7 +96,7 @@ internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol)
             }
             else -> null
         }
-        private fun alongOf(expr: MathExpr): MathExpr.Symbol? = (expr as? MathExpr.Fraction)?.let { if (it.under is MathExpr.Power) it.under.base else it.under }?.let { (it as? MathExpr.Differential)?.of as? MathExpr.Symbol }
+        fun alongOf(expr: MathExpr): MathExpr.Symbol? = (expr as? MathExpr.Fraction)?.let { if (it.under is MathExpr.Power) it.under.base else it.under }?.let { (it as? MathExpr.Differential)?.of as? MathExpr.Symbol }
 
         /**
          * What is looked for in [lines], when they begin with an equation for a function: one in which both it and its slope are, or
@@ -112,7 +118,7 @@ internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol)
                 if (line.has { it is MathExpr.Integral }) return null
                 val (function, _) = orderOf(slopes[0])!!
                 val order = slopes.maxOf { orderOf(it)!!.second }
-                if (order > 2 || slopes.any { orderOf(it)!!.first != function } || (line as? MathExpr.Relation)?.takeIf { it.first != null && it.links.size == 1 && it.links[0].sign == Sign.EQUAL } == null) return null
+                if (order > HIGHEST || slopes.any { orderOf(it)!!.first != function } || (line as? MathExpr.Relation)?.takeIf { it.first != null && it.links.size == 1 && it.links[0].sign == Sign.EQUAL } == null) return null
                 var isPlain = false
                 fun plain(expr: MathExpr) { if (expr == function) isPlain = true; if (orderOf(expr) == null) expr.parts.forEach(::plain) }
                 plain(line)
@@ -121,7 +127,7 @@ internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol)
                 val found = Slopes(function, along)
                 if (found.called(line.first) != null) continue
                 val isFoundBelow = orderOf(line.first!!) != null && lines.drop(at + 1).any { found.bare((it as? MathExpr.Relation)?.first) == function }
-                return if ((isPlain || order == 2 || isAlone || isFoundBelow) && along != function) found else null
+                return if ((isPlain || order >= 2 || isAlone || isFoundBelow) && along != function) found else null
             }
             return null
         }
@@ -131,9 +137,9 @@ internal class Slopes(val function: MathExpr.Symbol, val along: MathExpr.Symbol)
 /** `F(x, y, y', y'') = 0` */
 internal class SlopeEquation(val slopes: Slopes, val at: Int, val line: MathExpr.Relation) {
     val difference: Calc = Calc.difference(slopes.of(line.first!!), slopes.of(line.links.single().body))
-    val order: Int = (2 downTo 1).firstOrNull { slopes.name(it) in difference.vars } ?: 0
+    val order: Int = (Slopes.HIGHEST downTo 1).firstOrNull { slopes.name(it) in difference.vars } ?: 0
     /** Letters for numbers in it. */
-    val given: Set<String> = difference.vars - slopes.x - slopes.y - (1..2).map(slopes::name).toSet()
+    val given: Set<String> = difference.vars - slopes.x - slopes.y - (1..Slopes.HIGHEST).map(slopes::name).toSet()
 
     /** What the highest slope is where all the rest is [at]. Null where it is not to be had by dividing. */
     fun highest(at: Map<String, Double>): Double? {
@@ -158,6 +164,17 @@ internal class SlopeEquation(val slopes: Slopes, val at: Int, val line: MathExpr
         if (given.isNotEmpty() || first.zip(second).any { (a, b) -> !(abs(a - b) < 1e-9) }) null else first.map { value -> (1L..60L).firstNotNullOfOrNull { under -> (value * under).roundToLong().takeIf { abs(value * under - it) < 1e-9 }?.let { Rational.of(it, under) } } ?: return@lazy null }
     }
 
+    /** The numbers before y and its slopes, y first, and what is left without any of them. Letters may be in all of them. Null when they are not to the first power. */
+    val parts: Pair<List<Form>, Form>? by lazy {
+        val names = listOf(slopes.y) + (1..order).map(slopes::name)
+        try {
+            val all = Form.of(difference).expanded()
+            val rest = names.fold(all) { now, name -> now.with(name, Form.ZERO) }.expanded()
+            val by = names.map { one -> (names.fold(all) { now, name -> now.with(name, if (name == one) Form.ONE else Form.ZERO) } - rest).expanded() }
+            (by to rest).takeIf { names.none { name -> by.any { it.has(name) } } && (all - rest - Form.sum(by.zip(names) { a, name -> a * Form.letter(name) })).expanded().isZero }
+        } catch (_: OutOfReach) { null } catch (_: ArithmeticException) { null } catch (_: Unclear) { null }
+    }
+
     /** With 0 for y everywhere it is true. */
     val isHomogeneous: Boolean by lazy { SAMPLES.take(3).all { off(List(order + 1) { 0.0 }, given.associateWith { 1.3 } + (slopes.x to it)) < 1e-9 } }
 
@@ -179,31 +196,48 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
     private var equation: SlopeEquation? = null
     private var general: General? = null
     private val conditions = ArrayList<Condition>()
+    /** Something else put for a part of it. */
+    private var other: Other? = null
+    /** Numbers for the letters in what is given: `x(0) = A`. */
+    private val fixed = LinkedHashMap<String, Double>()
+    private fun fix(names: Collection<String>) { for (name in names) fixed.getOrPut(name) { SlopeEquation.SAMPLES[(3 * fixed.size + 1) % SlopeEquation.SAMPLES.size] * (1 + 0.13 * fixed.size) } }
+    private var varied: Varied? = null
     private val aside = ArrayList<Pair<Int, MathExpr>>()
     private val x get() = slopes.x
     private val y get() = slopes.y
 
+    /** Takes [line] for what is to be solved. */
+    fun begin(at: Int, line: MathExpr.Relation) { equation = SlopeEquation(slopes, at, line) }
+    fun given(at: Int, order: Int, where: Double, value: Double) { conditions.removeAll { it.order == order && it.where == where }; conditions += Condition(at, order, where, value) }
+    /** The last solution that was right, with all its constants or with the values that are given. */
+    var solution: Calc? = null
+        private set
+
     fun next(at: Int, line: MathExpr): LineCheck {
         if (line is MathExpr.Listing) {
             if (line.items.all { item -> (item as? MathExpr.Relation)?.first.let { slopes.called(it) != null || it != null && general?.constants?.contains(MathPrinter.latex(it)) == true } }) return line.items.map { next(at, it) }.let { all -> all.firstOrNull { it.verdict != Verdict.START } ?: all.last() }
+            if (varied != null && line.items.all { item -> item is MathExpr.Relation && (isOfVaried(item) || constantOf(item.first) != null) }) return line.items.map { next(at, it) }.let { all -> all.firstOrNull { it.verdict != Verdict.RIGHT } ?: all.last() }
             return besides(at, line)
         }
         if (line !is MathExpr.Relation || line.first == null || line.links.any { it.sign != Sign.EQUAL && it.sign != Sign.ABOUT }) throw Unclear()
         slopes.called(line.first)?.let { (order, where) -> return condition(at, line, order, where) }
         val now = equation ?: return SlopeEquation(slopes, at, line).let { if (it.order == 0) throw Unclear(); equation = it; LineCheck(Verdict.START) }
+        other(now, at, line)?.let { return it }
+        varied(now, at, line)?.let { return it }
         if (line.has { it is MathExpr.Differential && slopes.order(it) == null } && !line.has { slopes.order(it).let { order -> order != null && order > 0 } } || hasLoose(line)) return separated(now, at, line)
         val body = line.links.last().body
-        if (base(line.first) != null && slopes.order(line.first) != 0) return part(now, line)
+        if (base(line.first) != null && slopes.order(line.first) != 0) return part(now, at, line)
         if (slopes.bare(line.first) == slopes.function) return explicit(now, at, line, body)
         // `\lambda = \pm 2i`
-        if (aside.isNotEmpty() && line.has { it == MathExpr.Symbol("i") }) return besides(at, line)
+        if ((aside.isNotEmpty() || now.constants == null || now.order > 2) && line.has { it == MathExpr.Symbol("i") || it is Sum && it.terms.any { term -> term.sign == Sum.Sign.PLUS_MINUS } }) return besides(at, line)
         val vars = (listOf(line.first) + line.links.map { it.body }).flatMapTo(LinkedHashSet()) { slopes.of(it).vars }
-        if ((1..2).any { slopes.name(it) in vars }) return again(now, at, line)
+        if (hasSlope(vars)) return again(now, at, line)
         if (y in vars) return implicit(now, at, line)
-        if (vars.isNotEmpty() && general?.constants?.containsAll(vars) == true) return constant(line)
+        if (vars.isNotEmpty() && general?.constants?.let { all -> vars.any { it in all } && (all + fixed.keys + now.given).containsAll(vars) } == true) return constant(line)
         return besides(at, line)
     }
 
+    private fun hasSlope(vars: Set<String>) = (1..Slopes.HIGHEST).any { slopes.name(it) in vars }
     /** `y_p`, `y_1` */
     private fun base(of: MathExpr): MathExpr? = (of as? MathExpr.Subscript)?.base?.takeIf { it == slopes.function }
     /** `dy` read as d times y. */
@@ -229,13 +263,19 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
 
     private fun value(of: Calc, at: Map<String, Double>): Double? = try { with(SlopeEquation) { of.at(at.measured()) }.value.takeIf { it.isFinite() } } catch (_: OutOfReach) { null }
 
+    /** Whether all of them are the same number there. Null where one of them is none. */
+    private fun agree(sides: List<Calc>, at: Map<String, Double>, slack: Double): Boolean? {
+        val values = sides.map { value(it, at) ?: return null }
+        return values.zipWithNext().all { (a, b) -> isNear(a, b, slack) }
+    }
+
     // ------------------------------------------------------------- the equation written in another way
 
     private fun again(now: SlopeEquation, at: Int, line: MathExpr.Relation): LineCheck {
         val next = SlopeEquation(slopes, at, line.links.singleOrNull()?.let { line } ?: throw Unclear())
         if (next.order != now.order) return lower(now, at, line, next)
         if ((next.given - now.given).isNotEmpty()) throw Unclear()
-        fun isSame(other: SlopeEquation, than: SlopeEquation = now) = other.order == now.order && decided(samples(listOf(slopes.name(1))).asSequence().map { all -> than.highest(all)?.let { a -> other.highest(all)?.let { b -> isNear(a, b, slack(line)) } } })
+        fun isSame(other: SlopeEquation, than: SlopeEquation = now) = other.order == now.order && decided(samples((1 until now.order).map(slopes::name)).asSequence().map { all -> than.highest(all)?.let { a -> other.highest(all)?.let { b -> isNear(a, b, slack(line)) } } })
         if (isSame(next)) return LineCheck(Verdict.RIGHT, above = now.at)
         fun attempt(what: () -> Boolean) = try { what() } catch (_: Unclear) { false } catch (_: OutOfReach) { false }
         val slip = Slips.find(now.line, line, { attempt { isSame(SlopeEquation(slopes, at, it as MathExpr.Relation)) } }, { attempt { isSame(next, SlopeEquation(slopes, at, it as MathExpr.Relation)) } }) { false }
@@ -245,20 +285,20 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
     /** `y' = 3x^2 + C` where `y'' = 6x`, or the slope of a solution for a condition. */
     private fun lower(now: SlopeEquation, at: Int, line: MathExpr.Relation, next: SlopeEquation): LineCheck {
         val g = slopes.of(line.links[0].body)
-        if (slopes.order(line.first!!) != next.order || y in g.vars || (1..2).any { slopes.name(it) in g.vars }) throw Unclear()
+        if (slopes.order(line.first!!) != next.order || y in g.vars || hasSlope(g.vars)) throw Unclear()
         val known = general?.explicit
         if (known != null) {
-            if (next.order != 1) throw Unclear()
-            val slope = known.derivative(x)
+            val slope = (1..next.order).fold(known) { last, _ -> last.derivative(x) }
             if (!g.vars.all { it in known.vars || it == x }) throw Unclear()
             fun isIt(other: Calc) = decided(samples(known.vars).asSequence().map { all -> value(slope, all)?.let { a -> value(other, all)?.let { isNear(a, it, slack(line)) } } })
             if (isIt(g)) return LineCheck(Verdict.RIGHT, above = general!!.at)
             return wrong(line, general!!.at) { isIt(slopes.of(it)) }
         }
-        if (y in now.difference.vars || now.order != 2 || next.order != 1) throw Unclear()
-        fun solves(other: Calc) = other.derivative(x).let { slope -> decided(samples(other.vars).asSequence().map { all -> value(other, all)?.let { p -> value(slope, all)?.let { q -> now.off(listOf(0.0, p, q), all) < slack(line) } } }) }
+        if (y in now.difference.vars || (1 until now.order).any { slopes.name(it) in now.difference.vars }) throw Unclear()
+        val steps = now.order - next.order
+        fun solves(other: Calc) = (1..steps).fold(other) { last, _ -> last.derivative(x) }.let { slope -> decided(samples(other.vars).asSequence().map { all -> value(slope, all)?.let { now.off(List(now.order) { 0.0 } + it, all) < slack(line) } }) }
         if (!solves(g)) return wrong(line, now.at) { solves(slopes.of(it)) }
-        return LineCheck(if ((g.vars - now.given - x).isEmpty()) Verdict.NO_CONSTANT else Verdict.RIGHT, above = now.at)
+        return LineCheck(if ((g.vars - now.given - x).size < steps) Verdict.NO_CONSTANT else Verdict.RIGHT, above = now.at)
     }
 
     /** What is wrong with the right side of [line], for which [isRight] would say if it were not. */
@@ -303,7 +343,7 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
             val values = all.mapNotNull { value(it, at) }
             if (values.size < all.size) return@map null
             // The equation without what stands there for itself.
-            val rest = if (isWithout) with(SlopeEquation) { now.difference.at((at + (y to 0.0) + (1..2).associate { slopes.name(it) to 0.0 }).measured()) }.value else 0.0
+            val rest = if (isWithout) with(SlopeEquation) { now.difference.at((at + (y to 0.0) + (1..now.order).associate { slopes.name(it) to 0.0 }).measured()) }.value else 0.0
             if (rest == 0.0) now.off(values, at) < slack else abs(with(SlopeEquation) { now.difference.at((at + (y to values[0]) + (1..now.order).associate { slopes.name(it) to values[it] }).measured()) }.value - rest) / (1 + values.sumOf { abs(it) }) < slack
         })
     }
@@ -312,25 +352,29 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
         val sides = line.links.map { it.body }.filter { side -> !side.has { it is MathExpr.Integral } }
         if (sides.isEmpty() || sides.last() !== body) throw Unclear()
         val f = slopes.of(body)
-        if (y in f.vars || (1..2).any { slopes.name(it) in f.vars }) return implicit(now, at, line)
+        if (y in f.vars || hasSlope(f.vars)) return implicit(now, at, line)
         for ((a, b) in sides.zipWithNext()) {
             val (one, two) = slopes.of(a) to slopes.of(b)
             // `e^(x + C)` and `K e^x` are the same with another name for the number.
             if (one.vars == two.vars && !decided(samples(one.vars).asSequence().map { all -> value(one, all)?.let { p -> value(two, all)?.let { isNear(p, it, slack(line)) } } })) return LineCheck(Verdict.WRONG, part = b)
         }
-        val constants = (f.vars - x - now.given).toList()
+        val all = (f.vars - x - now.given).toList()
+        // The A of `x(0) = A` is no constant, unless it stands for one here as well.
+        val constants = (all - fixed.keys).takeIf { it.isEmpty() || it.size >= now.order } ?: all
         if (!solves(now, f, slack(line))) {
             // `y = e^(lambda x)` and `y = u x` are tried, and not found.
             if (constants.any { it in TRIED }) return LineCheck(Verdict.START)
-            if (!now.isHomogeneous && solves(now, f, slack(line), isWithout = true)) throw Unclear()
+            if (!now.isHomogeneous && solves(now, f, slack(line), isWithout = true)) { vary(at, now, f); throw Unclear() }
             return wrong(line, now.at) { solves(now, slopes.of(it), slack(line)) }
         }
         val isWhole = isWhole(now, f, constants)
-        if (constants.isNotEmpty() && isWhole) { general = General(at, Calc.difference(Calc.Var(y), f), f, constants); return LineCheck(Verdict.RIGHT, above = now.at) }
+        if (constants.isNotEmpty() && isWhole) { solution = f; general = General(at, Calc.difference(Calc.Var(y), f), f, constants); return LineCheck(Verdict.RIGHT, above = now.at) }
         if (conditions.size < now.order) return LineCheck(Verdict.NO_CONSTANT, above = now.at)
         if (constants.isNotEmpty()) throw Unclear()
         val slopesOfIt = (1..now.order).runningFold(f) { last, _ -> last.derivative(x) }
-        for (one in conditions) if (now.given.isEmpty() && !isNear(value(slopesOfIt[one.order], mapOf(x to one.where)) ?: throw Unclear(), one.value, slack(line))) return LineCheck(Verdict.WRONG, null, body, one.at)
+        fix(now.given)
+        for (one in conditions) if (!isNear(value(slopesOfIt[one.order], fixed + (x to one.where)) ?: throw Unclear(), one.value, slack(line))) return LineCheck(Verdict.WRONG, null, body, one.at)
+        solution = f
         return LineCheck(Verdict.RIGHT, above = now.at)
     }
 
@@ -340,18 +384,32 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
         val all = samples(f.vars)
         val by = constants.map { f.derivative(it) }
         if (now.order == 1) return by.any { slope -> all.any { at -> value(slope, at)?.let { abs(it) > 1e-9 } == true } }
-        return by.indices.any { i -> (0 until i).any { j -> all.any { at ->
-            val other = at + (x to at.getValue(x) + 0.5)
-            val (a, b, c, d) = listOf(value(by[i], at), value(by[j], at), value(by[i], other), value(by[j], other)).map { it ?: return@any false }
-            abs(a * d - b * c) > 1e-7 * (abs(a * d) + abs(b * c))
-        } } }
+        // They are apart when no row of them, each at another place, is made of the ones before it.
+        return all.any { at ->
+            val rows = (0 until now.order + 2).map { k -> by.map { value(it, at + (x to at.getValue(x) * (0.6 + 0.35 * k))) ?: return@any false } }
+            rank(rows) >= now.order
+        }
+    }
+
+    private fun rank(of: List<List<Double>>): Int {
+        val rows = of.map { row -> row.toDoubleArray().also { all -> val size = all.maxOf { abs(it) }; if (size > 0) for (i in all.indices) all[i] /= size } }.toMutableList()
+        var rank = 0
+        for (column in rows[0].indices) {
+            val row = rows.maxByOrNull { abs(it[column]) }?.takeIf { abs(it[column]) > 1e-6 } ?: continue
+            rows.remove(row); rank++
+            for (other in rows) { val by = other[column] / row[column]; for (i in other.indices) other[i] -= by * row[i] }
+            if (rows.isEmpty()) break
+        }
+        return rank
     }
 
     /** `y_p = 2x`: one of the solutions, or of those of the equation with 0 on its right. */
-    private fun part(now: SlopeEquation, line: MathExpr.Relation): LineCheck {
+    private fun part(now: SlopeEquation, at: Int, line: MathExpr.Relation): LineCheck {
         val f = slopes.of(line.links.last().body)
         if (y in f.vars) throw Unclear()
-        return if (solves(now, f, slack(line)) || solves(now, f, slack(line), isWithout = true)) LineCheck(Verdict.RIGHT, above = now.at) else throw Unclear()
+        val isWithout = !solves(now, f, slack(line)) && solves(now, f, slack(line), isWithout = true)
+        if (isWithout) vary(at, now, f)
+        return if (isWithout || solves(now, f, slack(line))) LineCheck(Verdict.RIGHT, above = now.at) else throw Unclear()
     }
 
     /** `ln|y| = x^2 + C` */
@@ -377,7 +435,7 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
         }
         if (constants.isNotEmpty()) { general = General(at, g, null, constants); return LineCheck(Verdict.RIGHT, above = now.at) }
         val known = conditions.firstOrNull() ?: return LineCheck(Verdict.NO_CONSTANT, above = now.at)
-        return if (abs(value(g, mapOf(x to known.where, y to known.value)) ?: throw Unclear()) < slack(line) * 10) LineCheck(Verdict.RIGHT, above = now.at) else LineCheck(Verdict.WRONG, above = known.at)
+        return if (abs(value(g, fixed + mapOf(x to known.where, y to known.value)) ?: throw Unclear()) < slack(line) * 10) LineCheck(Verdict.RIGHT, above = now.at) else LineCheck(Verdict.WRONG, above = known.at)
     }
 
     /** Where [of] is 0, looking outwards from there. */
@@ -407,7 +465,9 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
         }
         val worth = slopes.of(line.links[0].body)
         if (old != null && worth.vars.isNotEmpty()) return constant(line, old)
-        val value = value(worth, emptyMap()) ?: throw Unclear()
+        if (x in worth.vars || y in worth.vars || general?.constants?.any { it in worth.vars } == true) throw Unclear()
+        fix(equation?.given.orEmpty() + worth.vars)
+        val value = value(worth, fixed) ?: throw Unclear()
         if (old != null && isNear(old.value, value, 1e-9)) return LineCheck(Verdict.RIGHT, above = old.at)
         if (old != null) conditions.remove(old)
         conditions += Condition(at, order, place, value)
@@ -418,10 +478,11 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
     private fun constant(line: MathExpr.Relation, by: Condition? = null): LineCheck {
         val from = general ?: throw Unclear()
         val now = equation!!
-        if (conditions.size < now.order || now.given.isNotEmpty()) throw Unclear()
+        if (conditions.size < now.order || from.constants.any { it in fixed }) throw Unclear()
+        fix(now.given)
         val found = constants(from, now.order) ?: throw Unclear()
         val sides = (if (by == null) listOf(line.first!!) else emptyList()) + line.links.map { it.body }
-        val values = listOfNotNull(by?.value) + sides.map { value(slopes.of(it), found) ?: throw Unclear() }
+        val values = listOfNotNull(by?.value) + sides.map { value(slopes.of(it), fixed + found) ?: throw Unclear() }
         val above = by?.at ?: conditions.last().at
         for ((i, pair) in values.zipWithNext().withIndex()) if (!isNear(pair.first, pair.second, slack(line))) return LineCheck(Verdict.WRONG, null, sides[if (by == null) i + 1 else i], above)
         return LineCheck(Verdict.RIGHT, above = above)
@@ -431,31 +492,41 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
         val names = from.constants
         if (names.size == 1) {
             val one = conditions.firstOrNull { it.order == 0 } ?: return null
-            val at = mapOf(x to one.where, y to one.value)
+            val at = fixed + mapOf(x to one.where, y to one.value)
             fun off(c: Double) = value(from.left, at + (names[0] to c))
             val (a, b, c) = listOf(off(0.0), off(1.0), off(3.0))
             if (a != null && b != null && c != null && abs(a + 3 * (b - a) - c) < 1e-9 * (1 + abs(c)) && abs(b - a) > 1e-9) return mapOf(names[0] to -a / (b - a))
             return root(::off)?.let { mapOf(names[0] to it) }
         }
-        if (names.size != 2 || order != 2 || from.explicit == null) return null
-        val f = listOf(from.explicit, from.explicit.derivative(x))
-        // Two equations, each with the two numbers to the first power.
-        val rows = conditions.takeLast(2).map { one ->
-            fun at(p: Double, q: Double) = value(f[one.order], mapOf(x to one.where, names[0] to p, names[1] to q))
-            val rest = at(0.0, 0.0) ?: return null
-            listOf((at(1.0, 0.0) ?: return null) - rest, (at(0.0, 1.0) ?: return null) - rest, one.value - rest)
+        if (names.size != order || from.explicit == null) return null
+        val f = (1 until order).runningFold(from.explicit) { last, _ -> last.derivative(x) }
+        // As many equations as numbers, each with them to the first power.
+        val rows = conditions.takeLast(order).map { one ->
+            fun at(which: String?) = value(f[one.order], fixed + names.associateWith { if (it == which) 1.0 else 0.0 } + (x to one.where))
+            val rest = at(null) ?: return null
+            names.map { (at(it) ?: return null) - rest } + (one.value - rest)
         }
-        val (a, b) = rows
-        val under = a[0] * b[1] - a[1] * b[0]
-        if (abs(under) < 1e-9) return null
-        return mapOf(names[0] to (a[2] * b[1] - a[1] * b[2]) / under, names[1] to (a[0] * b[2] - a[2] * b[0]) / under)
+        return solved(rows)?.let { names.zip(it).toMap() }
+    }
+
+    /** Null when there is not exactly one solution. */
+    private fun solved(rows: List<List<Double>>): List<Double>? {
+        val all = rows.map { it.toDoubleArray() }.toMutableList()
+        for (i in all.indices) {
+            val at = (i until all.size).maxBy { abs(all[it][i]) }.takeIf { abs(all[it][i]) > 1e-9 } ?: return null
+            all[i] = all[at].also { all[at] = all[i] }
+            for ((j, other) in all.withIndex()) if (j != i) { val by = other[i] / all[i][i]; for (k in other.indices) other[k] -= by * all[i][k] }
+        }
+        return all.mapIndexed { i, row -> row.last() / row[i] }
     }
 
     // --------------------------------------------------------------------- the equation for lambda
 
     /** Lines about one other letter: the characteristic equation, and how it is solved. */
     private fun besides(at: Int, line: MathExpr): LineCheck {
-        val all = equation?.constants ?: throw Unclear()
+        val now = equation ?: throw Unclear()
+        if (now.constants == null || now.order > 2) return ofLetters(now, line)
+        val all = now.constants!!
         fun letters(of: MathExpr): Set<String> = when (of) { is MathExpr.Symbol -> if (of.name in setOf("i", "e", "pi")) emptySet() else setOf(MathPrinter.latex(of)); is MathExpr.Subscript -> letters(of.base); else -> of.parts.flatMapTo(HashSet(), ::letters) }
         val letter = letters(line).singleOrNull()?.takeIf { it != x && it != y } ?: throw Unclear()
         if (aside.isEmpty()) {
@@ -470,7 +541,140 @@ internal class DifferentialEquations(private val slopes: Slopes, private val isU
         return LineCheck(check.verdict, check.slip, check.part, above, check.partAbove?.takeIf { check.above != 0 }, check.solutions, check.instead)
     }
 
+    /** The same where letters stand before y, or above the second order: every solution is held against the equation for lambda. */
+    private fun ofLetters(now: SlopeEquation, line: MathExpr): LineCheck {
+        val (by, _) = now.parts?.takeIf { (by, _) -> by.none { it.has(x) } } ?: throw Unclear()
+        val given = now.given.withIndex().associate { (i, name) -> name to SlopeEquation.SAMPLES[(2 * i + 3) % SlopeEquation.SAMPLES.size] }
+        val numbers = by.map { form -> value(slopes.of(form.written()), given) ?: throw Unclear() }
+        val meaning = ComplexMeaning(true)
+        val letters = given.mapValues { Complex(it.value, 0.0) }
+        fun relation(one: MathExpr) = (one as? MathExpr.Relation)?.takeIf { it.first != null && it.links.size == 1 } ?: throw Unclear()
+        val items = (if (line is MathExpr.Listing) line.items else listOf(line)).map(::relation)
+        fun isRoot(of: Complex): Boolean {
+            val terms = numbers.runningFold(Complex(1.0, 0.0)) { power, _ -> power.times(of) }.zip(numbers) { power, by -> power.times(Complex(by, 0.0)) }
+            val size = terms.sumOf { it.size }
+            return terms.reduce { a, b -> a + b }.let { it.size } <= slack(line) * 10 * max(1.0, size)
+        }
+        for (one in items) {
+            val first = one.first!!
+            val side = one.links[0].body
+            if (first == MathExpr.Symbol("D")) { if (now.order != 2) throw Unclear(); if (!isNear(meaning.of(side, letters).re, numbers[1] * numbers[1] - 4 * numbers[2] * numbers[0], slack(line))) return LineCheck(Verdict.WRONG, part = side, above = now.at); continue }
+            val name = if (first is MathExpr.Subscript) first.base else first
+            val isFound = name is MathExpr.Symbol && MathPrinter.latex(name).let { it != y && it != x && it !in now.given && it !in general?.constants.orEmpty() } && !side.has { it == name }
+            if (isFound) { if (!ComplexMeaning.choices(side).all { isRoot(meaning.of(it, letters)) }) return LineCheck(Verdict.WRONG, part = side, above = now.at); continue }
+            // The roots of the one solve the other, and nothing else does.
+            var letter: String? = null
+            one.has { if (it is MathExpr.Symbol && MathPrinter.latex(it).let { at -> at !in now.given && at !in setOf("i", "e", "\\pi") }) letter = MathPrinter.latex(it); false }
+            val unknown = letter?.takeIf { it != x && it != y } ?: throw Unclear()
+            fun off(at: Complex) = (letters + (unknown to at)).let { meaning.of(first, it) - meaning.of(side, it) }
+            val roots = ComplexWorking.rootsOf(numbers.map { Complex(it, 0.0) })
+            val isRight = roots.all { root -> off(root).let { it.size } < 1e-5 * (1 + numbers.sumOf { abs(it) }) } &&
+                SlopeEquation.SAMPLES.all { at -> Complex(at, 0.31).let { off(it).let { all -> all.size } > 1e-6 || isRoot(it) } }
+            if (!isRight) return LineCheck(Verdict.WRONG, above = now.at)
+        }
+        return LineCheck(Verdict.RIGHT, above = now.at)
+    }
+
+    // ------------------------------------------------------------- something else put for a part of it
+
+    /** @param by `y/x` for `u = y/x`, or `u x` when [isTurned] says that y was given by u. */
+    private class Other(val at: Int, val slopes: Slopes, val both: Slopes, val by: Calc, val isTurned: Boolean) { var working: DifferentialEquations? = null; val conditions = ArrayList<Condition>() }
+
+    private fun other(now: SlopeEquation, at: Int, line: MathExpr.Relation): LineCheck? {
+        if (now.order != 1) return null
+        val it = other
+        if (it == null) {
+            val body = line.links.singleOrNull()?.body ?: return null
+            val first = line.first as? MathExpr.Symbol ?: return null
+            if (line.has { one -> slopes.order(one).let { order -> order != null && order > 0 } || one is MathExpr.Differential || one is MathExpr.Integral }) return null
+            val f = slopes.of(body)
+            val isTurned = first == slopes.function
+            val name = if (isTurned) (f.vars - x - now.given).singleOrNull()?.takeIf { it in PUT }?.let { MathExpr.Symbol(it) } ?: return null else first
+            if (!isTurned && (first == slopes.along || y !in f.vars || MathPrinter.latex(first) in now.given || (f.vars - x - y - now.given).isNotEmpty())) return null
+            val new = Slopes(name, slopes.along)
+            other = Other(at, new, Slopes(slopes.function, slopes.along, new), f, isTurned)
+            return LineCheck(Verdict.START)
+        }
+        // `C = 2` belongs to the solution that was found last.
+        it.working?.takeIf { working -> general == null && !line.has { one -> one == it.slopes.function || one == slopes.function || one == slopes.along } && working.general != null }?.let { working -> return working.next(at, line) }
+        if (!line.has { one -> one == it.slopes.function }) return null
+        it.slopes.called(line.first)?.let { (order, where) ->
+            if (order != 0 || it.isTurned || line.links.size != 1) throw Unclear()
+            val place = value(slopes.of(where), emptyMap()) ?: throw Unclear()
+            val from = conditions.firstOrNull { one -> one.order == 0 && one.where == place } ?: throw Unclear()
+            val worth = value(it.by, mapOf(x to place, y to from.value)) ?: throw Unclear()
+            if (!isNear(worth, value(slopes.of(line.links[0].body), emptyMap()) ?: throw Unclear(), slack(line))) return LineCheck(Verdict.WRONG, part = line.links[0].body, above = from.at)
+            it.conditions += Condition(at, 0, place, worth)
+            it.working?.given(at, 0, place, worth)
+            return LineCheck(Verdict.RIGHT, above = from.at)
+        }
+        val isAboutBoth = line.has { one -> one == slopes.function }
+        it.working?.takeIf { !isAboutBoth }?.let { working -> return working.next(at, line) }
+        // At points of the plane, with the slope that the equation gives there.
+        val u = it.slopes.y
+        val points = samples(listOf(u)).mapNotNull { all ->
+            val start = if (it.isTurned) all + (y to (value(it.by, all) ?: return@mapNotNull null)) else all + (u to (value(it.by, all) ?: return@mapNotNull null))
+            val slope = now.highest(start) ?: return@mapNotNull null
+            val along = value(it.by.derivative(x), start) ?: return@mapNotNull null
+            val across = value(it.by.derivative(if (it.isTurned) u else y), start) ?: return@mapNotNull null
+            if (it.isTurned && abs(across) < 1e-9) null else start + (slopes.name(1) to slope) + (it.slopes.name(1) to if (it.isTurned) (slope - along) / across else along + across * slope)
+        }
+        val sides = (listOf(line.first!!) + line.links.map { one -> one.body }).map(it.both::of)
+        if (sides.any { side -> !points.first().keys.containsAll(side.vars) }) throw Unclear()
+        fun isRight(sides: List<Calc>) = decided(points.asSequence().map { all -> agree(sides, all, slack(line)) })
+        if (!isRight(sides)) return LineCheck(Verdict.WRONG, above = it.at)
+        if (!isAboutBoth && line.links.size == 1 && sides.any { side -> it.slopes.name(1) in side.vars }) it.working = DifferentialEquations(it.slopes, isUnitKnown).also { working -> working.begin(at, line); it.conditions.forEach { one -> working.given(one.at, one.order, one.where, one.value) } }
+        return LineCheck(Verdict.RIGHT, above = now.at)
+    }
+
+    // ------------------------------------------------------------------------ constants that change
+
+    /** @param f the solution with 0 on the right, in which the [constants] now go along with x. */
+    private class Varied(val at: Int, val constants: List<String>, val by: List<Calc>)
+
+    private fun vary(at: Int, now: SlopeEquation, f: Calc) {
+        val constants = (f.vars - x - now.given).toList()
+        if (constants.size == now.order && isWhole(now, f, constants)) varied = Varied(at, constants, constants.map { f.derivative(it) })
+    }
+    private fun constantOf(of: MathExpr?): String? = varied?.constants?.firstOrNull { it == of?.let(MathPrinter::latex) }
+    private fun changing(of: MathExpr): String? = (of as? Postfix)?.takeIf { it.sign == Postfix.Sign.PRIME }?.let { constantOf(it.body) }
+    private fun isOfVaried(line: MathExpr) = line.has { changing(it) != null }
+
+    /** What the slopes of the constants are at a place. */
+    private fun changes(now: SlopeEquation, all: Map<String, Double>): List<Double>? {
+        val by = varied!!.by
+        val zero = all + (y to 0.0) + (1..now.order).associate { slopes.name(it) to 0.0 }
+        val rest = value(now.difference, zero) ?: return null
+        val lead = (value(now.difference, zero + (slopes.name(now.order) to 1.0)) ?: return null) - rest
+        val rows = (0 until now.order).map { k -> by.map { one -> value((1..k).fold(one) { last, _ -> last.derivative(x) }, all) ?: return null } + if (k == now.order - 1) -rest / lead else 0.0 }
+        return solved(rows)
+    }
+
+    /** `C_1' cos x + C_2' sin x = 0`, `C_1' = -tan x` and `C_1 = ln|cos x|` */
+    private fun varied(now: SlopeEquation, at: Int, line: MathExpr.Relation): LineCheck? {
+        val it = varied ?: return null
+        if (isOfVaried(line)) {
+            fun name(i: Int) = MathExpr.Subscript(MathExpr.Symbol("q"), MathExpr.Number("97$i"))
+            fun put(of: MathExpr): MathExpr = changing(of)?.let { one -> name(it.constants.indexOf(one)) } ?: of.rebuilt(::put)
+            val sides = (listOf(line.first!!) + line.links.map { one -> one.body }).filter { side -> !side.has { it is MathExpr.Integral } }.map { side -> slopes.of(put(side)) }
+            val names = it.constants.indices.map { i -> MathPrinter.latex(name(i)) }
+            if (sides.any { side -> (side.vars - x - now.given - names.toSet()).isNotEmpty() }) throw Unclear()
+            val isRight = decided(samples(emptyList()).asSequence().map { all -> changes(now, all)?.let { found -> (all + names.zip(found)).let { here -> agree(sides, here, slack(line)) } } })
+            return LineCheck(if (isRight) Verdict.RIGHT else Verdict.WRONG, above = it.at)
+        }
+        val i = it.constants.indexOf(constantOf(line.first) ?: return null)
+        if (general != null) return null
+        val f = slopes.of(line.links.last().body)
+        if (x !in f.vars) return null
+        if (line.links.last().body.has { one -> one is MathExpr.Integral }) throw Unclear()
+        val slope = f.derivative(x)
+        val isRight = decided(samples(f.vars).asSequence().map { all -> value(slope, all)?.let { a -> changes(now, all)?.let { found -> isNear(a, found[i], slack(line)) } } })
+        return LineCheck(if (isRight) Verdict.RIGHT else Verdict.WRONG, above = it.at)
+    }
+
     private companion object {
+        /** Letters that are put for a part of an equation. */
+        val PUT = setOf("u", "v", "w", "z")
         /** Letters for what is still to be found out. */
         val TRIED = setOf("\\lambda", "\\mu", "\\omega", "r", "k", "m", "n", "u", "v", "z", "A", "B", "a", "b", "p", "q")
     }

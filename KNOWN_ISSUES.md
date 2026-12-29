@@ -1360,8 +1360,9 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
   - An angle that is looked for (`cos α = ...`) is checked, but not solved.
 - **Complex numbers:** a root or an angle that does not come out is rounded. Ellipses (`|z - a| + |z - b| = r`) are checked, but not solved.
   `Re` and `Im` in handwriting may be read as two letters; tap the sign or type them. An `i` that is a current is taken for the root of -1 unless something is given to it (`i = 2`).
-- **Differential equations:** solved where they can be separated, of the first order with y to the first power, and of the second with numbers
-  before y. Others are checked as far as a solution can be put in. A solution that is one of many is marked for its missing constant, not as wrong.
+- **Differential equations:** letters before y count as positive. With `x'' + 2δ x' + ω² x = 0` the app cannot know which of them is greater, so it
+  does not solve it; write numbers. It has to be written with a derivative: `(x + y) dx = x dy` alone is not taken for one. Two equations that hold
+  together need numbers before the functions. A solution that is one of many is marked for its missing constant, not as wrong.
 - **Probability:** the app cannot know that two events do not depend on each other. Write `P(A ∩ B) = P(A) P(B)` and it goes on from there.
   Of the distributions it knows the binomial one, written `X ~ Bi(n, p)`. No tables of frequencies, no normal distribution.
 - **Rows of numbers:** the first line has to be the numbers with commas, three or more. `s` is divided by n - 1 and `σ` by n when the app solves;

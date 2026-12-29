@@ -410,10 +410,10 @@ internal class ComplexWorking(isUnitKnown: Boolean) {
         return coefficients.takeIf { it.size in 2..HIGHEST + 1 && (again - value(other)).size < 1e-7 * max(1.0, again.size) }
     }
 
-    private companion object {
-        const val POINTS = 17
-        const val HIGHEST = 8
-        val TRIED = listOf(0.73, 1.91, -1.27, 2.61, -0.47, 1.33, -2.17, 0.59, 3.07)
+    internal companion object {
+        private const val POINTS = 17
+        private const val HIGHEST = 8
+        private val TRIED = listOf(0.73, 1.91, -1.27, 2.61, -0.47, 1.33, -2.17, 0.59, 3.07)
 
         /** All at once, each getting out of the way of the others. */
         fun rootsOf(polynomial: List<Complex>): List<Complex> {

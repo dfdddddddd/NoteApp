@@ -151,7 +151,7 @@ class WorkingHelp(private val lines: List<MathExpr?>, checks: List<LineCheck>, p
     private val isMeasured = !isTables && !isGeometry && QuantityMeaning.isAbout(lines.filterNotNull())
     private val measured = if (isMeasured) QuantitySolver.problem(lines, checks) else emptyList()
     /** An equation for a function, with its slopes. */
-    private val isDifferential = !isTables && !isGeometry && !isMeasured && Slopes.find(lines.filterNotNull(), isAlone = true) != null
+    private val isDifferential = !isTables && !isGeometry && !isMeasured && (Flow.find(lines.filterNotNull()) != null || Slopes.find(lines.filterNotNull(), isAlone = true) != null)
     /** With `i`, or an equation for a z that no real number solves. */
     private val isComplex = !isTables && !isGeometry && !isMeasured && lines.filterNotNull().let { all -> ComplexMeaning.isAbout(all) || all.isNotEmpty() && ComplexSolver.isMeant(all[0]) }
     /** How likely something is, or what a row of numbers has in common. */

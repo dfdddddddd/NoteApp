@@ -568,6 +568,7 @@
     <string name="maths_step_domain">Logaritmus nebo odmocnina má smysl jen pro</string>
     <string name="maths_step_same_at">Tady se obě strany rovnají a jen tady se řešení může změnit</string>
     <string name="maths_step_eliminate">Sečtením nebo odečtením rovnic se zbavte neznámé</string>
+    <string name="maths_step_other_function">Druhá funkce plyne z první rovnice</string>
     <string name="maths_step_substitute">Dosaďte, co už víte o neznámé</string>
     <string name="maths_step_result">Výsledek</string>
     <string name="maths_step_about">Jako desetinné číslo</string>
@@ -635,6 +636,10 @@
     <string name="maths_step_without_right_side">Nejprve řešení s nulou na pravé straně</string>
     <string name="maths_step_particular">Jedno řešení celé rovnice</string>
     <string name="maths_step_add_both">Obě řešení sečtěte</string>
+    <string name="maths_step_new_equation">Rovnice zapsaná s novým písmenem</string>
+    <string name="maths_step_vary_constants">Konstanty nechte záviset na proměnné. Jejich derivace musí splnit toto</string>
+    <string name="maths_step_constant_slopes">Vypočítejte derivace konstant</string>
+    <string name="maths_step_one_function">Zderivujte a dosaďte z druhé rovnice, aby zůstala jen jedna funkce</string>
     <string name="maths_step_count_ways">Vzorec s faktoriály</string>
     <string name="maths_step_mean">Průměr: sečtěte je a vydělte jejich počtem</string>
     <string name="maths_step_median">Medián: seřaďte je a vezměte prostřední</string>

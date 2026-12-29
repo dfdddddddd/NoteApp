@@ -570,6 +570,7 @@
     <string name="maths_step_domain">The logarithm or the root is defined only for</string>
     <string name="maths_step_same_at">Both sides are equal here, and only here can the answer change</string>
     <string name="maths_step_eliminate">Add or subtract the equations to get rid of</string>
+    <string name="maths_step_other_function">The other function follows from the first equation</string>
     <string name="maths_step_substitute">Put in what is known for</string>
     <string name="maths_step_result">The result</string>
     <string name="maths_step_about">As a decimal number</string>
@@ -637,6 +638,10 @@
     <string name="maths_step_without_right_side">First the solution with 0 on the right side</string>
     <string name="maths_step_particular">One solution of the whole equation</string>
     <string name="maths_step_add_both">Add the two together</string>
+    <string name="maths_step_new_equation">The equation written with the new letter</string>
+    <string name="maths_step_vary_constants">Let the constants change with the variable. Their derivatives have to satisfy this</string>
+    <string name="maths_step_constant_slopes">Solve for the derivatives of the constants</string>
+    <string name="maths_step_one_function">Differentiate and put in the other equation, so that one function is left</string>
     <string name="maths_step_count_ways">The formula with factorials</string>
     <string name="maths_step_mean">The mean: add them up and divide by how many there are</string>
     <string name="maths_step_median">The median: put them in order and take the middle one</string>

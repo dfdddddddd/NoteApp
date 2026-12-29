@@ -511,7 +511,7 @@ internal class Meaning private constructor(
         if (expr.open != expr.close) throw Unclear()
         return when (expr.open) {
             Bracket.ROUND, Bracket.SQUARE, Bracket.CURLY -> body
-            Bracket.BAR -> Calc.Fn(body, slope = { Calc.Fn(it) { x -> if (x == 0.0) Double.NaN else sign(x) } }, name = "abs") { abs(it) }
+            Bracket.BAR -> Calc.Fn(body, slope = { Calc.Fn(it, slope = { Calc.NOTHING }) { x -> if (x == 0.0) Double.NaN else sign(x) } }, name = "abs") { abs(it) }
             Bracket.FLOOR -> Calc.Fn(body) { floor(it) }
             Bracket.CEILING -> Calc.Fn(body) { ceil(it) }
             else -> throw Unclear()
