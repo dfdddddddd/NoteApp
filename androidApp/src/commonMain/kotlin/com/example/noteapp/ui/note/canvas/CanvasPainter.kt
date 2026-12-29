@@ -3,17 +3,21 @@ package com.example.noteapp.ui.note.canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path as ComposePath
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Path as ComposePath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
 import com.example.noteapp.core.canvas.CanvasLayout
 import com.example.noteapp.core.canvas.PlacedPage
 import com.example.noteapp.core.doc.RectPt
 import com.example.noteapp.core.doc.ResolvedBackgroundColors
 import com.example.noteapp.core.ink.InkSession
 import com.example.noteapp.core.ink.LassoPath
+import com.example.noteapp.core.ink.LoadedStroke
 import com.example.noteapp.core.ink.RulerState
 import com.example.noteapp.core.ink.SelectionSession
 import com.example.noteapp.core.ink.Viewport
@@ -21,18 +25,17 @@ import com.example.noteapp.core.render.PagePainter
 import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.ui.note.ink.CanvasPaintTarget
 import com.example.noteapp.ui.note.ink.InkController
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import com.example.noteapp.ui.note.ink.drawEraserCursor
-import com.example.noteapp.ui.note.ink.drawHoverCursor
 import com.example.noteapp.ui.note.ink.LiveInkBands
 import com.example.noteapp.ui.note.ink.drawDraggedInk
+import com.example.noteapp.ui.note.ink.drawEraserCursor
+import com.example.noteapp.ui.note.ink.drawHoverCursor
+import com.example.noteapp.ui.note.ink.drawInkInPoints
 import com.example.noteapp.ui.note.ink.drawInkLayer
 import com.example.noteapp.ui.note.ink.drawLiveStroke
+import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.FontGlyphMetrics
 import com.example.noteapp.ui.note.text.PlacedTextFrame
 import com.example.noteapp.ui.note.text.TextFrameCache
-import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.drawTextLayer
 
 /**
@@ -107,11 +110,30 @@ fun DrawScope.drawCanvas(
                     )
                 }
             }
+            val visiblePage = page.visibleRectIn(viewport, size.width, size.height)
+            val hidden = controller.hiddenStrokes
+            // What an eraser has taken so far concerns only the page it is on.
+            val session = if (page.id == activePageId) controller.session else null
+            val draggedInk = if (page.id == dragged?.pageId) dragged.movingStrokes else emptySet()
+            // Only what was sent to the back; the pictures of a crowded page are of the ink on top.
+            val stacked = controller.cache.stackedInk(page.id)
+            val drawStacked: DrawScope.(List<LoadedStroke>) -> Unit = { strokes ->
+                drawInkInPoints(
+                    if (hidden.isEmpty()) strokes else strokes.filter { it.id !in hidden }, session, controller.pathCache,
+                    pageViewport.scale, visiblePage, draggedInk, simplifyDistantInk, controller.session.tapes,
+                )
+            }
+            if (text == null && !stacked.isEmpty) {
+                withTransform({
+                    translate(pageViewport.offsetXPx, pageViewport.offsetYPx)
+                    scale(pageViewport.scale, pageViewport.scale, pivot = Offset.Zero)
+                }) { drawStacked(controller.cache.strokesInDrawOrder(page.id).filter { it.isStacked }) }
+            }
             text?.let { state ->
                 drawTextLayer(
                     page = page,
                     pageViewport = pageViewport,
-                    visiblePage = page.visibleRectIn(viewport, size.width, size.height),
+                    visiblePage = visiblePage,
                     cache = state.cache,
                     metrics = state.metrics,
                     activeFrame = state.activeFrame,
@@ -126,30 +148,29 @@ fun DrawScope.drawCanvas(
                     recordings = state.recordings,
                     graphs = state.graphs,
                     dragged = dragged?.takeIf { it.pageId == page.id },
+                    stackedInk = stacked,
+                    drawInk = drawStacked,
                 )
             }
 
-            val visiblePage = page.visibleRectIn(viewport, size.width, size.height)
-            val all = controller.cache.strokesInDrawOrder(page.id)
+            val all = controller.cache.inkOnTop(page.id)
             val plan = plans[page.id]
             if (plan != null) drawIntoCanvas { canvas ->
                 pictures!!.draw(canvas.nativeCanvas, plan, pageViewport) { strokes ->
                     drawInkLayer(strokes, null, controller.pathCache, pageViewport, visiblePage, simplifyDistantInk = simplifyDistantInk)
                 }
             }
-            val hidden = controller.hiddenStrokes
             drawInkLayer(
                 strokes = when {
                     plan != null -> controller.drawnApart(all)
                     hidden.isEmpty() -> all
                     else -> all.filter { it.id !in hidden }
                 },
-                // What an eraser has taken so far concerns only the page it is on.
-                session = if (page.id == activePageId) controller.session else null,
+                session = session,
                 cache = controller.pathCache,
                 viewport = pageViewport,
                 visiblePage = visiblePage,
-                dragged = if (page.id == dragged?.pageId) dragged.movingStrokes else emptySet(),
+                dragged = draggedInk,
                 simplifyDistantInk = simplifyDistantInk,
                 tapes = controller.session.tapes,
             )

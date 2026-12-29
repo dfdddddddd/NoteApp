@@ -14,6 +14,7 @@ import com.example.noteapp.core.doc.pdfPageOf
 import com.example.noteapp.core.doc.resolveColors
 import com.example.noteapp.core.export.ExportSheet
 import com.example.noteapp.core.ink.PageInkCache
+import com.example.noteapp.core.ink.StackedInk
 import com.example.noteapp.core.ink.Viewport
 import com.example.noteapp.core.oplog.DocumentState
 import com.example.noteapp.core.render.PagePainter
@@ -24,6 +25,7 @@ import com.example.noteapp.ui.note.canvas.viewportIn
 import com.example.noteapp.ui.note.canvas.visibleRectIn
 import com.example.noteapp.ui.note.ink.ComposePaintTarget
 import com.example.noteapp.ui.note.ink.InkPathCache
+import com.example.noteapp.ui.note.ink.drawInkInPoints
 import com.example.noteapp.ui.note.ink.drawInkLayer
 import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.NoteTextController
@@ -143,11 +145,13 @@ class PageSheetRenderer(
                         pdf = if (layers.drawing) controller.pdf else null,
                         graphs = if (layers.drawing) controller.graphs else null,
                         includeTyped = layers.typed,
+                        stackedInk = if (layers.drawing) ink.stackedInk(page.id) else StackedInk.NONE,
+                        drawInk = { drawInkInPoints(it, null, paths, pageViewport.scale, visible, simplifyDistantInk = simplifyDistantInk) },
                     )
                 }
                 if (layers.drawing) {
                     drawInkLayer(
-                        strokes = ink.strokesInDrawOrder(page.id),
+                        strokes = if (controller == null) ink.strokesInDrawOrder(page.id) else ink.inkOnTop(page.id),
                         session = null,
                         cache = paths,
                         viewport = pageViewport,

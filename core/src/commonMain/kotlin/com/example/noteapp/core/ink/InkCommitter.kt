@@ -13,6 +13,7 @@ import com.example.noteapp.core.doc.RectPt
 import com.example.noteapp.core.oplog.FieldValue
 import com.example.noteapp.core.doc.attachedNoteOf
 import com.example.noteapp.core.doc.isLocked
+import com.example.noteapp.core.doc.isStacked
 import com.example.noteapp.core.doc.inkAttachedTo
 import com.example.noteapp.core.doc.wholeGroupsOf
 import com.example.noteapp.core.doc.ungroup
@@ -338,8 +339,11 @@ class InkCommitter(
                     val group = note.state.groupOf(split.original)
                     // ...and still ink that was written at that point in the recording.
                     val audio = note.state.audioMarkOf(split.original)
+                    // What was behind a picture is not in front of it for having been cut.
+                    val behind = note.state.isStacked(split.original)
                     for (fragment in split.fragments) {
-                        val fragmentId = create(type = ObjectTypes.STROKE, parent = pageId)
+                        val fragmentId = create(type = ObjectTypes.STROKE, parent = pageId, order = if (behind) note.state.orderOf(split.original) else null)
+                        if (behind) setBool(fragmentId, Fields.STACKED, true)
                         // What is left of ink on a sticky note is still on the note.
                         attached?.let { set(fragmentId, Fields.ATTACHED_TO, FieldValue.Ref(it)) }
                         group?.let { set(fragmentId, Fields.GROUP, FieldValue.Ref(it)) }
@@ -508,42 +512,52 @@ class InkCommitter(
     }
 
     /**
-     * Moves a selection forward or back in the drawing order.
+     * Brings a selection in front of everything on the page, or sends it behind everything.
      *
-     * Ordering is a fractional index, so bringing a selection to the front writes one key per
-     * selected stroke and touches nothing else on the page - which is the whole reason the
-     * document orders siblings that way.
+     * Ordering is a fractional index, so this writes to what is selected and touches nothing else on the
+     * page - which is the whole reason the document orders siblings that way.
+     *
+     * Ink is drawn over all that floats, so a place in the order is not enough to put it behind a picture:
+     * what is sent to the back is marked as lying among those things, and brought to the front it is
+     * ordinary ink again. See [isStacked]. A cover tape stays over what it covers.
+     *
+     * [objects] are what is not ink and goes along. All of it keeps the order it has among itself.
      */
     fun reorderStrokes(
         pageId: ObjectId,
         strokeIds: Collection<ObjectId>,
         toFront: Boolean,
+        objects: Collection<ObjectId> = emptyList(),
     ): Int {
-        if (strokeIds.isEmpty()) return 0
-        val state = note.state
-        val siblings = state.strokesOn(pageId)
-        val others = siblings.filterNot { it in strokeIds }
-        val anchor = if (toFront) {
-            others.lastOrNull()?.let { state.orderOf(it) }
-        } else {
-            others.firstOrNull()?.let { state.orderOf(it) }
-        }
-        // Keep the selection's own relative order while moving it as a block.
-        val moving = siblings.filter { it in strokeIds }
-        if (moving.isEmpty()) return 0
+        // One locked unit: nothing may come between reading the order and writing the new one.
+        val count = note.withDocumentLock {
+            val state = note.state
+            val (moving, others) = (strokeIds + objects).toSet().let { chosen -> state.children(pageId).partition { it in chosen } }
+            if (moving.isEmpty()) return@withDocumentLock 0
+            // As they are seen, bottom first: what floats and the ink among it, then the ink over all that.
+            val ink = cache.strokesInDrawOrder(pageId).filterNot { it.isStacked }.map { it.id }.toSet()
+            val seen = moving.filterNot { it in ink } + moving.toSet().let { chosen -> ink.filter { it in chosen } }
 
-        note.document.edit(if (toFront) "Bring to front" else "Send to back") {
-            var previous = if (toFront) anchor else null
-            var next = if (toFront) null else anchor
-            for (strokeId in moving) {
-                val key = FractionalIndex.between(previous, next)
-                setOrder(strokeId, key)
-                previous = key
-                if (!toFront) next = anchor
+            note.document.edit(if (toFront) "Bring to front" else "Send to back") {
+                if (toFront) {
+                    var last = state.orderOf(others.lastOrNull() ?: moving.last())
+                    for (id in seen) {
+                        last = FractionalIndex.after(last)
+                        setOrder(id, last)
+                        if (state.isStacked(id)) clear(id, Fields.STACKED)
+                    }
+                } else {
+                    val first = state.orderOf(others.firstOrNull() ?: moving.first()) ?: FractionalIndex.after(null)
+                    seen.zip(FractionalIndex.severalBefore(first, seen.size)) { id, key ->
+                        setOrder(id, key)
+                        if (state.typeOf(id) == ObjectTypes.STROKE && !state.isStacked(id) && !state.brushOf(id).isTape) setBool(id, Fields.STACKED, true)
+                    }
+                }
             }
+            seen.size
         }
         cache.refresh(pageId)
-        return moving.size
+        return count
     }
 
     /**

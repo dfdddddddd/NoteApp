@@ -91,15 +91,15 @@ fun SelectionBar(
             if (count > 0) IconAction(Res.drawable.ic_content_cut, stringResource(Res.string.selection_cut), onCut, size)
             if (onPaste != null) IconAction(Res.drawable.ic_content_paste, stringResource(Res.string.selection_paste), onPaste, size.testTag(PASTE_INK_TAG))
             IconAction(Res.drawable.ic_delete, stringResource(Res.string.selection_delete), onDelete, size, tint = MaterialTheme.colorScheme.error)
-            if (count > 0) Box {
+            if (count > 0 || objects > 0) Box {
                 IconAction(Res.drawable.ic_more_vert, stringResource(Res.string.selection_more), { more = true }, size)
                 AppMenu(more, { more = false }) {
                     fun act(action: () -> Unit): () -> Unit = { more = false; action() }
-                    if (onType != null) MenuRow(stringResource(Res.string.typing_menu), act(onType), Modifier.testTag(TYPE_WRITING_TAG), icon = Res.drawable.ic_match_case)
-                    if (onReadMaths != null) MenuRow(stringResource(Res.string.maths_read), act(onReadMaths), Modifier.testTag(READ_MATHS_TAG), icon = Res.drawable.ic_calculate)
-                    if (onAssistant != null) MenuRow(stringResource(Res.string.assistant_menu), act(onAssistant), Modifier.testTag(ASK_ASSISTANT_TAG), icon = Res.drawable.ic_auto_awesome)
-                    MenuRow(stringResource(Res.string.selection_duplicate), act(onDuplicate), icon = Res.drawable.ic_library_add)
-                    MenuRow(stringResource(Res.string.selection_straighten), act(onStraighten), icon = Res.drawable.ic_horizontal_rule)
+                    if (count > 0 && onType != null) MenuRow(stringResource(Res.string.typing_menu), act(onType), Modifier.testTag(TYPE_WRITING_TAG), icon = Res.drawable.ic_match_case)
+                    if (count > 0 && onReadMaths != null) MenuRow(stringResource(Res.string.maths_read), act(onReadMaths), Modifier.testTag(READ_MATHS_TAG), icon = Res.drawable.ic_calculate)
+                    if (count > 0 && onAssistant != null) MenuRow(stringResource(Res.string.assistant_menu), act(onAssistant), Modifier.testTag(ASK_ASSISTANT_TAG), icon = Res.drawable.ic_auto_awesome)
+                    if (count > 0) MenuRow(stringResource(Res.string.selection_duplicate), act(onDuplicate), icon = Res.drawable.ic_library_add)
+                    if (count > 0) MenuRow(stringResource(Res.string.selection_straighten), act(onStraighten), icon = Res.drawable.ic_horizontal_rule)
                     MenuRow(stringResource(Res.string.selection_to_front), act(onBringToFront), icon = Res.drawable.ic_flip_to_front)
                     MenuRow(stringResource(Res.string.selection_to_back), act(onSendToBack), icon = Res.drawable.ic_flip_to_back)
                 }

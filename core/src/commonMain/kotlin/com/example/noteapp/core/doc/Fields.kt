@@ -99,6 +99,12 @@ object Fields {
     /** The group this belongs to. Absent, or a group that is deleted, is none. See [groupOf]. */
     const val GROUP = "group"
 
+    /**
+     * True on a stroke that lies at its own place among the things that float on the page, and may so be
+     * under a picture or a note. Absent for all other ink, which is over everything. See [isStacked].
+     */
+    const val STACKED = "stacked"
+
     /** Cached [RectPt] so hit-testing and tile indexing need not decode the points. */
     const val BOUNDS = "bounds"
 

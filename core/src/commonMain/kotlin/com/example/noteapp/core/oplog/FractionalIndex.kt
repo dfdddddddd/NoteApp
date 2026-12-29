@@ -124,6 +124,27 @@ value class FractionalIndex(val key: String) : Comparable<FractionalIndex> {
         fun before(after: FractionalIndex?): FractionalIndex = between(null, after)
 
         /**
+         * [count] keys in ascending order, all below [after].
+         *
+         * Halved again and again, not each put between the last one and [after]: that adds a character
+         * for every key, and a drawing of a thousand strokes had keys a thousand characters long.
+         */
+        fun severalBefore(after: FractionalIndex, count: Int): List<FractionalIndex> {
+            if (count <= 0) return emptyList()
+            val keys = MutableList(count) { after }
+            keys[0] = between(null, after)
+            fun fill(from: Int, until: Int, low: FractionalIndex, high: FractionalIndex) {
+                if (from >= until) return
+                val middle = (from + until) / 2
+                keys[middle] = between(low, high)
+                fill(from, middle, low, keys[middle])
+                fill(middle + 1, until, keys[middle], high)
+            }
+            fill(1, count, keys[0], after)
+            return keys
+        }
+
+        /**
          * Smallest-growth key greater than [a].
          *
          * Increments the right-most digit that is not the maximum and drops everything after it,

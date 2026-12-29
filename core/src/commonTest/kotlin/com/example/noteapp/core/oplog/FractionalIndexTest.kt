@@ -180,4 +180,18 @@ class FractionalIndexTest {
             FractionalIndex.between(left, right),
         )
     }
+
+    /** A drawing sent to the back is a thousand strokes, and every key is written into the note. */
+    @Test
+    fun manyKeysBelowOneAreInOrderAndShort() {
+        for (first in listOf("11", "0V", "3100V", "V", "01")) {
+            val after = FractionalIndex(first)
+            val keys = FractionalIndex.severalBefore(after, 1_000)
+            assertEquals(1_000, keys.toSet().size)
+            assertEquals(keys.sorted(), keys)
+            assertTrue(keys.last() < after && keys.all { it.isCanonical() })
+            assertTrue(keys.maxOf { it.key.length } <= 16, "the longest is ${keys.maxOf { it.key.length }}")
+        }
+        assertEquals(emptyList(), FractionalIndex.severalBefore(FractionalIndex("11"), 0))
+    }
 }

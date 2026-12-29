@@ -294,6 +294,12 @@ A **stroke** written while a recording ran also carries `audioTrack` (a referenc
 `audioAt` (ms into it at which the stroke began). These are marks, not clock times: a stroke's own
 timestamps restart at every boot and cannot be compared with a recording.
 
+A **stroke** that was sent to the back carries `stacked` (a `bool`). With `true` it is drawn at its own place in the
+order of the page's children, among the pictures, boxes, tables and the like, and beneath the page's flowing text when
+it comes before all of those. Without it, or with `false`, a stroke is drawn over everything that floats, whatever its
+place in the order: highlighters first, then other ink, then cover tapes. A cover tape is never `stacked`. A version
+that does not know the field keeps it and draws the stroke on top.
+
 **Derived files under `index/`** are rebuildable from the note and may be ignored or deleted by a
 reader: `search.txt` (first line `#<modified time it was made at>`, then a space and how the
 handwriting was read - `<language>/<method>` - when it was; after it the note's typed and recognised

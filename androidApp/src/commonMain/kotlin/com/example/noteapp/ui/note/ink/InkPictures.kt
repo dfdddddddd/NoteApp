@@ -86,7 +86,7 @@ class InkPictures(
             val onScreen = page.visibleRectIn(viewport, widthPx, heightPx)
             InkTiles.View(
                 page = page.id,
-                strokes = controller.cache.strokesInDrawOrder(page.id),
+                strokes = controller.cache.inkOnTop(page.id),
                 without = controller.setAside(page.id, activePageId, selection),
                 scale = page.viewportIn(viewport).scale,
                 visible = layout.inkClip(page)?.let { paper ->
