@@ -134,7 +134,7 @@ final class PagesTour: Tour {
         }
         step("lock now, and open with a wrong and the right password") {
             try library(); try tap("Settings"); try tap("settings-section-LOCK"); try tap("lock-now"); look(); try tap("Back")
-            try tap("Versions"); _ = try see("lock-password"); try type("wrong", into: "lock-password"); try tap("lock-confirm"); _ = try see("That is not the password.", within: 20); look()
+            try tap("Versions"); if !isThere("lock-password") { try tap("Unlock") }; _ = try see("lock-password"); try type("wrong", into: "lock-password"); try tap("lock-confirm"); _ = try see("That is not the password.", within: 20); look()
             try type("correct horse", into: "lock-password", instead: true); try tap("lock-confirm"); _ = try see("Lasso select", within: 20); look()
         }
         step("remove the lock") { try noteMenu("Remove the lock"); pause(3); look(); _ = try see("Note menu") }

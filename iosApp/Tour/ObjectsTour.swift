@@ -41,12 +41,13 @@ final class ObjectsTour: Tour {
             try tap("Done typing")
         }
         step("menu of the text box") { try tap("Text"); touch(at(0.2, 0.1)); look(); _ = try see("object-menu") }
+        step("text box: out of the way of what comes next") { let grip = try see("text-object-move"); try changes { try draw([grip.middle, CGPoint(x: grip.frame.midX + 60, y: grip.frame.midY + 700)], seconds: 0.8) }; look() }
         for tag in ["object-menu-lock", "object-menu-lock", "object-menu-edit"] { step("text box: \(tag)") { try menu(tag); look() } }
-        step("delete the text box") { clear(); try tap("Text"); touch(at(0.2, 0.1)); try changes { try menu("object-menu-delete") }; try changes { try tap("Undo") } }
+        step("delete the text box") { clear(); if !isThere("object-menu-delete") { try tap("Text"); touch(CGPoint(x: at(0.3, 0).x, y: at(0, 0.1).y + 700)) }; try changes { try menu("object-menu-delete") }; try changes { try tap("Undo") } }
         step("sticky note") { clear(); try insert("Sticky note"); app.typeText("Remember"); look() }
         step("colour of the sticky note") {
             clear()
-            if !isThere("object-menu-colour") { try tap("Text"); touch(at(0.2, 0.12)) }
+            if !isThere("object-menu-colour") { try tap("Text"); touch(at(0.2, 0.16)) }
             try menu("object-menu-colour"); look()
             for index in 0..<6 {
                 if !isThere("object-menu-swatch-\(index)") { try menu("object-menu-colour") }
@@ -55,7 +56,7 @@ final class ObjectsTour: Tour {
         }
         step("move and resize the sticky note") {
             let grip = try see("text-object-move")
-            try changes { try draw([grip.middle, CGPoint(x: grip.frame.midX + 260, y: grip.frame.midY + 220)], seconds: 0.8) }
+            try changes { try draw([grip.middle, CGPoint(x: grip.frame.midX + 260, y: grip.frame.midY + 330)], seconds: 0.8) }
             let corner = try see("text-object-resize")
             try changes { try draw([corner.middle, CGPoint(x: corner.frame.midX + 90, y: corner.frame.midY + 70)], seconds: 0.8) }
             look()
@@ -122,7 +123,7 @@ final class ObjectsTour: Tour {
         step("crop") {
             try tap("object-menu-crop"); _ = try see("crop-picture"); look()
             let frame = try see("crop-picture").frame
-            try draw([CGPoint(x: frame.midX - 120, y: frame.midY - 160), CGPoint(x: frame.midX - 40, y: frame.midY - 40)], seconds: 0.8); look("cropping")
+            try draw([CGPoint(x: frame.minX + 14, y: frame.minY + 14), CGPoint(x: frame.minX + 140, y: frame.minY + 160)], seconds: 0.8); look("cropping")
             try tap("crop-whole"); try tap("crop-cancel")
         }
         step("crop and keep it") {

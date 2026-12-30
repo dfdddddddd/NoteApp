@@ -144,7 +144,7 @@ final class LibraryTour: Tour {
             try tap("library-menu"); try tap("library-select"); try tap("library-select-all"); try tap("library-export-selected"); look(); clear()
         }
         step("stop choosing") { if isThere("Stop choosing notes") { try tap("Stop choosing notes") }; _ = try see("library-menu") }
-        step("move a folder") { try tap("Show folders in Studies"); try hold("Maths"); try tap("Move to folder"); look(); try tap("Library (no folder)"); pause(1); look() }
+        step("move a folder") { if !isThere("Maths") { try tap("Show folders in Studies") }; try hold("Maths"); try tap("Move to folder"); look(); try tap("Library (no folder)"); pause(1); look() }
         step("throw a folder away and bring it back") {
             try hold("Maths"); try tap("Move to trash"); try tap("library-scope-trash"); look(); _ = try see("Maths")
             if let menu = spots().last(where: { $0.label == "Folder menu" || $0.label == "Restore" }) { touch(menu.middle); look() }

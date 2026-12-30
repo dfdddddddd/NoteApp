@@ -82,6 +82,22 @@ class TextPointerTest {
     }
 
     @Test
+    fun aNewTableTakesTheSelectionFromTheBoxThatHadIt() {
+        val f = fixture()
+        f.syncText()
+        val page = f.pageIds.first()
+        val text = f.textController!!
+        text.addBoxAt(page, 50f, 50f, f.layout)
+        val box = text.frames.framesOn(page).first { it.kind == TextFrameKind.BOX }.id
+        text.exit()
+        assertTrue(text.selectObject(box))
+
+        text.addTableAt(page, 50f, 300f, 2, 2, 300f, f.layout)
+        assertNull(text.selectedObjectId, "Delete would take the box away")
+        assertTrue(text.isEditing)
+    }
+
+    @Test
     fun typingAfterThatTapGoesIntoTheNote() {
         val f = fixture()
         f.controller.tool = Tool.Text

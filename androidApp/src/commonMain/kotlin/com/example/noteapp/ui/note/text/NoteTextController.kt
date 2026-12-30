@@ -927,6 +927,8 @@ class NoteTextController(
         }
         // Moving the caret into some *other* object ends the Edit that was on for this one.
         if (editModeObjectId != null && ownerOf(frame) != editModeObjectId) editModeObjectId = null
+        // And its menu: with the caret in a new table, Delete took away the box that was selected before.
+        if (selectedObjectId != null && ownerOf(frame) != selectedObjectId) selectedObjectId = null
         if (activeFrameId != frame.id || editor?.container != frame.container) {
             editor = TextEditor(note, frame.id, clock) {
                 frames.invalidate()
