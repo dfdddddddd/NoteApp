@@ -9,7 +9,7 @@ on:
     inputs:
       tours:
         description: Which tours, with spaces between
-        default: InkTour ObjectsTour LibraryTour PagesTour SettingsTour
+        default: InkTour ObjectsTour LibraryTour PagesTour SettingsTour RestTour
       device:
         description: Which simulated device
         default: iPad Pro 13-inch

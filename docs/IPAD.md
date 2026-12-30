@@ -27,8 +27,8 @@ on a Mac with an Intel processor: the newer ones GitHub lends have too little me
 ### Trying every button in a simulated iPad
 
 **Actions ▸ iPad tour ▸ Run workflow** goes through the whole app as a person would: it presses the buttons, draws with
-every pen, erases, selects, sets every setting, and looks at the screen after each step. Five parts run side by side,
-about half an hour each: pens and tools, things that are inserted, the library, the menu of a note, the settings. On a
+every pen, erases, selects, sets every setting, and looks at the screen after each step. Six parts run side by side,
+about half an hour each: pens and tools, things that are inserted, the library, the menu of a note, the settings, and what those pass by. On a
 `claude/` branch a push that changes `iosApp/TOUR-REQUEST` starts it.
 
 Each part says at the end which steps failed and why, and which buttons it saw and never pressed. The pictures are in
