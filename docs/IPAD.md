@@ -16,13 +16,13 @@ from Windows or Linux.
    |---|---|
    | `app` | Makes the app for a real iPad. |
    | `tests` | Runs the shared tests on Apple's side, starts the app in a simulated iPad, writes a line and takes pictures. |
-   | `both` | Both, one after the other. |
+   | `both` | Both, side by side. |
 
 3. When it is done, open the run and download **ipad** at the bottom. `NoteApp-Release-unsigned.ipa` in it is the app.
 
 **What it costs.** Nothing in a public repository. In a private one Macs count tenfold, so the 2000 free minutes a
-month are about 200 on a Mac. That is why it **starts only when asked**, never runs twice at once, and is stopped
-after two hours. When GitHub has no Mac free, a run ends as *cancelled* after a while: start it again.
+month are about 200 on a Mac. That is why it **starts only when asked** and is stopped after two hours. The app takes about 50 minutes,
+on a Mac with an Intel processor: the newer ones GitHub lends have too little memory for it. When GitHub has no Mac free, a run ends as *cancelled* after a while: start it again.
 
 ### Trying every button in a simulated iPad
 

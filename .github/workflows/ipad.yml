@@ -43,11 +43,7 @@ jobs:
     if: needs.asked.outputs.what != 'tests'
     runs-on: macos-26-intel
     # What hangs is stopped.
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        light: ["false", "true"]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       # First, because it takes seconds and a mistake in it stops everything.
@@ -68,10 +64,10 @@ jobs:
       - name: More memory for the compiler
         run: |
           mkdir -p ~/.gradle
-          printf '%s\n' 'org.gradle.jvmargs=-Xmx10g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' 'noteapp.smallMac=${{ matrix.light }}' >> ~/.gradle/gradle.properties
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx10g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' 'org.gradle.parallel=false' >> ~/.gradle/gradle.properties
 
       - name: The app for a real iPad, not signed
-        timeout-minutes: 210
+        timeout-minutes: 100
         run: |
           cd iosApp && mkdir -p build/app/Payload
           if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
@@ -93,12 +89,12 @@ jobs:
             ~/.konan
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ipad-intel-${{ matrix.light }}-${{ github.run_id }}
+          key: ipad-intel-${{ github.run_id }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ipad-${{ matrix.light }}
+          name: ipad
           retention-days: 7
           if-no-files-found: ignore
           path: |
