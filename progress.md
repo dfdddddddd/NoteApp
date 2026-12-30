@@ -583,6 +583,7 @@ _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
   - *Darken paper in dark theme* and other settings did not reach a note that was already open.
   - The first pencil line appeared only after some seconds on a slow device.
   - After a table was put in, the menu still belonged to the box that was selected before, and Delete would have deleted that.
+  - Pressing the middle of a tab with a very short name closed it, as the cross reached that far.
 
 **Tested**
 

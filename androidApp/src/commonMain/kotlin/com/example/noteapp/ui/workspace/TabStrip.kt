@@ -324,7 +324,8 @@ private fun TabChip(
         ) {
             TabLabel(
                 tab.title.ifBlank { stringResource(Res.string.untitled_note) }, active,
-                Modifier.weight(1f, fill = false).padding(start = 14.dp, end = 2.dp),
+                // However short the name, the middle of the tab is not the cross.
+                Modifier.weight(1f, fill = false).padding(start = 14.dp, end = 2.dp).widthIn(min = 44.dp),
             )
             IconAction(Res.drawable.ic_close, stringResource(Res.string.action_close_tab), { actions.onClose(tab.id) }, Modifier.size(40.dp))
         }
