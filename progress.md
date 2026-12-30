@@ -584,7 +584,12 @@ _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
   - The first pencil line appeared only after some seconds on a slow device.
   - After a table was put in, the menu still belonged to the box that was selected before, and Delete would have deleted that.
 
-RESULTS
+**Tested**
+
+- In the simulator, the last whole round: pens, erasers and lasso 178 of 178 steps; settings, tabs and panes 133 of 133; library
+  114 of 115; pages, export, recording, versions, the lock and maths 109 of 111; text, tables, graphs, pictures and files 113 of 119.
+  What failed was the script's own mistake, but for the table's menu above.
+- The shared tests on a Mac passed. On a computer all 3836 tests of the core and the Android app passed.
 
 **To try on a real iPad**
 
