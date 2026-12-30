@@ -4,6 +4,13 @@ import XCTest
 final class ObjectsTour: Tour {
     private func menu(_ tag: String) throws { try tap(tag) }
 
+    /// Where the picture itself is while it is cropped: two wide and three high, in the middle of the room there is.
+    private func cropped() throws -> CGRect {
+        let room = try see("crop-picture").frame
+        let width = min(room.width, room.height * 2 / 3)
+        return CGRect(x: room.midX - width / 2, y: room.midY - width * 0.75, width: width, height: width * 1.5)
+    }
+
     /// Before its name each marker shows what it looks like.
     private func mark(_ marker: String) throws {
         func entry() -> Spot? { spots().last { $0.label.hasSuffix(marker) } }
@@ -70,7 +77,7 @@ final class ObjectsTour: Tour {
         step("table options") { try tap("table-options"); _ = try see("table-options-sheet"); look() }
         tryAll("table options", in: CGRect(x: 0, y: screen.height * 0.3, width: screen.width, height: screen.height * 0.68), except: ["table-export"], pushes: 2)
         step("close the table options") { clear(); closeSheet() }
-        step("menu of the table") { clear(); look(); try menu("object-menu-export"); look(); _ = try see("object-menu-export-xlsx") }
+        step("menu of the table") { clear(); if !isThere("object-menu-export") { try tap("Text"); touch(at(0.5, 0.09)) }; look(); try menu("object-menu-export"); look(); _ = try see("object-menu-export-xlsx") }
         step("export the table as a sheet") { try tap("object-menu-export-xlsx"); pause(2); look(); leaveSystemWindow() }
         step("export the table as a picture") { if !isThere("object-menu-export-png") { try menu("object-menu-export") }; try tap("object-menu-export-png"); pause(2); look(); leaveSystemWindow() }
     }
@@ -113,7 +120,9 @@ final class ObjectsTour: Tour {
             try tap("Photos"); pause(3); look("Photos")
             // It opens at the favourites, of which there are none.
             press("Photos"); look("all photos")
-            touch(CGPoint(x: screen.width * 0.62, y: screen.height * 0.5)); pause(4); look("a photo was pressed")
+            // The first press can come before the window of the system listens.
+            for _ in 0..<3 where !isThere("object-menu") { touch(CGPoint(x: screen.width * 0.6, y: screen.height * 0.52)); pause(4) }
+            look("a photo was pressed")
             _ = try see("object-menu")
             look()
         }
@@ -122,14 +131,18 @@ final class ObjectsTour: Tour {
         step("rotate") { try changes { try tap("object-menu-turn") }; look() }
         step("crop") {
             try tap("object-menu-crop"); _ = try see("crop-picture"); look()
-            let frame = try see("crop-picture").frame
-            try draw([CGPoint(x: frame.minX + 14, y: frame.minY + 14), CGPoint(x: frame.minX + 140, y: frame.minY + 160)], seconds: 0.8); look("cropping")
+            pause(1)
+            let frame = try cropped()
+            if try !see("crop-whole").enabled {
+                try draw([CGPoint(x: frame.minX + 14, y: frame.minY + 14), CGPoint(x: frame.minX + 140, y: frame.minY + 160)], seconds: 0.8)
+            }
+            look("cropping")
             try tap("crop-whole"); try tap("crop-cancel")
         }
         step("crop and keep it") {
             if !isThere("object-menu-crop") { try tap("object-menu-more") }
             try tap("object-menu-crop")
-            let handle = try see("crop-picture").frame
+            let handle = try cropped()
             for corner in [CGPoint(x: handle.minX + 14, y: handle.minY + 14), CGPoint(x: handle.midX, y: handle.midY)] { try draw([corner, CGPoint(x: corner.x + 90, y: corner.y + 90)], seconds: 0.8) }
             look("cropped"); if try see("crop-done").enabled { try tap("crop-done") }; look()
         }
