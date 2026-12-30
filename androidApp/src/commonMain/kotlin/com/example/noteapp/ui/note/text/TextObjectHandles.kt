@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -818,7 +819,7 @@ private fun MenuItem(
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) appColors.selected else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (named) Modifier else Modifier.semantics { contentDescription = label })
+            .semantics { if (!named) contentDescription = label; if (selected) this.selected = true }
             .height(42.dp)
             .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

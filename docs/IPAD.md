@@ -1,7 +1,8 @@
 # The iPad and iPhone app: building it and putting it on an iPad
 
 > **Built, and it writes in a simulated iPad.** GitHub's Mac puts the app together, makes a note in it, draws a line and
-> finds it again after the app was ended. **Nobody has run it on a real iPad yet**, with a real Pencil.
+> finds it again after the app was ended. Nearly every button, pen, eraser, lasso choice and setting has been pressed there
+by a script, see [below](#trying-every-button-in-a-simulated-ipad). **Nobody has run it on a real iPad yet**, with a real Pencil.
 
 Only a Mac can make the app, but you do not need to own one: GitHub lends them. What it makes is put on the iPad
 from Windows or Linux.
@@ -16,13 +17,23 @@ from Windows or Linux.
    |---|---|
    | `app` | Makes the app for a real iPad. |
    | `tests` | Runs the shared tests on Apple's side, starts the app in a simulated iPad, writes a line and takes pictures. |
-   | `both` | Both, one after the other. |
+   | `both` | Both, side by side. |
 
 3. When it is done, open the run and download **ipad** at the bottom. `NoteApp-Release-unsigned.ipa` in it is the app.
 
 **What it costs.** Nothing in a public repository. In a private one Macs count tenfold, so the 2000 free minutes a
-month are about 200 on a Mac. That is why it **starts only when asked**, never runs twice at once, and is stopped
-after 45 minutes.
+month are about 200 on a Mac. That is why it **starts only when asked** and is stopped after two hours. The app takes about 50 minutes,
+on a Mac with an Intel processor: the newer ones GitHub lends have too little memory for it. When GitHub has no Mac free, a run ends as *cancelled* after a while: start it again.
+
+### Trying every button in a simulated iPad
+
+**Actions ▸ iPad tour ▸ Run workflow** goes through the whole app as a person would: it presses the buttons, draws with
+every pen, erases, selects, sets every setting, and looks at the screen after each step. Six parts run side by side,
+about half an hour each: pens and tools, things that are inserted, the library, the menu of a note, the settings, and what those pass by. On a
+`claude/` branch a push that changes `iosApp/TOUR-REQUEST` starts it.
+
+Each part says at the end which steps failed and why, and which buttons it saw and never pressed. The pictures are in
+the files at the bottom of the run, for seven days. The steps themselves are in `iosApp/Tour`.
 
 ## 2. Put it on the iPad
 

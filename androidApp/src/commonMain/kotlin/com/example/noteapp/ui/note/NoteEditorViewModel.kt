@@ -562,8 +562,6 @@ class NoteEditorViewModel(
                         onStylusCommand = ::handleStylusCommand
                         session.onSnapped = { if (stylusSettings.vibrates) PenFeel.shapeSnapped() }
                     }
-                    // Changed in Settings while the note is open in its tab.
-                    viewModelScope.launch { settings.settings.collect { inkController?.stylusSettings = it.stylus } }
                     _state.value = UiState(
                         noteId = noteId,
                         loading = false,
@@ -580,6 +578,16 @@ class NoteEditorViewModel(
                         repairedJournalBytes = opened.repairedJournalBytes,
                         documentRevision = opened.document.revision.value,
                     )
+                    // The first pencil line would wait for it otherwise.
+                    viewModelScope.launch(ioDispatcher) { com.example.noteapp.core.ink.PencilGrain.prepare() }
+                    // Changed in Settings while the note is open in its tab.
+                    viewModelScope.launch {
+                        settings.settings.collect { now ->
+                            inkController?.stylusSettings = now.stylus
+                            inkController?.fingerAction = now.fingerAction
+                            _state.update { it.copy(settings = now, invertPaperInDarkTheme = now.invertPaperInDarkTheme, lowLatencyInk = now.lowLatencyInk) }
+                        }
+                    }
                     refreshPages()
                     observeDocument(opened)
                     // As it is before anything is changed: it may have come from another device, or
@@ -2534,6 +2542,20 @@ class NoteEditorViewModel(
 
     /** The open note's ink, for reading its handwriting without loading it a second time. */
     private var inkCache: PageInkCache? = null
+
+    /** Writes what the library shows of this note into its index while the note stays open, when it is different. */
+    fun fileInLibrary() {
+        val note = open?.takeIf { !isLent } ?: return
+        viewModelScope.launch(ioDispatcher) {
+            runCatching {
+                val manifest = note.withDocumentLock { note.manifest() }
+                val filed = repository.note(note.noteId) ?: return@launch
+                val isSame = filed.title == manifest.title && filed.pageCount == manifest.pageCount && filed.strokeCount == manifest.strokeCount &&
+                    filed.canvasMode == manifest.canvasMode && filed.modifiedAtMillis == manifest.modifiedAtMillis
+                if (!isSame) repository.registerNote(manifest)
+            }
+        }
+    }
 
     private suspend fun closeCurrent() {
         documentJob?.cancel()

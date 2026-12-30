@@ -104,6 +104,15 @@ class TabStripTest {
      * nothing moved on screen, because nothing had subscribed to them. This is the cheapest thing
      * that fails if they stop being snapshot state.
      */
+    /** Found on the iPad: the cross took more than half of a tab named "Two". */
+    @Test
+    fun theMiddleOfATabWithAShortNameIsNotItsCross() {
+        strip(leaf("1", "Two"))
+        for (tab in listOf("tab0", "tab1")) compose.onNodeWithTag(tabTag(TabId(tab))).performTouchInput { click(center) }
+        assertEquals(emptyList(), closed)
+        assertEquals(listOf(TabId("tab0"), TabId("tab1")), activated)
+    }
+
     @Test
     fun movingADraggedTabIsSomethingTheCompositionCanSee() {
         val drag = TabDragState()

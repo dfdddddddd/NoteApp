@@ -1,4 +1,4 @@
 # Changing this file starts a build on a Mac at GitHub, which costs minutes. See docs/IPAD.md.
 # what: app, tests or both
-number: 6
-what: both
+number: 13
+what: app

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
@@ -184,5 +186,15 @@ class SplitPaneLayoutTest {
         // Both panes still exist and still have a size, which is what the exception took away.
         compose.onNodeWithTag("first").assertIsDisplayed()
         compose.onNodeWithTag("second").assertIsDisplayed()
+    }
+
+    /** A finger that comes down just beside the line would draw on the paper otherwise. */
+    @Test
+    fun aFingerJustBesideTheLineMovesItToo() {
+        layout(SplitAxis.ROW)
+        compose.onNodeWithTag("first").performTouchInput { swipe(centerRight - Offset(6.dp.toPx(), 0f), center, durationMillis = 200) }
+        compose.waitForIdle()
+        assertTrue(reported.isNotEmpty() && reported.last() < 0.4f, "$reported")
+        assertEquals(0, swaps)
     }
 }

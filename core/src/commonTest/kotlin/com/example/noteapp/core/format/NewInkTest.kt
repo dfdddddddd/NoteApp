@@ -25,6 +25,7 @@ import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Sink
+import okio.use
 
 /** Strokes that go to the app's own storage first, and to their note a moment later. */
 class NewInkTest {

@@ -238,6 +238,16 @@ class EditorScreenTest {
     }
 
     @Test
+    fun paperStaysLightAsSoonAsThatIsSetAlsoInAnOpenNote() {
+        open(pages = 1)
+        assertTrue(editor.state.value.invertPaperInDarkTheme)
+        library.settings.update { it.copy(invertPaperInDarkTheme = false) }
+        waitFor { !editor.state.value.invertPaperInDarkTheme }
+        // The paper goes by these, the pages at the side by the one above.
+        assertFalse(editor.state.value.settings.invertPaperInDarkTheme)
+    }
+
+    @Test
     fun theSelectionsMenuGoesWithADrawingThatIsErased() {
         open(pages = 1)
         val page = editor.state.value.pages.single().id

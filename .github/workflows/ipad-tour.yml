@@ -1,0 +1,136 @@
+# Presses every button of the app in simulated iPads, on GitHub's Macs. See docs/IPAD.md.
+#
+# Only when it is asked for: by hand, or by changing iosApp/TOUR-REQUEST on a claude/ branch. It uses GitHub's standard
+# Macs, which cost nothing in a public repository.
+name: iPad tour
+
+on:
+  workflow_dispatch:
+    inputs:
+      tours:
+        description: Which tours, with spaces between
+        default: InkTour ObjectsTour LibraryTour PagesTour SettingsTour RestTour
+      device:
+        description: Which simulated device
+        default: iPad Pro 13-inch
+  push:
+    branches: ["claude/**"]
+    paths: [iosApp/TOUR-REQUEST]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipad-tour-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      tours: ${{ steps.asked.outputs.tours }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which tours
+        id: asked
+        env: { ASKED: "${{ inputs.tours }}" }
+        run: |
+          TOURS="$ASKED"
+          if [ -z "$TOURS" ]; then TOURS=$(sed -n 's/^tours: *//p' iosApp/TOUR-REQUEST); fi
+          echo "tours=$(python3 -c 'import json, re, sys; print(json.dumps([t for t in sys.argv[1].split() if re.fullmatch("[A-Za-z0-9/]+", t)]))' "$TOURS")" >> "$GITHUB_OUTPUT"
+      # Seconds, against minutes for the app: a mistake in a tour is found first.
+      - name: The tours can be read
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path); PLATFORM=$(xcrun --sdk iphonesimulator --show-sdk-platform-path)
+          xcrun swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios16.0-simulator -F "$PLATFORM/Developer/Library/Frameworks" \
+            -I "$PLATFORM/Developer/usr/lib" -import-objc-header iosApp/Tour/Fingers.h iosApp/Tour/*.swift
+      # The app is made again only when something in it has changed.
+      - uses: actions/cache@v4
+        id: made
+        with:
+          path: made
+          key: ipad-simulator-app-${{ hashFiles('core/src/*Main/**', 'androidApp/src/commonMain/**', 'androidApp/src/iosMain/**', 'androidApp/src/skikoMain/**', 'androidApp/src/androidMain/assets/**', 'iosApp/iosApp/**', 'iosApp/project.yml', '**/*.gradle.kts', 'gradle/**', 'gradle.properties') }}
+      - uses: actions/setup-java@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/cache@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ipad-tour-${{ github.run_id }}
+          restore-keys: |
+            ipad-tour-
+            ipad-
+      - name: The app for a simulator
+        if: steps.made.outputs.cache-hit != 'true'
+        run: |
+          brew install --quiet xcodegen && cd iosApp && xcodegen && mkdir -p build ../made
+          if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- > build/app.log 2>&1; then
+            grep -E '(error|e): |went wrong|Caused by' build/app.log | grep -v 'warning: ' | sort -u | head -80; tail -60 build/app.log; exit 1
+          fi
+          tar -C build/Build/Products/Debug-iphonesimulator -czf ../made/app.tgz NoteApp.app
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator-app, path: made/app.tgz, retention-days: 3 }
+
+  tour:
+    needs: app
+    runs-on: macos-26
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        tour: ${{ fromJSON(needs.app.outputs.tours) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: simulator-app, path: made }
+      - name: The tour
+        env:
+          TOUR: ${{ matrix.tour }}
+          DEVICE: ${{ inputs.device || 'iPad Pro 13-inch' }}
+        run: |
+          brew install --quiet xcodegen
+          mkdir -p out/pictures && export TEST_RUNNER_PICTURES="$PWD/out/pictures" && tar -C made -xzf made/app.tgz
+          IPAD=$(xcrun simctl list devices available -j | python3 -c "
+          import json, os, sys
+          found = [d for r, ds in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in ds if d['name'].startswith(os.environ['DEVICE'])]
+          print(found[-1]['udid'])")
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl bootstatus "$IPAD" -b > /dev/null
+          xcrun simctl status_bar "$IPAD" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$IPAD" made/NoteApp.app
+          xcrun simctl privacy "$IPAD" grant microphone com.example.noteapp || true
+          xcrun simctl addmedia "$IPAD" iosApp/Tour/files/page-photo.jpg iosApp/Tour/files/picture.png
+          HOME_OF_APP=$(xcrun simctl get_app_container "$IPAD" com.example.noteapp data)
+          mkdir -p "$HOME_OF_APP/Documents/Test files" && cp iosApp/Tour/files/* "$HOME_OF_APP/Documents/Test files/"
+          cd iosApp && xcodegen --spec tour.yml --quiet
+          RESULT=0
+          xcodebuild test -project Tour.xcodeproj -scheme Tour -destination "id=$IPAD" -only-testing:"Tour/$TOUR" \
+            -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGN_IDENTITY=- > ../out/tour.log 2>&1 || RESULT=$?
+          cd ..
+          python3 iosApp/Tour/summary.py out/tour.log | tee out/summary.md
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^TOUR (COUNT|END)|error: |Test Case.*(passed|failed)' out/tour.log | sort -u | cut -c1-400 | head -80 || true
+          find ~/Library/Logs/DiagnosticReports -name 'NoteApp*' -exec cp {} out/ \; || true
+          ls out | head -30; ls out/pictures | wc -l
+          # Small ones in the log as well, for whoever sees only that. There is nothing on them but notes made by the tour.
+          echo "::group::Pictures"
+          for picture in out/pictures/*.jpg; do
+            [ -f "$picture" ] && echo "PICTURE $(basename "$picture" .jpg | tr ' ' '_') $(base64 -i "$picture" | tr -d '\n')"
+          done
+          echo "::endgroup::"
+          echo "::group::What the tour said"; grep '^TOUR ' out/tour.log | cut -c1-500 || true
+          echo "::endgroup::"
+          exit $RESULT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tour-${{ strategy.job-index }}
+          path: out
+          retention-days: 7

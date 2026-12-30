@@ -46,6 +46,9 @@ object PencilGrain {
         ranked(FloatArray(SIZE * SIZE) { at -> ranks.fold(0f) { sum, (values, weight) -> sum + values[at] * weight } })
     }
 
+    /** Works the paper out ahead of the first line on it. */
+    fun prepare() { tooth }
+
     /** The tile for [layer]: 0..255 to a texel, row by row. */
     fun alphas(layer: GrainLayer): ByteArray = ByteArray(SIZE * SIZE) { at ->
         val covered = (tooth[at] - (1f - layer.coverage)) / layer.softness + 0.5f
@@ -76,7 +79,10 @@ object PencilGrain {
 
     private fun ranked(values: FloatArray): FloatArray {
         val out = FloatArray(values.size)
-        values.indices.sortedBy { values[it] }.forEachIndexed { rank, at -> out[at] = rank.toFloat() / values.size }
+        // Value and place in one number, for sorting boxed ones holds a slow device up. None of the values is below zero.
+        val order = LongArray(values.size) { at -> (values[at].toRawBits().toLong() shl 32) or at.toLong() }
+        order.sort()
+        for (rank in order.indices) out[order[rank].toInt()] = rank.toFloat() / values.size
         return out
     }
 }

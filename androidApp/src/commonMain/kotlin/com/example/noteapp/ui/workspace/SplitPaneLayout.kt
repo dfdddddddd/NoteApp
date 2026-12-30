@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +13,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.example.noteapp.core.workspace.SplitAxis
 import com.example.noteapp.language.appText
 import com.example.noteapp.resources.*
@@ -98,43 +101,47 @@ fun SplitPaneLayout(
         if (axis == SplitAxis.ROW) {
             Row(modifier = Modifier.fillMaxSize()) {
                 first(Modifier.weight(safe).fillMaxHeight())
-                VerticalDivider(
-                    modifier = Modifier
-                        .testTag(DIVIDER_TAG)
-                        .fillMaxHeight()
-                        .width(DIVIDER_THICKNESS)
-                        .then(tapToSwap)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = rememberDraggableState(onDelta = onDrag),
-                        ),
-                )
+                Box(
+                    modifier = Modifier.zIndex(1f).fillMaxHeight().width(DIVIDER_THICKNESS).background(MaterialTheme.colorScheme.outlineVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .testTag(DIVIDER_TAG)
+                            .fillMaxHeight()
+                            .requiredWidth(DIVIDER_GRIP)
+                            .then(tapToSwap)
+                            .draggable(orientation = Orientation.Horizontal, state = rememberDraggableState(onDelta = onDrag)),
+                    )
+                }
                 second(Modifier.weight(1f - safe).fillMaxHeight())
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 first(Modifier.weight(safe).fillMaxWidth())
-                HorizontalDivider(
-                    modifier = Modifier
-                        .testTag(DIVIDER_TAG)
-                        .fillMaxWidth()
-                        .height(DIVIDER_THICKNESS)
-                        .then(tapToSwap)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                        .draggable(
-                            orientation = Orientation.Vertical,
-                            state = rememberDraggableState(onDelta = onDrag),
-                        ),
-                )
+                Box(
+                    modifier = Modifier.zIndex(1f).fillMaxWidth().height(DIVIDER_THICKNESS).background(MaterialTheme.colorScheme.outlineVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .testTag(DIVIDER_TAG)
+                            .fillMaxWidth()
+                            .requiredHeight(DIVIDER_GRIP)
+                            .then(tapToSwap)
+                            .draggable(orientation = Orientation.Vertical, state = rememberDraggableState(onDelta = onDrag)),
+                    )
+                }
                 second(Modifier.weight(1f - safe).fillMaxWidth())
             }
         }
     }
 }
 
-/** Wide enough to grab with a finger; the only reason this is not hairline-thin. */
 val DIVIDER_THICKNESS = 6.dp
+
+/** How wide it is for a finger. One that comes down just beside the line would draw on the paper otherwise. */
+internal val DIVIDER_GRIP = 24.dp
 
 /** The least weight a child may have. Not a policy - just more than zero, which throws. */
 private const val MIN_WEIGHT = 0.01f

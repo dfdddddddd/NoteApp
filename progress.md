@@ -563,3 +563,48 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 
 - One of the two has to be an Android device. An iPad or a computer can look, let others look, and be invited, but two of them alone cannot meet this way.
 - In a note of another device the pens of the others are not shown while they move.
+
+## The iPad, tried in a simulator
+
+_Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
+
+**Done**
+
+- A script on GitHub's Macs goes through the app in a simulated iPad as a person would, looks at the screen after each step and
+  keeps pictures: see [docs/IPAD.md](docs/IPAD.md#trying-every-button-in-a-simulated-ipad).
+- The installable file for a real iPad is built again. It no longer fitted into the memory of GitHub's newer Macs, so it is made
+  on the older kind, in about 50 minutes.
+- Faults it found, put right:
+  - A ruler could lie half outside the screen, and was drawn thinner than it is when zoomed in.
+  - The library kept the old name and number of pages of a note that was open.
+  - Choosing Czech closed the settings.
+  - Back from *Time spent on notes* went to the library, not to the settings.
+  - The line between two panes was hard to hit with a finger, which drew on the paper instead.
+  - *Darken paper in dark theme* and other settings did not reach a note that was already open.
+  - The first pencil line appeared only after some seconds on a slow device.
+  - After a table was put in, the menu still belonged to the box that was selected before, and Delete would have deleted that.
+  - Pressing the middle of a tab with a very short name closed it, as the cross reached that far.
+
+**Tested**
+
+- In the simulator, the last round of each group: settings, tabs and panes 133 of 133 steps; pens, erasers and lasso 178 of 178;
+  library 115 of 115; pages, export, recording, versions, the lock and maths 111 of 111; text, tables, graphs, pictures and files
+  110 of 111; the buttons none of these press 43 of 43.
+- The one that failed: once, nothing was asked after PowerPoint slides were chosen. Chosen eight times more, it was asked each
+  time, so the cause is not known.
+- Not pressed: most single signs of the maths list, the copy buttons of the help, *Import a note*, *New note from a PDF* and the
+  download of the model for searching handwriting.
+- The shared tests on a Mac passed. On a computer all 3836 tests of the core and the Android app passed.
+
+**To try on a real iPad**
+
+- The Pencil: pressure, tilt, how it feels, squeeze and double tap, the palm on the screen.
+- How fast it is, above all a long PDF and a full page.
+- The camera (scanning, QR codes), Face ID or a fingerprint for locked notes, the microphone.
+- Dragging the toolbar up from the bottom edge.
+- Command and A with a keyboard, when a folder is renamed: in the simulator it did not always take everything.
+- Signing in to Google Drive or OneDrive, and two devices writing together.
+
+**Not working, or not there**
+
+- The first pen is black and does not show on dark paper. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md#coloured-paper).

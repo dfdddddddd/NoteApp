@@ -1,0 +1,24 @@
+# The project of the tours: tests that press every button of the app in a simulated iPad. They are apart from the app's
+# own project so that the app is not made again when only a tour has changed. See docs/IPAD.md.
+name: Tour
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget: { iOS: "16.0" }
+targets:
+  Tour:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tour
+        includes: ["*.swift", "*.h", "*.m"]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.noteapp.tour
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: Tour/Fingers.h
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  Tour:
+    build: { targets: { Tour: [test] } }
+    test: { config: Debug, targets: [Tour] }
