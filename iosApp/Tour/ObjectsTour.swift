@@ -189,7 +189,7 @@ final class ObjectsTour: Tour {
         }
         step("PowerPoint slides as pictures") {
             clear(); try insert("PowerPoint slides"); try choose("garden.pptx"); pause(2)
-            try tap("As pictures"); pause(5); look()
+            _ = try see("As pictures", within: 30); try tap("As pictures"); pause(5); look()
         }
         step("all of it in the page sidebar") { clear(); if isThere("Show pages") { try tap("Show pages") }; pause(2); look() }
         step("a scan from a photo") {

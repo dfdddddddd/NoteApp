@@ -1,4 +1,4 @@
 # Changing this file on a claude/ branch starts the tours: every button of the app pressed in a simulated iPad, on Macs
 # at GitHub. See docs/IPAD.md.
-number: 9
-tours: ObjectsTour RestTour
+number: 10
+tours: RestTour

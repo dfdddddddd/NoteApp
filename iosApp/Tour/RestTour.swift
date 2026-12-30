@@ -82,6 +82,20 @@ final class RestTour: Tour {
         step("join from the library") { if isThere("Stop choosing notes") { try tap("Stop choosing notes") }; try tap("library-menu"); try tap("library-join"); look(); clear() }
     }
 
+    /// Once in many times nothing followed the choice of a file. Is it lost, or only late?
+    func test5SameFileManyTimes() throws {
+        start()
+        step("make a note for many files") { try newNote("Many", ["Blank"]) }
+        for time in 1...8 {
+            step("a file chosen, time \(time)") {
+                clear(); try insert("PowerPoint slides"); try choose("garden.pptx")
+                let since = Date(); _ = try see("As pictures", within: 40)
+                say("COUNT", "seconds until it is asked", String(format: "%.1f", Date().timeIntervalSince(since)))
+                try tap("Cancel")
+            }
+        }
+    }
+
     func test3Password() throws {
         start()
         var words: [String] = []
