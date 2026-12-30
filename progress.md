@@ -587,9 +587,13 @@ _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
 
 **Tested**
 
-- In the simulator, the last whole round: pens, erasers and lasso 178 of 178 steps; settings, tabs and panes 133 of 133; library
-  114 of 115; pages, export, recording, versions, the lock and maths 109 of 111; text, tables, graphs, pictures and files 113 of 119.
-  What failed was the script's own mistake, but for the table's menu above.
+- In the simulator, the last round of each group: settings, tabs and panes 133 of 133 steps; pens, erasers and lasso 178 of 178;
+  library 115 of 115; pages, export, recording, versions, the lock and maths 111 of 111; text, tables, graphs, pictures and files
+  110 of 111; the buttons none of these press 43 of 43.
+- The one that failed: once, nothing was asked after PowerPoint slides were chosen. Chosen eight times more, it was asked each
+  time, so the cause is not known.
+- Not pressed: most single signs of the maths list, the copy buttons of the help, *Import a note*, *New note from a PDF* and the
+  download of the model for searching handwriting.
 - The shared tests on a Mac passed. On a computer all 3836 tests of the core and the Android app passed.
 
 **To try on a real iPad**
