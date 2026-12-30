@@ -79,7 +79,7 @@ final class ObjectsTour: Tour {
         step("close the table options") { clear(); closeSheet() }
         step("menu of the table") { clear(); if !isThere("object-menu-export") { try tap("Text"); touch(at(0.5, 0.09)) }; look(); try menu("object-menu-export"); look(); _ = try see("object-menu-export-xlsx") }
         step("export the table as a sheet") { try tap("object-menu-export-xlsx"); pause(2); look(); leaveSystemWindow() }
-        step("export the table as a picture") { if !isThere("object-menu-export-png") { try menu("object-menu-export") }; try tap("object-menu-export-png"); pause(2); look(); leaveSystemWindow() }
+        step("export the table as a picture") { clear(); if !isThere("object-menu-export") { try tap("Text"); touch(at(0.5, 0.09)) }; if !isThere("object-menu-export-png") { try menu("object-menu-export") }; try tap("object-menu-export-png"); pause(2); look(); leaveSystemWindow() }
     }
 
     func test2Graphs() throws {

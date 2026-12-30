@@ -205,8 +205,13 @@ class Tour: XCTestCase {
     func choose(_ file: String) throws {
         try openAppFolder("Test files")
         look("the files")
-        guard press(String(file.split(separator: ".")[0]), right: true, icon: true) else { throw Wrong(description: "“\(file)” is not among the files") }
-        pause(1)
+        let name = String(file.split(separator: ".")[0])
+        guard press(name, right: true, icon: true) else { throw Wrong(description: "“\(file)” is not among the files") }
+        pause(2)
+        // A slow Mac shows the files before they can be pressed.
+        for _ in 0..<2 where read().contains(where: { $0.words == name }) && read().contains(where: { $0.words == "On My iPad" }) {
+            _ = press(name, right: true, icon: true, within: 1); pause(3)
+        }
         if read().contains(where: { $0.words == "Open" }) { press("Open", right: true) }
         pause(3)
     }
@@ -483,6 +488,8 @@ class Tour: XCTestCase {
 
     func insert(_ entry: String) throws {
         try tap("editor-insert")
+        // Until the menu stands still.
+        pause(0.8)
         try tap(entry, scrolling: CGRect(x: screen.width - 300, y: 120, width: 200, height: screen.height * 0.6))
     }
 

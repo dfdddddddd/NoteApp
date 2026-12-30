@@ -14,12 +14,16 @@ final class RestTour: Tour {
         for button in ["Zoom in", "Zoom in", "Zoom out", "Fit"] { step("zoom: \(button)") { try changes(nil, atLeast: 200) { try tap(button) }; look() } }
         step("zoom: a percentage of the list") {
             guard let shown = spots().first(where: { $0.label.hasSuffix("%") }) else { throw Wrong(description: "the zoom is not shown") }
-            say("PRESSED", "\(shown.kind.rawValue) | \(shown.id) | \(shown.label)", "zoom"); touch(shown.middle); pause(1); look(); clear()
+            say("PRESSED", "\(shown.kind.rawValue) | \(shown.id) | \(shown.label)", "zoom"); touch(shown.middle); pause(1); look(); clear(); try tap("Fit"); pause(1)
         }
         step("write after zooming") { try changes { try draw(wave(from: at(0.3, 0.6), to: at(0.6, 0.6))) }; look() }
         step("a colour by its parts") {
             try tap("Colour")
-            for (part, value) in [("colour-channel-R", "200"), ("colour-channel-G", "30"), ("colour-channel-B", "120")] { try type(value, into: part, instead: true) }
+            for (part, value) in [("colour-channel-R", "200"), ("colour-channel-G", "30"), ("colour-channel-B", "120")] {
+                try type(value, into: part, instead: true)
+                // The digits come in a small window of their own, and the first press beside it only closes that.
+                if isThere("dismiss popup") || isThere("PopoverDismissRegion") { touch(CGPoint(x: screen.width * 0.6, y: screen.height * 0.16)); pause(0.6) }
+            }
             look(); try check(try see("Hex").value.uppercased().contains("C81E78"), "the colour is \(find("Hex")?.value ?? "not shown")"); closeSheet()
         }
         step("copy with the lasso, and paste by the button") {
@@ -134,7 +138,7 @@ final class RestTour: Tour {
             for (index, one) in known.enumerated() {
                 if index > 0 { try tap("assistant-add", scrolling: page); pause(0.6) }
                 try tap(one, scrolling: page); pause(0.8); look("service \(one)")
-                if isThere("assistant-key") { try type("not-a-key", into: "assistant-key") }
+                if isThere("assistant-key") { try type("not-a-key", into: "assistant-key"); app.typeText("\n"); pause(0.5) }
                 try tap("assistant-remove", scrolling: page); try tap("assistant-remove-yes"); pause(0.5)
             }
         }
@@ -142,7 +146,8 @@ final class RestTour: Tour {
             try settings("ASSISTANT"); try tap("assistant-kind-OWN_COMPUTER", scrolling: page); try type("127.0.0.1", into: "assistant-address"); try tap("assistant-find-models", scrolling: page); pause(8); look()
             try tap("assistant-kind-OFF", scrolling: page)
         }
-        step("a code to type for another device") { try settings("SYNC"); try tap("Add a device", scrolling: page); pause(1); look(); if isThere("device-show-letters") { try tap("device-show-letters"); pause(1); look() }; clear() }
+        // An iPad cannot be the place others come to, so it only enters the code of another device.
+        step("the code of another device") { try settings("SYNC"); try tap("device-join", scrolling: page); pause(1); look(); clear() }
         step("where a NAS keeps the notes") { try settings("SYNC"); try tap("Use your own NAS", scrolling: page); try type("home/Other", into: "nas-folder", instead: true); try tap("Show the password"); look(); try tap("Cancel") }
         step("close the other tabs") {
             for name in ["One", "Two"] { try newNote(name, ["Blank"]) }
