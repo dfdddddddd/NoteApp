@@ -46,5 +46,5 @@ lost and nothing looks different.
 | Locked notes by Face ID or Touch ID | The key is in the system's keychain and is gone when a finger or face is added | The same rule as on Android. |
 | Signing in to a cloud | The system's own sign-in window | The app never sees the password. |
 | AES-GCM | In Swift, handed to the core | Apple offers it to Swift only. |
-| Reading handwriting | Left out for now | Needs another recogniser. Apple's Vision, or Google's ML Kit for iOS, are the two to look at. |
+| Reading handwriting | Left out at first, now [planned as 11b](M11b-ipad-handwriting-plan.md) | Google's ML Kit for iOS first, because it has Czech and Slovak; Apple's own as the backup. |
 | The Xcode project | Made from `iosApp/project.yml` when building | Readable, and nothing to merge by hand. |
