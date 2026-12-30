@@ -1,7 +1,8 @@
 # The iPad and iPhone app: building it and putting it on an iPad
 
 > **Built, and it writes in a simulated iPad.** GitHub's Mac puts the app together, makes a note in it, draws a line and
-> finds it again after the app was ended. **Nobody has run it on a real iPad yet**, with a real Pencil.
+> finds it again after the app was ended. Nearly every button, pen, eraser, lasso choice and setting has been pressed there
+by a script, see [below](#trying-every-button-in-a-simulated-ipad). **Nobody has run it on a real iPad yet**, with a real Pencil.
 
 Only a Mac can make the app, but you do not need to own one: GitHub lends them. What it makes is put on the iPad
 from Windows or Linux.

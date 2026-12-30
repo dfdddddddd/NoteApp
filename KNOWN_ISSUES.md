@@ -103,8 +103,8 @@ More in the [record](docs/milestones/M12-desktop.md).
 
 ## iPad and iPhone (milestone 11)
 
-* **Never on a real iPad.** In a simulated one it starts, writes and keeps what was written. The Pencil, speed, sound, the
-  camera, Face ID and signing in to a cloud are untried. See [docs/IPAD.md](docs/IPAD.md).
+* **Never on a real iPad.** In a simulated one nearly every button has been pressed, by a script and with a finger. The Pencil,
+  speed, the camera, Face ID and signing in to a cloud are untried. See [docs/IPAD.md](docs/IPAD.md).
 * **Whether a Pencil Pro can write while it is squeezed** is for the hand to say: Apple describes the squeeze as a gesture in
   the air. If "Erase while squeezed" is awkward, "Toggle eraser" does the same in two squeezes.
 * **It does not read handwriting.** What an Android tablet has read can be searched, and handwritten maths is read here
@@ -113,6 +113,8 @@ More in the [record](docs/milestones/M12-desktop.md).
   over an original PDF, links in the original stop working.
 * A file is saved by choosing its folder; the name is given by the app. iOS offers nothing else for a file still to be written.
 * The locked notes' switch says *fingerprint* also on an iPad that looks at the face.
+* Dragging the toolbar up from the bottom edge made the app's window small in the simulator, which takes it for the system's own
+  swipe. Moving it by its menu works, and dragging it from a side. Whether a real iPad does the same is to be tried.
 * Partly erasing a dotted or dashed line moves the dots of the part behind the gap: each part begins its pattern anew.
 * When the app is left, iOS gives it half a minute for syncing. A big file may have to wait until it is opened again.
 * Android and iPad may show a different thickness for the same pressure. The two are matched by calculation, not by eye.
