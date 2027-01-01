@@ -2,9 +2,9 @@
 
 > **Status: planned, nothing is built yet.** The causes below were read from the code on 1 January 2027, not yet seen happening in a test.
 
-Six things the owner asked for after using the app on an iPad.
+Seven things the owner asked for after using the app on an iPad.
 
-**iPad and Android alike.** All six are in the code both share, and so are in the Windows and Linux app too. So one change serves all. Only the
+**iPad and Android alike.** All seven are in the code both share, and so are in the Windows and Linux app too. So one change serves all. Only the
 zoom lock needs a second look on Android, which has a canvas of its own for *low-latency ink*.
 
 | | What | Kind | Size |
@@ -15,8 +15,9 @@ zoom lock needs a second look on Android, which has a canvas of its own for *low
 | 4 | Cover tape snaps to shapes | New | Small |
 | 5 | A picture for each pen, in its colour | New | Medium |
 | 6 | A colour for the app's text | New | Medium |
+| 7 | Presets: several pens of one kind, each with its own settings | New | Small, after 1 |
 
-They are built in this order: what is broken first, then what is quick. Each can be built and given out by itself.
+They are built in this order, but 7 comes straight after 1, which it stands on: what is broken first, then what is quick. Each can be built and given out by itself.
 
 ## 1. Pen settings stay as they were set
 
@@ -60,10 +61,15 @@ A tape is left out of shape snapping on purpose (`InkSession.extendDrawing`). Th
   triangle becomes a clean one. Moving on without lifting changes its size and turns it.
 * It follows the same switch and holding time as the pens, under *Shapes*.
 * *Rectangle* tape is a box already, and stays as it is.
-* The tape runs **along** the shape, as a pen's line does, and does not fill it. To cover an area there is *Rectangle*.
+* **A closed shape is filled**: a circle of tape covers all that is in it. In the tape's sheet, *Filled* or *Only the outline*, which runs along
+  the shape as a pen's line does. Lines and arrows have nothing to fill.
+* A filled tape is tapped, lifted and erased anywhere inside it, not only at its edge.
 
 To watch for: a tape of exactly two points is taken for a box. A strip made straight has two points, and so gets square ends. That
 suits a tape, but lifting, erasing and the lasso have to be tested with slanted ones. `CoverTapesTest` now expects that a tape is never straightened, and changes with this.
+
+A filled tape is new in the file: a mark on the stroke that says so, written down in `FORMAT.md`. A version of the app from before this does not
+lose it, but **draws only the outline, so what is under it can be seen there**. Drawing (`InkPathCaches`), `CoverTapes.covers`, the eraser and the exports have to know it.
 
 ## 5. A picture for each pen, in its colour
 
@@ -93,20 +99,40 @@ of them on one sheet, light and dark. Code: `PenChip` in `InkToolbar.kt`. The na
 Code: `NoteAppTheme` changes the text colours of the scheme, and most screens take theirs from there. `AppColors.onSelected` for the chosen row, and `AppSettings` for the choice.
 Places with a fixed colour of their own have to be looked for.
 
+## 7. Presets: several pens of one kind
+
+For example a thin ballpoint for notes, a thick one for headings, and a third that reacts strongly to pressure.
+
+* **Every pen on the bar is a preset**, with its own kind, colour, size, opacity, pressure, tilt, smoothing and line style. One tap takes it up.
+* **Save as new preset**, in the pen's sheet: puts a copy of the pen in hand, as it is set now, beside it on the bar and takes it up. What is changed
+  next changes the new one. The one it came from stays as it was.
+* **A name**, if one likes, such as *Headings*. It is shown in the sheet and read out by TalkBack and VoiceOver. Without one it is called by its kind and colour.
+* **Move and delete**, in the pen's sheet. Deleting can be taken back from the notice that follows. The last pen cannot be deleted.
+* **Up to 20**, in place of 10. The bar can be pushed along already when they do not all fit.
+* A change to a preset is kept at once, as in part 1. There is no second *Save* to forget.
+* Presets are for all notes, and stay on the device they were made on, as all settings do.
+
+Two presets of one kind and colour have the same picture. The line under the tip tells them apart by width; for the rest there is the name.
+
+Code: adding, deleting and moving are in `ToolPalette` already (`withFavouriteAdded`, `withFavouriteRemoved`, `withFavouriteMoved`), but no button reaches them.
+What is missing is the buttons, the name in `PenPreset`, and the limit.
+
 ## Chosen here, and easily changed
 
 | Question | Chosen | Instead |
 |---|---|---|
 | Does a locked zoom also hold the page still? | No, only its size | Hold it still too |
 | Is the lock for one note or for all? | For the tab it was set in | For the whole app |
-| Does a tape snapped to a circle fill it? | No, it runs along it | Fill it. That is a new kind of tape in the file, which older versions would draw as a ring |
+| What does a snapped tape do at first? | Fills the shape, as the owner asked | Only the outline, one tap away in its sheet |
+| Is a change to a preset kept by itself? | Yes | Only after *Save*, and otherwise the preset comes back as it was |
 | Does the theme colour more than text? | Only text and plain icons | Buttons and highlights in the same colour too |
 
 ## Done when
 
 * **Tests.** *Pens*: two open notes and a change in one; a pen changed to another kind and back; a slider dragged quickly; an old settings file; all of it after a restart.
   *Recording*: the player's background is the same for every colour. *Zoom*: each way of zooming listed above, locked and unlocked, on both canvases, and moving the page
-  still works. *Tape*: a line, a circle and a rectangle; lifted, erased, moved, and opened again. *Text colour*: every ready colour reaches the contrast in light and dark,
+  still works. *Tape*: a line, a circle and a rectangle; filled and as an outline; lifted by a tap in the middle, erased, moved, exported, and opened again.
+  *Presets*: a copy is changed and the first stays; named, moved, deleted and brought back; the twentieth; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
   on every screen that is checked for it now.
 * **Seen**, in light and dark, in the simulated iPad and on an Android tablet: the bar with all the pens at each edge of the screen, and the library in purple.
 * **By the owner, on the iPad**: whether the pens are told apart at a glance, whether their settings stay over some days, and whether the lock is where the hand looks for it.
