@@ -15,7 +15,7 @@ zoom lock needs a second look on Android, which has a canvas of its own for *low
 | 4 | Cover tape snaps to shapes | New | Small |
 | 5 | A picture for each pen, in its colour | New | Medium |
 | 6 | A colour for the app's text | New | Medium |
-| 7 | Presets: several pens of one kind, each with its own settings | New | Small, after 1 |
+| 7 | Presets: as many pens as one likes, up to 20 of them on the bar | New | Medium, after 1 |
 
 They are built in this order, but 7 comes straight after 1, which it stands on: what is broken first, then what is quick. Each can be built and given out by itself.
 
@@ -77,8 +77,9 @@ Today every pen on the bar is a round dot. Only its colour and size differ, so a
 
 * **Seven pictures**: ballpoint, fountain pen, calligraphy pen, pencil, brush, marker, highlighter. Each is known by its outline alone: the pencil by its
   cut wooden point, the fountain pen by its nib, the brush by its hair, the highlighter by its broad slanted tip.
+* **All stand with the tip up**, as pens in a cup.
 * **The colour is on the pen**: on the tip and on a band round the body. A thin edge keeps black visible in the dark theme and white in the light one.
-* **The width**: a short line under the tip, as thick as the pen writes, up to a limit. It replaces the size of the dot.
+* **The width**: a short line under the pen, as thick as the pen writes, up to a limit. It replaces the size of the dot.
 * The pen in hand stands a little higher and is lit, as now.
 * **The tape** gets a roll in its colour in place of the crossed-out eye. Eraser, lasso, text and ruler have pictures of their own already and stay.
 * The same pictures stand beside the names in the pen's sheet.
@@ -104,18 +105,23 @@ Places with a fixed colour of their own have to be looked for.
 For example a thin ballpoint for notes, a thick one for headings, and a third that reacts strongly to pressure.
 
 * **Every pen on the bar is a preset**, with its own kind, colour, size, opacity, pressure, tilt, smoothing and line style. One tap takes it up.
-* **Save as new preset**, in the pen's sheet: puts a copy of the pen in hand, as it is set now, beside it on the bar and takes it up. What is changed
+* **Save as new preset**, in the pen's sheet: puts a copy of the pen in hand, as it is set now, beside it on the bar and takes it up. With the bar full it is kept in *All presets* only, and the app says so. What is changed
   next changes the new one. The one it came from stays as it was.
 * **A name**, if one likes, such as *Headings*. It is shown in the sheet and read out by TalkBack and VoiceOver. Without one it is called by its kind and colour.
-* **Move and delete**, in the pen's sheet. Deleting can be taken back from the notice that follows. The last pen cannot be deleted.
-* **Up to 20**, in place of 10. The bar can be pushed along already when they do not all fit.
+* **All presets**: a new button on the bar, just left of the palette. It opens every preset there is, **without a limit**.
+  * A tap on a pen takes it up, whether it is on the bar or not. While a pen that is not on the bar is in hand, the button is lit.
+  * A mark on each pen puts it on the bar or takes it off. **The bar holds up to 20**, in place of 10, and the count is shown. With 20 there, one has to come off first.
+  * Taking a pen off the bar does not delete it. Deleting is separate, and can be taken back from the notice that follows. The last preset cannot be deleted.
+  * *New preset*, and moving pens into another order, are here too.
+* The bar can be pushed along already when the pens do not all fit.
 * A change to a preset is kept at once, as in part 1. There is no second *Save* to forget.
 * Presets are for all notes, and stay on the device they were made on, as all settings do.
 
 Two presets of one kind and colour have the same picture. The line under the tip tells them apart by width; for the rest there is the name.
 
-Code: adding, deleting and moving are in `ToolPalette` already (`withFavouriteAdded`, `withFavouriteRemoved`, `withFavouriteMoved`), but no button reaches them.
-What is missing is the buttons, the name in `PenPreset`, and the limit.
+Code: `ToolPalette.favourites` stays what is on the bar, so old settings open as they are. Beside it comes the list of the presets that are not on it, and a name in
+`PenPreset`. `withFavouriteAdded`, `withFavouriteRemoved` and `withFavouriteMoved` are there, but no button reaches them. The pen in hand is known by its place on the
+bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may not be on the bar.
 
 ## Chosen here, and easily changed
 
@@ -132,7 +138,8 @@ What is missing is the buttons, the name in `PenPreset`, and the limit.
 * **Tests.** *Pens*: two open notes and a change in one; a pen changed to another kind and back; a slider dragged quickly; an old settings file; all of it after a restart.
   *Recording*: the player's background is the same for every colour. *Zoom*: each way of zooming listed above, locked and unlocked, on both canvases, and moving the page
   still works. *Tape*: a line, a circle and a rectangle; filled and as an outline; lifted by a tap in the middle, erased, moved, exported, and opened again.
-  *Presets*: a copy is changed and the first stays; named, moved, deleted and brought back; the twentieth; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
+  *Presets*: a copy is changed and the first stays; named, moved, deleted and brought back; put on the bar and taken off; a
+  twenty-first on a full bar; a pen in hand that is not on the bar; a hundred presets; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
   on every screen that is checked for it now.
 * **Seen**, in light and dark, in the simulated iPad and on an Android tablet: the bar with all the pens at each edge of the screen, and the library in purple.
 * **By the owner, on the iPad**: whether the pens are told apart at a glance, whether their settings stay over some days, and whether the lock is where the hand looks for it.
