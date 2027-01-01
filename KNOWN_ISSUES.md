@@ -108,7 +108,7 @@ More in the [record](docs/milestones/M12-desktop.md).
 * **Whether a Pencil Pro can write while it is squeezed** is for the hand to say: Apple describes the squeeze as a gesture in
   the air. If "Erase while squeezed" is awkward, "Toggle eraser" does the same in two squeezes.
 * **It does not read handwriting.** What an Android tablet has read can be searched, and handwritten maths is read here
-  too, by the app's own model.
+  too, by the app's own model. Reading on the iPad itself is [planned](docs/milestones/M11b-ipad-handwriting-plan.md).
 * Exported PDFs have the writing as a sharp picture on each page, as on a computer, not as lines. When the marks are laid
   over an original PDF, links in the original stop working.
 * A file is saved by choosing its folder; the name is given by the app. iOS offers nothing else for a file still to be written.
@@ -170,7 +170,8 @@ a device.
 
 ### Turning handwriting into typed text is for Android only
 
-It uses Google's recogniser, which there is only for Android. On Windows, Linux and the iPad the button is not shown. The
+It uses Google's recogniser, which is built in on Android only. On Windows, Linux and the iPad the button is not shown. Google has one
+for the iPad too: see [the plan](docs/milestones/M11b-ipad-handwriting-plan.md). There is none for Windows and Linux. The
 recogniser reads a line at a time, in the language chosen in Settings, and each line becomes a paragraph. What it can make nothing
 of stays as ink, but a drawing inside the loop may be read as letters: that is why the text is shown first. The text takes the usual
 colour, not that of the pen, and its size is worked out from the height of the writing. Text made from ink on a sticky note lies on the note

@@ -608,3 +608,8 @@ _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
 **Not working, or not there**
 
 - The first pen is black and does not show on dark paper. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md#coloured-paper).
+
+### Next: reading handwriting on the iPad
+
+**Planned, not begun:** [docs/milestones/M11b-ipad-handwriting-plan.md](docs/milestones/M11b-ipad-handwriting-plan.md). Google's reader first,
+Apple's as the backup. The first step is a small test of Google's library by itself, before anything in the app is changed.
