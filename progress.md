@@ -353,7 +353,37 @@ _Last updated 29 December 2026. Branch `claude/project-thread-1yw4ko`._
 
 **Not working, or not there**
 
-- Charts are an empty frame, and the app says so. Animations, shadows and old EMF pictures are missing. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+- Animations, shadows and old EMF pictures are missing. The list is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+### Charts in PowerPoint files
+
+_1 January 2027. Branch `claude/project-thread-7yh4ud`._
+
+**Done**
+
+- A chart in a presentation is drawn from the numbers in the file, as pages and as pictures. Before, it was an empty frame.
+- Kinds: columns and bars (side by side, stacked, shares of 100 %), lines, areas, pies, rings, points, bubbles, radars, prices.
+  With title, legend, both scales, names, numbers at the points, dates and the colours of the presentation.
+- It is in the shared code, `core/…/office/SlideChart.kt`, so it is the same on Android, iPad and computers. No new library.
+- A chart that cannot be drawn is still an empty frame, and the app says so.
+
+**Tested**
+
+- Automatic tests of each kind, of scales, damaged and strange files, and of `garden.pptx`, which has a chart, both ways with
+  Android's and with the computer's drawing.
+- By eye, next to LibreOffice: 16 charts of 12 kinds, made by a program for this, and the one in `garden.pptx`.
+
+**Still to test**
+
+- A chart made in PowerPoint itself, and any of this on a real tablet or in the simulated iPad.
+
+**The question that once did not appear (simulated iPad): cause not found**
+
+- The pictures and the log of that run show: the file was pressed once, the window for files closed, then there was neither the
+  question nor new pages. The next picture is from more than 30 seconds later, when a short message would be gone again.
+- So it cannot be told whether the system reported "cancelled", the file could not be read, or the answer got lost in the app.
+  In the code nothing was found that explains it. Of the other runs, two asked normally, and so did the eight repeats.
+- A picture right after a file is chosen would tell these apart, should it happen again. Nothing was changed for this.
 
 ### Stage 3: a new note from a PDF, and several scans
 

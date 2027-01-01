@@ -682,8 +682,13 @@ tried yet.**
 - Slides are drawn once, when they are brought in. Their text cannot be edited or found in the note.
 - **Letters are the app's own**, so lines can break elsewhere. Text that would run out of its box is made up to a fifth
   smaller, or up to a half where PowerPoint shrinks text itself.
-- **Charts are an empty frame.** Pictures in EMF or WMF, as old files have, are left out. The app says so for both.
-  Saving as PDF in PowerPoint and importing that shows everything.
+- **Charts are drawn from their numbers**, not copied from PowerPoint. Bars, lines, areas, pies, rings, points, bubbles,
+  radars and prices have the right numbers, colours and names, but steps of the scale and places of words can differ. 3D
+  charts are flat. Trend lines, error bars, a table under the chart and the second pie of a "pie of pie" are missing, without
+  the app saying so.
+- A surface chart, the kinds that came with Office 2016 (waterfall, tree map, funnel and the like, unless the file has a
+  picture of them) and a chart without saved numbers are an empty frame. Pictures in EMF or WMF, as old files have, are left
+  out. The app says so for both. Saving as PDF in PowerPoint and importing that shows everything.
 - SmartArt is drawn from the drawing PowerPoint keeps in the file. Without one it is an empty frame too.
 - Shadows, glows, reflections, 3D and recoloured pictures look plain, patterns are one colour, and formulas are only the
   letters in them. The usual shapes have their own outline; a rarer one becomes a rectangle.

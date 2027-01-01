@@ -242,6 +242,21 @@ class OfficeImporterTest {
     }
 
     @Test
+    fun aChartIsDrawnBothAsAPageAndAsAPicture() {
+        val file = java.io.File("../iosApp/Tour/files/garden.pptx").readBytes()
+        for (asPictures in listOf(false, true)) {
+            drawn.clear()
+            val done = importer.commit(assertIs<OfficeImportResult.Ready>(importer.prepareSlides(file, a4, asPictures)))
+            assertEquals(false, done.leftOut)
+            val page = note.state.pages().last()
+            assertEquals(1, if (asPictures) note.state.placedPdfsOn(page).last().ref.index else note.state.pdfPageOf(page)!!.index)
+            fun blue(y: Int) = (0 until drawn[1].width).count { x -> drawn[1].getPixel(x, y).let { Color.blue(it) - Color.red(it) > 60 } }
+            // Low down there are three bars, high up only the tallest.
+            assertTrue(blue(220) > 20 && blue(440) > blue(220) * 5 / 2, "bars of ${blue(220)} and ${blue(440)} pixels")
+        }
+    }
+
+    @Test
     fun aFileOfTheOtherKindSaysWhichWasAskedFor() {
         val before = note.state.pageCount()
         val refused = importer.prepareSlides(sheet(2, 2), a4)

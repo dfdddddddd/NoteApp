@@ -10,7 +10,7 @@ class SlideDeck(
     val widthPoints: Float,
     val heightPoints: Float,
     val slides: List<Slide>,
-    /** Whether there is a chart, or something else that is drawn as an empty frame. */
+    /** Whether something is drawn as an empty frame, such as a chart of a rare kind. */
     val hasGaps: Boolean,
     private val file: OfficePackage,
 ) {
