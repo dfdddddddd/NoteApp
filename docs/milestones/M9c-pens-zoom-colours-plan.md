@@ -1,0 +1,112 @@
+# Milestone 9c: pens one can tell apart, a zoom lock and colours (plan)
+
+> **Status: planned, nothing is built yet.** The causes below were read from the code on 1 January 2027, not yet seen happening in a test.
+
+Six things the owner asked for after using the app on an iPad.
+
+**iPad and Android alike.** All six are in the code both share, and so are in the Windows and Linux app too. So one change serves all. Only the
+zoom lock needs a second look on Android, which has a canvas of its own for *low-latency ink*.
+
+| | What | Kind | Size |
+|---|---|---|---|
+| 1 | Pen settings stay as they were set | Fault | Medium |
+| 2 | The colour of a recording colours only the recording | Fault | Small |
+| 3 | Zoom lock | New | Small |
+| 4 | Cover tape snaps to shapes | New | Small |
+| 5 | A picture for each pen, in its colour | New | Medium |
+| 6 | A colour for the app's text | New | Medium |
+
+They are built in this order: what is broken first, then what is quick. Each can be built and given out by itself.
+
+## 1. Pen settings stay as they were set
+
+Size, opacity, pressure, tilt and smoothing are saved today, and still get lost. Three causes:
+
+* **Another open note puts the old ones back.** Each open tab keeps its own copy of all the pens, read when the note was opened. It never
+  hears of a change made in another tab. The next time it saves anything about the pens, also just a newly used colour, its old copy replaces the new settings.
+* **Changing the kind of pen and back.** Ballpoint to pencil to ballpoint gives a ballpoint as from the factory. This was on purpose, and is now to change.
+* **A quick drag of a slider** saves many times at once, in no fixed order, so an earlier value can be the last one saved.
+
+What it will do:
+
+* There is one set of pens for the whole app. A change shows at once in every open note. Which pen is in hand stays each tab's own.
+* A tab saves only what was changed, never its whole copy, and saves are made in order. The eraser and the tape, which are kept the same way, too.
+* Each place on the bar remembers the settings of every kind of pen it has been. A kind never used there starts with its usual values.
+* *Back to usual settings* in the pen's sheet, for when one wants them back. Nothing else resets a pen.
+
+Code: `NoteEditorViewModel.applyPalette` and its `settings.collect`, `ToolPalette` and `PenPreset` in `Tools.kt`, `PenSettingsSheet`. Old settings files open as they are.
+
+## 2. The colour of a recording colours only the recording
+
+The player with its buttons takes the recording's colour as its background (`AudioBar`, `tint()`). It will have the app's usual background,
+open and folded. The recording on the page keeps its colour. For one that is not on a page yet, the ring round the chosen
+colour in the player still shows which it has.
+
+## 3. Zoom lock
+
+* **A padlock in the zoom bar**, beside the percentage. A tap locks the zoom where it is, and another unlocks it. Locked, it is lit.
+* **The page still moves**, with two fingers, the wheel or the page list. Only its size stays.
+* Locked, none of these change the size: a pinch, a double tap, + and −, *Fit*, the keys, Ctrl with the wheel, turning a page, going to a page or to a word found.
+* It is for one tab, is kept with the tab when the app is closed, and is off in a newly opened note.
+
+Code: `CanvasViewportState` holds the lock, so that there is one place to ask. Not every way goes through it now: the pinch in `CanvasInputHandler` sets
+the view directly, and `fitPage` and `fitWidth` make a new one. `ViewAnchor` keeps it with the tab. To be checked on both canvases, `CanvasSurface` and `LowLatencyCanvasSurface`.
+
+## 4. Cover tape snaps to shapes
+
+A tape is left out of shape snapping on purpose (`InkSession.extendDrawing`). That goes:
+
+* With *Freehand* tape, hold still at the end of the stroke, as with a pen. A nearly straight strip becomes straight; a circle, rectangle or
+  triangle becomes a clean one. Moving on without lifting changes its size and turns it.
+* It follows the same switch and holding time as the pens, under *Shapes*.
+* *Rectangle* tape is a box already, and stays as it is.
+* The tape runs **along** the shape, as a pen's line does, and does not fill it. To cover an area there is *Rectangle*.
+
+To watch for: a tape of exactly two points is taken for a box. A strip made straight has two points, and so gets square ends. That
+suits a tape, but lifting, erasing and the lasso have to be tested with slanted ones. `CoverTapesTest` now expects that a tape is never straightened, and changes with this.
+
+## 5. A picture for each pen, in its colour
+
+Today every pen on the bar is a round dot. Only its colour and size differ, so a pencil and a ballpoint look the same.
+
+* **Seven pictures**: ballpoint, fountain pen, calligraphy pen, pencil, brush, marker, highlighter. Each is known by its outline alone: the pencil by its
+  cut wooden point, the fountain pen by its nib, the brush by its hair, the highlighter by its broad slanted tip.
+* **The colour is on the pen**: on the tip and on a band round the body. A thin edge keeps black visible in the dark theme and white in the light one.
+* **The width**: a short line under the tip, as thick as the pen writes, up to a limit. It replaces the size of the dot.
+* The pen in hand stands a little higher and is lit, as now.
+* **The tape** gets a roll in its colour in place of the crossed-out eye. Eraser, lasso, text and ruler have pictures of their own already and stay.
+* The same pictures stand beside the names in the pen's sheet.
+
+They are drawn for this app, as shapes and not as photographs, so that they are sharp at every size and can take any colour. Before they are built in, the owner sees all
+of them on one sheet, light and dark. Code: `PenChip` in `InkToolbar.kt`. The name and colour that TalkBack and VoiceOver read stay.
+
+## 6. A colour for the app's text
+
+* **Settings ▸ Look ▸ Colour of text**: *Usual*, a row of ready colours with purple among them, or one's own from the colour picker. It works with light, dark and follow-system.
+* **What it colours**: names, headings and lines of text throughout the app, such as Library, Favourites, folders, notes and settings, and the plain icons beside
+  them. Smaller text, such as dates, gets a quieter shade of it. The chosen row, such as Library when one is in it, has a text colour of its own today and has to take it too.
+* **What it does not**: what is written in the notes, the paper, red warnings, coloured buttons, the colours of folders.
+* **Always readable**: a dark purple cannot be read on a dark background. The app then uses a lighter shade of the same colour, and a darker one in the light theme. The
+  choice itself is kept as picked. The mark is the one the app is checked for already, a contrast of 4.5 to 1.
+* On Android it goes before the colours taken from the wallpaper, for text only.
+
+Code: `NoteAppTheme` changes the text colours of the scheme, and most screens take theirs from there. `AppColors.onSelected` for the chosen row, and `AppSettings` for the choice.
+Places with a fixed colour of their own have to be looked for.
+
+## Chosen here, and easily changed
+
+| Question | Chosen | Instead |
+|---|---|---|
+| Does a locked zoom also hold the page still? | No, only its size | Hold it still too |
+| Is the lock for one note or for all? | For the tab it was set in | For the whole app |
+| Does a tape snapped to a circle fill it? | No, it runs along it | Fill it. That is a new kind of tape in the file, which older versions would draw as a ring |
+| Does the theme colour more than text? | Only text and plain icons | Buttons and highlights in the same colour too |
+
+## Done when
+
+* **Tests.** *Pens*: two open notes and a change in one; a pen changed to another kind and back; a slider dragged quickly; an old settings file; all of it after a restart.
+  *Recording*: the player's background is the same for every colour. *Zoom*: each way of zooming listed above, locked and unlocked, on both canvases, and moving the page
+  still works. *Tape*: a line, a circle and a rectangle; lifted, erased, moved, and opened again. *Text colour*: every ready colour reaches the contrast in light and dark,
+  on every screen that is checked for it now.
+* **Seen**, in light and dark, in the simulated iPad and on an Android tablet: the bar with all the pens at each edge of the screen, and the library in purple.
+* **By the owner, on the iPad**: whether the pens are told apart at a glance, whether their settings stay over some days, and whether the lock is where the hand looks for it.

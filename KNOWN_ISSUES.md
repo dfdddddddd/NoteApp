@@ -143,6 +143,12 @@ More in the [record](docs/milestones/M12-desktop.md).
 * `NoteLockingTest.aNoteThatIsNotHereYetIsFetchedOnceThePasswordIsGiven` failed once in a full run and not in the 25 runs
   after it, on a busy machine too. Not explained; it now says how far it had got.
 
+## Pen settings can go back to older ones
+
+Pressure, tilt and the other settings of a pen are saved, but another note that is open in a tab can put its older copy back, and changing the
+kind of pen and back gives the usual values. Found by reading the code after a report from an iPad; it is the same on Android.
+[Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#1-pen-settings-stay-as-they-were-set).
+
 ## Typed text (milestone 4)
 
 ### The page could not be moved while typing — fixed
@@ -1252,6 +1258,8 @@ Fuller list, with reasons, in [the record](docs/milestones/M8-recognition-search
 * **A stroke's own `startTimeMillis` is not a wall clock** (it is the touch screen's, restarting at
   boot) despite an older comment saying it would place strokes in a recording. Audio sync uses a mark
   on the stroke instead, so recordings made before milestone 8 have nothing to sync.
+* **The colour given to a recording also colours its player**, with the buttons in it.
+  [Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#2-the-colour-of-a-recording-colours-only-the-recording) to stop.
 * **A recording on a page is not in exports** - a PDF or picture of the page leaves it out, since it
   could not be played there. It is drawn on the page and in the page previews.
 
@@ -1387,6 +1395,7 @@ None of these has been used on a device yet.
   and thumbnails show it covered.
 * **The eraser takes a covered tape and leaves a lifted one**, whose place shows writing to correct. *Erase cover
   tape only* takes both.
+* **A tape does not snap to shapes**, also not a freehand one. [Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#4-cover-tape-snaps-to-shapes).
 * **A tape is not a lock.** The words under it are still found by a search, and an earlier version of the
   app, which does not know tape, draws it as an ordinary line.
 * **Erasing part of a dashed line** starts the pattern afresh in each piece that is left.
