@@ -132,7 +132,7 @@ For example a thin ballpoint for notes, a thick one for headings, and a third th
   * Taking a pen off the bar does not delete it. Deleting is separate, and can be taken back from the notice that follows. The last preset cannot be deleted.
   * *New preset*, and moving pens into another order, are here too.
 * The bar can be pushed along already when the pens do not all fit.
-* A change to a preset is kept at once, as in part 1. There is no second *Save* to forget.
+* A change to a preset in its own settings is kept at once, as in part 1. There is no second *Save* to forget.
 * Presets are for all notes, and stay on the device they were made on, as all settings do.
 
 Presets of one kind and colour are told apart by their picture (part 5), by the line under the pen, and by the name.
@@ -156,7 +156,8 @@ The sketch is from before the other pictures and the size buttons, so its pens h
   deleted. What it was last is kept. *Save as new preset* makes a preset of it.
 * The three sizes are kept for each kind of pen, as a good size for a highlighter is far too big for a ballpoint. They start at about half, once and twice the usual size of the kind.
 * With the eraser, the lasso or another tool in hand the three are grey.
-* Only the size buttons spare the preset. A colour from the palette, or a slider in its own settings, changes the preset and is kept, as in part 1.
+* **A colour from the palette does the same as a size**: with a preset in hand it goes to the normal pen, with everything else of the preset, and the preset stays as it was.
+* So a preset changes only in its own settings, and there it is kept at once, as in part 1. Its colour is to be chosen there too, which the pen's sheet cannot do today.
 
 An update makes the normal pen a black ballpoint, and leaves the pens there are as presets.
 
@@ -182,7 +183,7 @@ Code: `InkToolbar`, and in `ToolPalette` the normal pen and three sizes for each
   still works. *Tape*: a line, a circle and a rectangle; filled and as an outline; lifted by a tap in the middle, erased, moved, exported, and opened again.
   *Presets*: a copy is changed and the first stays; named, moved, deleted and brought back; put on the bar and taken off; a
   twenty-first on a full bar; a pen in hand that is not on the bar; a hundred presets;
-  a size tapped with a preset in hand, which stays as it was, and with the normal pen; each size set, for two kinds of pen; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
+  a size or a colour picked with a preset in hand, which stays as it was, and with the normal pen; each size set, for two kinds of pen; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
   on every screen that is checked for it now.
 * **Seen**, in light and dark, in the simulated iPad and on an Android tablet: the bar with all the pens at each edge of the screen, and the library in purple.
 * **By the owner, on the iPad**: whether the pens are told apart at a glance, whether their settings stay over some days, and whether the lock is where the hand looks for it.
