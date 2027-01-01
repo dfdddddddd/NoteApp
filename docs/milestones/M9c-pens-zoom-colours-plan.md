@@ -75,13 +75,16 @@ lose it, but **draws only the outline, so what is under it can be seen there**. 
 
 Today every pen on the bar is a round dot. Only its colour and size differ, so a pencil and a ballpoint look the same.
 
-* **Seven pictures**: ballpoint, fountain pen, calligraphy pen, pencil, brush, marker, highlighter. Each is known by its outline alone: the pencil by its
+* **A picture for each of the seven kinds**: ballpoint, fountain pen, calligraphy pen, pencil, brush, marker, highlighter. Each is known by its outline alone: the pencil by its
   cut wooden point, the fountain pen by its nib, the brush by its hair, the highlighter by its broad slanted tip.
 * **All stand with the tip up**, as pens in a cup.
 * **The colour is on the pen**: on the tip and on a band round the body. A thin edge keeps black visible in the dark theme and white in the light one.
 * **The width**: a short line under the pen, as thick as the pen writes, up to a limit. It replaces the size of the dot.
 * The pen in hand stands a little higher and is lit, as now.
 * **The tape** gets a roll in its colour in place of the crossed-out eye. Eraser, lasso, text and ruler have pictures of their own already and stay.
+* **Five pictures for each kind of pen**, 35 in all, to tell presets of one kind apart: a ballpoint can be a click pen, a clear stick, one with a grip, with a clip, or
+  with four colours. *Picture* in the pen's sheet shows the five in the colour of the pen. It changes only how the pen looks on the bar, not how it writes.
+* A new pen has the first of the five. *Save as new preset* takes the next one that no preset of that kind on the bar has, so that the copy can be told from the first at once.
 * The same pictures stand beside the names in the pen's sheet.
 
 They are drawn for this app, as shapes and not as photographs, so that they are sharp at every size and can take any colour. Before they are built in, the owner sees all
@@ -117,10 +120,10 @@ For example a thin ballpoint for notes, a thick one for headings, and a third th
 * A change to a preset is kept at once, as in part 1. There is no second *Save* to forget.
 * Presets are for all notes, and stay on the device they were made on, as all settings do.
 
-Two presets of one kind and colour have the same picture. The line under the tip tells them apart by width; for the rest there is the name.
+Presets of one kind and colour are told apart by their picture (part 5), by the line under the pen, and by the name.
 
-Code: `ToolPalette.favourites` stays what is on the bar, so old settings open as they are. Beside it comes the list of the presets that are not on it, and a name in
-`PenPreset`. `withFavouriteAdded`, `withFavouriteRemoved` and `withFavouriteMoved` are there, but no button reaches them. The pen in hand is known by its place on the
+Code: `ToolPalette.favourites` stays what is on the bar, so old settings open as they are. Beside it comes the list of the presets that are not on it, and a name and a picture in
+`PenPreset`. A picture this version does not know is shown as the first of its kind. `withFavouriteAdded`, `withFavouriteRemoved` and `withFavouriteMoved` are there, but no button reaches them. The pen in hand is known by its place on the
 bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may not be on the bar.
 
 ## Chosen here, and easily changed
