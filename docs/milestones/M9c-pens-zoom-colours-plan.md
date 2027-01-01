@@ -98,8 +98,12 @@ Today every pen on the bar is a round dot. Only its colour and size differ, so a
 | Marker | Round tip, Wedge tip, Fineliner, Two ends, Jumbo |
 | Highlighter | Block, Slim, Pocket, Gel stick, Ink tank |
 
-They are drawn for this app, as shapes and not as photographs, so that they are sharp at every size and can take any colour. Before they are built in, the owner sees all
-of them on one sheet, light and dark. Code: `PenChip` in `InkToolbar.kt`. The name and colour that TalkBack and VoiceOver read stay.
+![The 35 pictures, five for each kind of pen](images/M9c-pen-pictures.png)
+
+Their shapes are in [M9c-pen-pictures.js](images/M9c-pen-pictures.js), to be taken over from there.
+
+They are drawn for this app, as shapes and not as photographs, so that they are sharp at every size and can take any colour. The owner has seen all
+of them below. Code: `PenChip` in `InkToolbar.kt`. The name and colour that TalkBack and VoiceOver read stay.
 
 ## 6. A colour for the app's text
 
@@ -137,6 +141,10 @@ Code: `ToolPalette.favourites` stays what is on the bar, so old settings open as
 `PenPreset`. A picture this version does not know is shown as the first of its kind. `withFavouriteAdded`, `withFavouriteRemoved` and `withFavouriteMoved` are there, but no button reaches them. The pen in hand is known by its place on the
 bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may not be on the bar.
 
+![Saving a preset, and the button that opens all presets](images/M9c-presets.png)
+
+The sketch is from before the other pictures and the size buttons, so its pens have only the usual pictures.
+
 ## 8. Three size buttons
 
 * **Three buttons just right of the palette**: small, middle and big, each a dot with its size under it. The one the pen in hand writes in is lit.
@@ -153,6 +161,8 @@ bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may no
 An update makes the normal pen a black ballpoint, and leaves the pens there are as presets.
 
 Code: `InkToolbar`, and in `ToolPalette` the normal pen and three sizes for each `PenKind`. The three buttons, the normal pen and the button for all presets make the bar about 200 dp longer.
+
+![The three size buttons and the normal pen](images/M9c-size-buttons.png)
 
 ## Chosen here, and easily changed
 
