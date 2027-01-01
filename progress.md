@@ -568,7 +568,7 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 
 _Last updated 1 January 2027. Branch `claude/project-thread-w2mzly`._
 
-**Planned, not begun:** [docs/milestones/M9c-pens-zoom-colours-plan.md](docs/milestones/M9c-pens-zoom-colours-plan.md). Seven things asked for after using the app on an iPad. All are in the code
+**Planned, not begun:** [docs/milestones/M9c-pens-zoom-colours-plan.md](docs/milestones/M9c-pens-zoom-colours-plan.md). Eight things asked for after using the app on an iPad. All are in the code
 that iPad and Android share. Pen settings that get lost and the colour of recordings come first, as they are faults.
 
 ## The iPad, tried in a simulator

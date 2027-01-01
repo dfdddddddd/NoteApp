@@ -2,9 +2,9 @@
 
 > **Status: planned, nothing is built yet.** The causes below were read from the code on 1 January 2027, not yet seen happening in a test.
 
-Seven things the owner asked for after using the app on an iPad.
+Eight things the owner asked for after using the app on an iPad.
 
-**iPad and Android alike.** All seven are in the code both share, and so are in the Windows and Linux app too. So one change serves all. Only the
+**iPad and Android alike.** All eight are in the code both share, and so are in the Windows and Linux app too. So one change serves all. Only the
 zoom lock needs a second look on Android, which has a canvas of its own for *low-latency ink*.
 
 | | What | Kind | Size |
@@ -16,6 +16,7 @@ zoom lock needs a second look on Android, which has a canvas of its own for *low
 | 5 | A picture for each pen, in its colour | New | Medium |
 | 6 | A colour for the app's text | New | Medium |
 | 7 | Presets: as many pens as one likes, up to 20 of them on the bar | New | Medium, after 1 |
+| 8 | Three size buttons, and a normal pen beside the presets | New | Small, after 7 |
 
 They are built in this order, but 7 comes straight after 1, which it stands on: what is broken first, then what is quick. Each can be built and given out by itself.
 
@@ -136,6 +137,23 @@ Code: `ToolPalette.favourites` stays what is on the bar, so old settings open as
 `PenPreset`. A picture this version does not know is shown as the first of its kind. `withFavouriteAdded`, `withFavouriteRemoved` and `withFavouriteMoved` are there, but no button reaches them. The pen in hand is known by its place on the
 bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may not be on the bar.
 
+## 8. Three size buttons
+
+* **Three buttons just right of the palette**: small, middle and big, each a dot with its size under it. The one the pen in hand writes in is lit.
+* **Each can be set.** A tap on the lit one, or holding any of them, opens a slider for that button. That is how the pens on the bar open their settings too.
+* **With a preset in hand, a size does not change the preset.** The **normal pen** takes over everything the preset has (kind, colour, opacity, pressure, tilt, smoothing, line
+  style) except its picture and name, gets the new size, and is in hand. A tap on the preset brings that back as it was.
+* **With the normal pen in hand**, a size only changes its size.
+* **The normal pen** is one pen that is no preset. It stands first on the bar with a thin line after it, always has the usual picture of its kind, does not count among the 20, and cannot be
+  deleted. What it was last is kept. *Save as new preset* makes a preset of it.
+* The three sizes are kept for each kind of pen, as a good size for a highlighter is far too big for a ballpoint. They start at about half, once and twice the usual size of the kind.
+* With the eraser, the lasso or another tool in hand the three are grey.
+* Only the size buttons spare the preset. A colour from the palette, or a slider in its own settings, changes the preset and is kept, as in part 1.
+
+An update makes the normal pen a black ballpoint, and leaves the pens there are as presets.
+
+Code: `InkToolbar`, and in `ToolPalette` the normal pen and three sizes for each `PenKind`. The three buttons, the normal pen and the button for all presets make the bar about 200 dp longer.
+
 ## Chosen here, and easily changed
 
 | Question | Chosen | Instead |
@@ -143,6 +161,7 @@ bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may no
 | Does a locked zoom also hold the page still? | No, only its size | Hold it still too |
 | Is the lock for one note or for all? | For the tab it was set in | For the whole app |
 | What does a snapped tape do at first? | Fills the shape, as the owner asked | Only the outline, one tap away in its sheet |
+| Are the three sizes the same for all pens? | No, three for each kind of pen | One set of three for all |
 | Is a change to a preset kept by itself? | Yes | Only after *Save*, and otherwise the preset comes back as it was |
 | Does the theme colour more than text? | Only text and plain icons | Buttons and highlights in the same colour too |
 
@@ -152,7 +171,8 @@ bar today (`activeFavouriteIndex`) and has to be known by its `id`, as it may no
   *Recording*: the player's background is the same for every colour. *Zoom*: each way of zooming listed above, locked and unlocked, on both canvases, and moving the page
   still works. *Tape*: a line, a circle and a rectangle; filled and as an outline; lifted by a tap in the middle, erased, moved, exported, and opened again.
   *Presets*: a copy is changed and the first stays; named, moved, deleted and brought back; put on the bar and taken off; a
-  twenty-first on a full bar; a pen in hand that is not on the bar; a hundred presets; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
+  twenty-first on a full bar; a pen in hand that is not on the bar; a hundred presets;
+  a size tapped with a preset in hand, which stays as it was, and with the normal pen; each size set, for two kinds of pen; all of it after a restart. *Text colour*: every ready colour reaches the contrast in light and dark,
   on every screen that is checked for it now.
 * **Seen**, in light and dark, in the simulated iPad and on an Android tablet: the bar with all the pens at each edge of the screen, and the library in purple.
 * **By the owner, on the iPad**: whether the pens are told apart at a glance, whether their settings stay over some days, and whether the lock is where the hand looks for it.
