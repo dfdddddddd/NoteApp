@@ -564,6 +564,13 @@ _Last updated 29 December 2026. Branch `claude/project-thread-swmntk`. The plan 
 - One of the two has to be an Android device. An iPad or a computer can look, let others look, and be invited, but two of them alone cannot meet this way.
 - In a note of another device the pens of the others are not shown while they move.
 
+## Pens, zoom lock and colours
+
+_Last updated 1 January 2027. Branch `claude/project-thread-w2mzly`._
+
+**Planned, not begun:** [docs/milestones/M9c-pens-zoom-colours-plan.md](docs/milestones/M9c-pens-zoom-colours-plan.md). Eight things asked for after using the app on an iPad. All are in the code
+that iPad and Android share. Pen settings that get lost and the colour of recordings come first, as they are faults.
+
 ## The iPad, tried in a simulator
 
 _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
