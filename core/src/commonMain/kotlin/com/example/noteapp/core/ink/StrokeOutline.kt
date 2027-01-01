@@ -268,6 +268,20 @@ object StrokeOutlineBuilder {
     fun nibAngleDegreesFor(brush: BrushSpec): Float? =
         if (brush.pen == PenKind.CALLIGRAPHY) CALLIGRAPHY_NIB_DEGREES else null
 
+    /** A line that goes round a closed shape, with all that is inside it. For a filled cover tape. */
+    fun filled(stroke: RenderStroke): StrokeOutline {
+        if (stroke.size < 3) return build(stroke)
+        return StrokeOutline.together(listOf(build(stroke), inside(stroke)))
+    }
+
+    /** What is inside the shape a line goes round, wound like every other contour. */
+    fun inside(stroke: RenderStroke): StrokeOutline {
+        val count = stroke.size
+        val inside = StrokeOutline(stroke.x.copyOf(count), stroke.y.copyOf(count))
+        if (inside.doubleSignedArea() >= 0f) return inside
+        return StrokeOutline(FloatArray(count) { stroke.x[count - 1 - it] }, FloatArray(count) { stroke.y[count - 1 - it] })
+    }
+
     /**
      * @param nibAngleDegrees orientation of a chisel edge, or null for a round tip.
      * @param roundStart whether the first sample gets a round cap. False for geometry that

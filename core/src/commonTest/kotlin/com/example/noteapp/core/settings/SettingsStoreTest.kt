@@ -67,6 +67,19 @@ class SettingsStoreTest {
         assertEquals(ThemeMode.DARK, seen)
     }
 
+    /** A slider asks for a write at every step, and which of them runs last is anybody's guess. */
+    @Test
+    fun whatIsWrittenLastIsWhatWasSetLast() {
+        val files = newFakeFileSystem()
+        val store = SettingsStore(files, path, Random(1)).apply { load() }
+        store.change { it.copy(shapeSnapHoldMillis = 300) }
+        store.change { it.copy(shapeSnapHoldMillis = 900) }
+        assertEquals(500, SettingsStore(files, path, Random(2)).load().shapeSnapHoldMillis, "it is not written yet")
+        store.save()
+        store.save()
+        assertEquals(900, SettingsStore(files, path, Random(2)).load().shapeSnapHoldMillis)
+    }
+
     /**
      * The actor id is the tie-breaker for concurrent edits, so it must be stable for the lifetime
      * of an install - a new one on every launch would reorder a note's history.

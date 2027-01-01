@@ -13,6 +13,18 @@ import com.example.noteapp.core.tools.GestureAction
 import com.example.noteapp.core.tools.PointerIntent
 import kotlin.math.hypot
 
+/** The first and the last sample alone: a straight line, which needs none of those between. */
+private fun StrokePoints.endsOnly(): StrokePoints {
+    if (size <= 2) return this
+    val last = size - 1
+    return StrokePoints(
+        x = floatArrayOf(x[0], x[last]),
+        y = floatArrayOf(y[0], y[last]),
+        timeOffsetsMillis = timeOffsetsMillis?.let { intArrayOf(it[0], it[last]) },
+        startTimeMillis = startTimeMillis,
+    )
+}
+
 /**
  * One pen or eraser gesture, from touch to lift.
  *
@@ -63,6 +75,14 @@ class InkSession(
         ) : Gesture {
             /** The shape as it is now shown, or null while this is still a stroke. */
             val shape: SnapResult? get() = adjusted ?: snapped
+
+            /** The samples of [shape]. A strip of tape is its two ends, which makes its ends square. */
+            val shapePoints: StrokePoints?
+                get() = shape?.let { if (builder.brush.isTape && it.shape == SnapShape.LINE) it.points.endsOnly() else it.points }
+
+            /** The brush it is laid with: only what has an inside is filled. */
+            val brush: BrushSpec
+                get() = builder.brush.let { if (it.filled && shape?.outline?.closed != true) it.copy(filled = false) else it }
         }
 
         class Erasing(
@@ -186,7 +206,7 @@ class InkSession(
 
     /** Whether the live stroke changes all over with every sample, instead of growing at its end. */
     val liveStrokeIsRedrawn: Boolean
-        get() = isAdjustingShape || (gesture as? Gesture.Drawing)?.rectangle == true
+        get() = isAdjustingShape || (gesture as? Gesture.Drawing)?.let { it.rectangle || (it.snapped != null && it.builder.brush.isTape) } == true
 
     /** True while the stroke in flight is being held against the ruler's edge. */
     val isOnRuler: Boolean get() = (gesture as? Gesture.Drawing)?.guide != null
@@ -200,7 +220,7 @@ class InkSession(
      */
     val liveStroke: StrokePoints?
         get() = (gesture as? Gesture.Drawing)?.let { drawing ->
-            if (drawing.rectangle) boxOf(drawing)?.first else drawing.shape?.points ?: drawing.builder.snapshot()
+            if (drawing.rectangle) boxOf(drawing)?.first else drawing.shapePoints ?: drawing.builder.snapshot()
         }
 
     /** Tells one live stroke from the next. The same object for as long as the pen is down. */
@@ -208,7 +228,7 @@ class InkSession(
         get() = (gesture as? Gesture.Drawing)?.builder
 
     val liveBrush: BrushSpec?
-        get() = (gesture as? Gesture.Drawing)?.let { if (it.rectangle) boxOf(it)?.second else it.builder.brush }
+        get() = (gesture as? Gesture.Drawing)?.let { if (it.rectangle) boxOf(it)?.second else it.brush }
 
     /** The tape over the box the pen has opened so far, or null while it is no bigger than a tap. */
     private fun boxOf(drawing: Gesture.Drawing): Pair<StrokePoints, BrushSpec>? = with(drawing.builder) {
@@ -318,8 +338,8 @@ class InkSession(
             current.builder.add(sample)
             current.lastX = sample.x
             current.lastY = sample.y
-            // A tape is as straight as it was laid.
-            if (current.builder.brush.isTape) continue
+            // A box is a shape already.
+            if (current.rectangle) continue
 
             val dx = sample.x - current.stillX
             val dy = sample.y - current.stillY
@@ -376,7 +396,7 @@ class InkSession(
                 // A settled shape is what the user is looking at, so it is what gets committed -
                 // the final sample would only drag a corner of it back to where the pen happened
                 // to be.
-                val points = current.shape?.points
+                val points = current.shapePoints
                     ?: current.builder.finish(
                         finalSample?.let { current.guide?.hold(it) ?: it },
                     )
@@ -385,7 +405,7 @@ class InkSession(
                 val committed = committer.commitStroke(
                     pageId = current.pageId,
                     points = points,
-                    brush = current.builder.brush,
+                    brush = current.brush,
                 )
                 liftTapesUnder(current, points)
                 rememberTap(current.pageId, points, committed)

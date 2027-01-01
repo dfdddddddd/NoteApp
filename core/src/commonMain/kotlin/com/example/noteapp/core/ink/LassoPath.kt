@@ -291,6 +291,8 @@ object LassoSelection {
             SelectionCoverage.CONTAINS -> lasso.shareOf(points) >= WHOLE_FRACTION
 
             SelectionCoverage.TOUCHES -> {
+                // Small, and drawn in the middle of a filled tape, it is nowhere near the line.
+                if (stroke.brush.isFilledTape && (0 until lasso.size).any { CoverTapes.isInside(points, lasso.x[it], lasso.y[it]) }) return true
                 if (lasso.isLine) return crosses(lasso, stroke, closed = false)
                 for (index in 0 until points.size) {
                     if (lasso.contains(points.x[index], points.y[index])) return true
@@ -357,6 +359,7 @@ object LassoSelection {
     ): LoadedStroke? {
         for (index in strokesInDrawOrder.indices.reversed()) {
             val stroke = strokesInDrawOrder[index]
+            if (stroke.brush.isFilledTape && CoverTapes.covers(stroke, x, y)) return stroke
             if (StrokeGeometry.intersectsCircle(
                     points = stroke.points,
                     cx = x,

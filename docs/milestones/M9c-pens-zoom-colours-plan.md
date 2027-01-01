@@ -1,6 +1,7 @@
 # Milestone 9c: pens one can tell apart, a zoom lock and colours (plan)
 
-> **Status: planned, nothing is built yet.** The causes below were read from the code on 1 January 2027, not yet seen happening in a test.
+> **Status: parts 1, 4, 5, 7 and 8 are built**, 1 January 2027, not yet tried on a device. Parts 2, 3 and 6 are not begun. What is there, what
+> was tested and what is left is in [progress.md](../../progress.md#pens-settings-presets-sizes-pictures-and-tape).
 
 Eight things the owner asked for after using the app on an iPad.
 

@@ -64,9 +64,12 @@ The name is a placeholder. It lives in exactly two places —
   and how far apart.
 * **Cover tape**: hide an answer under a box drawn from corner to corner, or a freehand strip, in any
   colour. Tap it to see what is under it - a thin border shows where it was - and again to cover it.
+  Hold still at the end of a freehand one and it becomes a clean shape, filled if it is closed.
 * Per-pen size, opacity, pressure response, tilt response and stabilisation — and the stabilisation
   does not make the ink lag behind the pen.
-* A favourites bar for one-tap pen switching, and a full colour picker: saturation/value square,
+* **Presets**: any number of pens, each with a name, a picture in its own colour and its own settings. Up to 20 are on the bar,
+  and a button shows them all. Beside them are a normal pen and three size buttons, whose sizes you set.
+* A full colour picker: saturation/value square,
   hue and opacity strips, hex and RGB entry, swatches and recent colours.
 * Whole-stroke and partial erasers with adjustable size, **circle to erase** (draw round it and
   everything inside goes, in one undo step), "erase highlighter only" and "erase cover tape only" modes, and clear-page. Partial erasing cuts strokes into fragments rather than masking pixels, so it holds
@@ -362,7 +365,7 @@ and why Windows and Linux needed no change in it.
 | 8b | **Reading handwritten maths**: turn ink into structured equations, with the strokes behind each part, how sure the reading is, and a tap to correct it - on the tablet, or opt in to a cloud service or **a recogniser you run on your own PC** - the foundation for the maths checker in 14 | **first part done**: select an equation with the lasso and have it read on the device, with a tap to put a sign right. The rest is 14b - [the plan and what is built](docs/milestones/M8b-handwritten-maths-reading.md) |
 | 9 | Sync (Google Drive, OneDrive, your own NAS), version history, note lock with a password and a 12-word recovery code | **done**; none of it tried with a real account or on a device; a fingerprint opens locked notes - [setup](docs/SYNC-SETUP.md), [design](docs/milestones/M9-sync-history-lock-design.md) |
 | 9b | **A modern look, with lists better organised and compacted**: cards, stored page previews, a folder tree, the library as the first tab, grouped menus, settings in sections with search, a phone layout | **done**; not seen on a device, scrolling with previews unmeasured - [record](docs/milestones/M9b-modern-gui.md) |
-| 9c | **Pens, zoom lock and colours**: a picture for each pen in its colour, pen settings that stay, presets of pens, size buttons, a zoom lock, cover tape that snaps to shapes, a colour for the app's text | planned - [plan](docs/milestones/M9c-pens-zoom-colours-plan.md) |
+| 9c | **Pens, zoom lock and colours**: a picture for each pen in its colour, pen settings that stay, presets of pens, size buttons, a zoom lock, cover tape that snaps to shapes, a colour for the app's text | partly done, without the zoom lock and the colours - [plan](docs/milestones/M9c-pens-zoom-colours-plan.md) |
 | 10 | Performance, accessibility, signed release | **done**; full notes are drawn from stored pictures, twelve times quicker on a tablet for very full ones; every screen is checked for TalkBack names, touch targets, contrast and 200 % text, not yet tried with TalkBack on a device; a release can be signed with your own key, is a third smaller, and has not run on a device - [guide](docs/RELEASE.md), [record](docs/milestones/M10-performance-accessibility-release.md) |
 | 11 | iOS and iPadOS, **including iPhone** (a phone-sized layout, not only the tablet one), **sharing notes with Android both ways** | **built, and writes in a simulated iPad**; not yet tried on a real one - [plan](docs/milestones/M11-ipad-plan.md), [how to build it](docs/IPAD.md) |
 | 11b | **Reading handwriting on the iPad**: search and *Turn into typed text*, as on Android | planned - [plan](docs/milestones/M11b-ipad-handwriting-plan.md) |

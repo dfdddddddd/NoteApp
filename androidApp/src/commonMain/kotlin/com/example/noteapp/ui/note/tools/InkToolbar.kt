@@ -2,8 +2,6 @@ package com.example.noteapp.ui.note.tools
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -44,17 +37,14 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.noteapp.core.doc.PenKind
 import com.example.noteapp.core.tools.PenPreset
+import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.language.appText
 import com.example.noteapp.resources.*
 import com.example.noteapp.resources.Res
 import com.example.noteapp.ui.components.IconAction
-import com.example.noteapp.ui.components.spokenName
 import com.example.noteapp.ui.note.NoteEditorViewModel
 import com.example.noteapp.ui.theme.appColors
 import kotlin.math.min
@@ -64,7 +54,7 @@ const val TOOLS_TAG: String = "toolbar-tools"
 const val FINGER_TOGGLE_TAG: String = "toolbar-finger-drawing"
 
 /**
- * The drawing toolbar: the favourites bar, the eraser, the colour, and undo/redo.
+ * The drawing toolbar: the normal pen and the presets, the colour and three sizes, the other tools, and undo/redo.
  *
  * The favourites bar is the centre of it, and that is a deliberate reading of the spec. Switching
  * pen is the single most frequent action while writing, so it gets one tap and no menu; everything
@@ -76,9 +66,13 @@ const val FINGER_TOGGLE_TAG: String = "toolbar-finger-drawing"
 @Composable
 fun InkToolbar(
     state: NoteEditorViewModel.UiState,
-    onSelectFavourite: (Int) -> Unit,
+    onSelectPen: (String) -> Unit,
     onOpenPenSettings: () -> Unit,
+    onOpenPresets: () -> Unit,
     onOpenColors: () -> Unit,
+    onPickSize: (Int) -> Unit,
+    /** Opens the slider of one of the three sizes. */
+    onSetSize: (Int) -> Unit,
     onSelectEraser: () -> Unit,
     onOpenEraserSettings: () -> Unit,
     onSelectLasso: () -> Unit,
@@ -103,27 +97,33 @@ fun InkToolbar(
     shape: Shape = RectangleShape,
 ) {
     val tools: @Composable () -> Unit = {
-        state.palette.favourites.forEachIndexed { index, preset ->
-            val inHand = !state.isErasing && !state.isSelecting && !state.isTyping && !state.isTaping &&
-                index == state.palette.activeFavouriteIndex
-            key(preset.id) {
-                PenChip(
-                    preset = preset,
-                    selected = inHand,
-                    // Tapping the pen that is already active opens its settings, which is
-                    // what makes size and pressure reachable without a menu.
-                    onClick = { if (inHand) onOpenPenSettings() else onSelectFavourite(index) },
-                )
-            }
+        val palette = state.palette
+        val isPenInHand = state.tool is Tool.Pen
+        val chip = @Composable { pen: PenPreset ->
+            val inHand = isPenInHand && pen.id == palette.penInHand.id
+            // Tapping the pen that is already active opens its settings, which is
+            // what makes size and pressure reachable without a menu.
+            key(pen.id) { PenChip(pen, state.brushOf(pen), inHand, onClick = { if (inHand) onOpenPenSettings() else onSelectPen(pen.id) }) }
         }
+        chip(palette.normal)
+        Separator(isUpright)
+        palette.favourites.forEach { chip(it) }
+        IconAction(
+            Res.drawable.ic_action_presets, stringResource(Res.string.presets_all), onOpenPresets,
+            // Lit for the pen in hand that is nowhere else to be seen.
+            active = isPenInHand && !palette.isNormalInHand && !palette.isOnBar(palette.penInHand.id),
+        )
         IconAction(Res.drawable.ic_action_palette, stringResource(Res.string.colour), onOpenColors)
+        palette.sizesOf(palette.activePen.pen).forEachIndexed { index, points ->
+            SizeButton(index, points, lit = isPenInHand && index == palette.sizeInHand, enabled = isPenInHand, onPick = { onPickSize(index) }, onSet = { onSetSize(index) })
+        }
         Separator(isUpright)
         IconAction(
             Res.drawable.ic_tool_eraser, stringResource(Res.string.tool_eraser), { if (state.isErasing) onOpenEraserSettings() else onSelectEraser() },
             active = state.isErasing,
         )
         IconAction(Res.drawable.ic_tool_lasso, stringResource(Res.string.tool_lasso), { if (state.isSelecting) onOpenLassoSettings() else onSelectLasso() }, active = state.isSelecting)
-        IconAction(Res.drawable.ic_visibility_off, stringResource(Res.string.tool_tape), onTape, active = state.isTaping)
+        TapeButton(palette.tape.color, state.isTaping, onTape)
         IconAction(Res.drawable.ic_tool_text, stringResource(Res.string.tool_text), onSelectText, active = state.isTyping)
         IconAction(Res.drawable.ic_tool_ruler, stringResource(Res.string.tool_ruler), onToggleRuler, active = state.ruler.visible)
         IconAction(Res.drawable.ic_tool_shapes, stringResource(Res.string.tool_shapes), onShapes, active = state.settings.shapeSnapEnabled)
@@ -201,41 +201,6 @@ private fun Modifier.fadingEnds(scroll: ScrollState, isUpright: Boolean): Modifi
 private fun Separator(isUpright: Boolean) = if (isUpright) HorizontalDivider(Modifier.padding(vertical = 6.dp).width(26.dp), color = appColors.line)
 else VerticalDivider(Modifier.padding(horizontal = 6.dp).height(26.dp), color = appColors.line)
 
-/**
- * One pen on the favourites bar.
- *
- * Shows its colour and, as the dot's size, its width - so the bar is readable at a glance without
- * labels. The dot is clamped so a highlighter does not swamp the row.
- */
-@Composable
-private fun PenChip(
-    preset: PenPreset,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val brush = preset.brush
-    val dot = min(MAX_DOT_DP, 8f + brush.sizePoints * 1.1f)
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) appColors.selected else Color.Transparent)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = appText(Res.string.tool_pen_named, brush.pen.label()) + ", " + brush.color.spokenName() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(dot.dp)
-                .clip(CircleShape)
-                .background(Color(brush.color.packed))
-                // A highlighter is drawn translucent on the bar too, so it reads as a highlighter.
-                .graphicsLayer(alpha = brush.opacity.coerceIn(0.25f, 1f))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-        )
-    }
-}
-
 /** Human-readable pen names, shared by the toolbar and the pen settings sheet. */
 fun PenKind.label(): String = when (this) {
     PenKind.BALLPOINT -> appText(Res.string.pen_ballpoint)
@@ -247,7 +212,5 @@ fun PenKind.label(): String = when (this) {
     PenKind.HIGHLIGHTER -> appText(Res.string.pen_highlighter)
     PenKind.TAPE -> appText(Res.string.tool_tape)
 }
-
-private const val MAX_DOT_DP = 26f
 
 val TOOLBAR_THICKNESS = 56.dp

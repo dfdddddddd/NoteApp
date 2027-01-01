@@ -38,40 +38,6 @@ class ToolPaletteTest {
         assertEquals(before, updated.favourites[1].brush, "a different slot was changed")
     }
 
-    /** Ten is a product decision: a bar you have to scroll is no longer one-tap. */
-    @Test
-    fun favouritesAreCappedAtTen() {
-        var palette = ToolPalette(favourites = emptyList())
-        repeat(15) { palette = palette.withFavouriteAdded(BrushSpec.of(PenKind.BRUSH)) }
-        assertEquals(ToolPalette.MAX_FAVOURITES, palette.favourites.size)
-    }
-
-    @Test
-    fun reorderingKeepsTheSamePenActive() {
-        val palette = ToolPalette().copy(activeFavouriteIndex = 3)
-        val activeId = palette.favourites[3].id
-
-        val moved = palette.withFavouriteMoved(from = 3, to = 0)
-        assertEquals(activeId, moved.favourites[moved.activeFavouriteIndex].id)
-        assertEquals(0, moved.activeFavouriteIndex)
-    }
-
-    @Test
-    fun removingAFavouriteKeepsTheIndexInRange() {
-        val palette = ToolPalette().copy(activeFavouriteIndex = 4)
-        val removed = palette.withFavouriteRemoved(palette.favourites[4].id)
-
-        assertEquals(4, removed.favourites.size)
-        assertTrue(removed.activeFavouriteIndex in removed.favourites.indices)
-    }
-
-    @Test
-    fun removingTheLastFavouriteRestoresDefaults() {
-        var palette = ToolPalette(favourites = listOf(ToolPalette.defaultFavourites().first()))
-        palette = palette.withFavouriteRemoved(palette.favourites.first().id)
-        assertTrue(palette.favourites.isNotEmpty(), "the bar must never be empty")
-    }
-
     @Test
     fun recentColoursAreOrderedByUseAndDeduplicated() {
         var palette = ToolPalette()
@@ -101,7 +67,9 @@ class ToolPaletteTest {
     fun theWholePaletteRoundTripsThroughJson() {
         val palette = ToolPalette()
             .withRecentColor(ArgbColor.parse("#8012AB34"))
-            .withFavouriteAdded(BrushSpec.of(PenKind.CALLIGRAPHY), Random(1))
+            .withSavedAsNew(Random(1))
+            .withActiveBrush(BrushSpec.of(PenKind.CALLIGRAPHY))
+            .withSize(PenKind.BRUSH, 1, 7f)
             .copy(
                 eraser = EraserSettings(
                     mode = EraserMode.PARTIAL,

@@ -31,7 +31,6 @@ import com.example.noteapp.core.doc.LinePattern
 import com.example.noteapp.core.doc.Orientation
 import com.example.noteapp.core.doc.PageSize
 import com.example.noteapp.core.doc.PaperFormat
-import com.example.noteapp.core.doc.PenKind
 import com.example.noteapp.core.doc.Units
 import com.example.noteapp.core.doc.isLightPaper
 import com.example.noteapp.core.doc.withPaperColor
@@ -64,7 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The one layout of every tool's sheet. */
 @Composable
-private fun ToolSheet(
+internal fun ToolSheet(
     title: String,
     onDismiss: () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
@@ -76,37 +75,9 @@ private fun ToolSheet(
     }
 }
 
-/**
- * Pen settings: which pen, how wide, how opaque, and how it responds to the hand.
- *
- * Changing the pen *kind* resets the feel values to that pen's own defaults. That is deliberate:
- * a pencil with a ballpoint's pressure response is neither of them, and someone switching from
- * ballpoint to brush wants a brush, not a brush-shaped ballpoint.
- */
-@Composable
-fun PenSettingsSheet(
-    brush: BrushSpec,
-    onBrushChange: (BrushSpec) -> Unit,
-    onDismiss: () -> Unit,
-) = ToolSheet(stringResource(Res.string.pen), onDismiss, trailing = { PenSample(brush) }) {
-    ChoicePills(PenKind.writing.map { it to it.label() }, brush.pen, { onBrushChange(BrushSpec.of(it, brush.color).copy(line = brush.line)) }, Modifier.padding(vertical = 8.dp))
-    val percent = { value: Float -> if (value <= 0f) appText(Res.string.off) else "${(value * 100).roundToInt()}%" }
-    LabelledSlider(
-        stringResource(Res.string.size), "${(brush.sizePoints * 10).roundToInt() / 10f} pt", brush.sizePoints.coerceIn(MIN_PEN_SIZE, MAX_PEN_SIZE),
-        { onBrushChange(brush.copy(sizePoints = it)) }, MIN_PEN_SIZE..MAX_PEN_SIZE,
-    )
-    LabelledSlider(stringResource(Res.string.opacity), percent(brush.opacity), brush.opacity.coerceIn(0.05f, 1f), { onBrushChange(brush.copy(opacity = it)) }, 0.05f..1f)
-    LabelledSlider(stringResource(Res.string.pen_pressure), percent(brush.pressureResponse), brush.pressureResponse, { onBrushChange(brush.copy(pressureResponse = it)) }, 0f..1f)
-    LabelledSlider(stringResource(Res.string.pen_tilt), percent(brush.tiltResponse), brush.tiltResponse, { onBrushChange(brush.copy(tiltResponse = it)) }, 0f..1f)
-    LabelledSlider(stringResource(Res.string.pen_smoothing), percent(brush.smoothing), brush.smoothing, { onBrushChange(brush.copy(smoothing = it)) }, 0f..1f)
-    Hint(stringResource(Res.string.pen_smoothing_hint))
-    MenuDivider()
-    LineStyleChoice(brush.line) { onBrushChange(brush.copy(line = it)) }
-}
-
 /** An unbroken line, or marks at even distances: what a hand cannot keep up for long. */
 @Composable
-private fun LineStyleChoice(line: LinePattern?, onChange: (LinePattern?) -> Unit) {
+internal fun LineStyleChoice(line: LinePattern?, onChange: (LinePattern?) -> Unit) {
     ChoicePills(
         listOf(
             null to stringResource(Res.string.line_solid),
@@ -135,7 +106,7 @@ private const val MAX_GAP = 40f
 
 /** A stroke as the pen would leave it, drawn by what draws the page. */
 @Composable
-private fun PenSample(brush: BrushSpec) {
+internal fun PenSample(brush: BrushSpec) {
     Canvas(Modifier.size(112.dp, 36.dp)) {
         val scale = 1.dp.toPx() * SAMPLE_SCALE
         val width = size.width / scale
@@ -238,6 +209,13 @@ fun TapeSettingsSheet(
         stringResource(Res.string.size), "${settings.widthPoints.roundToInt()} pt", settings.widthPoints.coerceIn(MIN_TAPE_WIDTH, MAX_TAPE_WIDTH),
         { onSettingsChange(settings.copy(widthPoints = it)) }, MIN_TAPE_WIDTH..MAX_TAPE_WIDTH,
     )
+    if (settings.shape == TapeShape.FREEHAND) {
+        Hint(stringResource(Res.string.tape_shape_hint))
+        ChoicePills(
+            listOf(true to stringResource(Res.string.tape_filled), false to stringResource(Res.string.tape_outline)),
+            settings.filled, { onSettingsChange(settings.copy(filled = it)) }, Modifier.padding(vertical = 8.dp),
+        )
+    }
     MenuDivider()
     MenuRow(stringResource(Res.string.tape_show_all), { onShowAll(true) }, icon = Res.drawable.ic_visibility)
     MenuRow(stringResource(Res.string.tape_cover_all), { onShowAll(false) }, icon = Res.drawable.ic_visibility_off)
@@ -341,9 +319,7 @@ private const val MAX_SIDE_SPACE_MM = 210f
 private const val SIDE_SPACE_STEP_MM = 5f
 
 @Composable
-private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-private const val MIN_PEN_SIZE = 0.4f
-private const val MAX_PEN_SIZE = 40f
 private const val MIN_ERASER_SIZE = 6f
 private const val MAX_ERASER_SIZE = 120f

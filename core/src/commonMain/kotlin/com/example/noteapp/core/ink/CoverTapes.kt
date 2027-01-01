@@ -63,7 +63,8 @@ class CoverTapes {
             if (!stroke.bounds.contains(x, y)) return false
             val points = stroke.points
             if (!isRectangle(points)) {
-                return StrokeGeometry.distanceToCentreLine(points, x, y) <= stroke.halfWidth
+                return (stroke.brush.isFilledTape && isInside(points, x, y)) ||
+                    StrokeGeometry.distanceToCentreLine(points, x, y) <= stroke.halfWidth
             }
             val dx = points.x[1] - points.x[0]
             val dy = points.y[1] - points.y[0]
@@ -75,6 +76,9 @@ class CoverTapes {
             val across = abs(fromX * dy - fromY * dx) / length
             return across <= stroke.halfWidth && along >= -stroke.halfWidth && along <= length + stroke.halfWidth
         }
+
+        /** Whether a point is inside the shape that [points] go round. */
+        fun isInside(points: StrokePoints, x: Float, y: Float): Boolean = StrokeOutline(points.x, points.y).windingNumberAt(x, y) != 0
 
         /** Whether an eraser swept along [eraser] meets the rectangle [stroke] anywhere, not just at its middle line. */
         fun isMetBy(stroke: LoadedStroke, eraser: EraserPath): Boolean {
@@ -131,7 +135,7 @@ class CoverTapes {
                 if (level) floatArrayOf(middleY, middleY) else floatArrayOf(middleY - half, middleY + half),
                 startTimeMillis = startTimeMillis,
             )
-            return points to brush.copy(sizePoints = thickness)
+            return points to brush.copy(sizePoints = thickness, filled = false)
         }
 
         private const val SQUARE_HALF_LENGTH = 0.1f

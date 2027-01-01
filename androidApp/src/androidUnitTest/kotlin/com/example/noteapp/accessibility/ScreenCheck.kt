@@ -124,6 +124,8 @@ object ScreenCheck {
         val layout = layouts.firstOrNull()
         val isPicture = layout == null && node.config.getOrNull(SemanticsProperties.Role) == Role.Image
         if (!isPicture && layout?.layoutInput?.text.isNullOrBlank()) return@mapNotNull null
+        // Scrolled half away, as at the end of a bar that fades there, there is only the rim of it to look at.
+        if (isPicture && (at.width < node.size.width / 2f || at.height < node.size.height / 2f)) return@mapNotNull null
         val style = layout?.layoutInput?.style
         val color = style?.color?.takeIf { it.isSpecified }
         // Drawn over by something else, as by a message at the bottom: none of its own colour is to be seen.

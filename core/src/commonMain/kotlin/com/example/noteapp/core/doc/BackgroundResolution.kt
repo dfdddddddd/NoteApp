@@ -13,6 +13,12 @@ data class ResolvedBackgroundColors(
 ) {
     /** Typed text nobody coloured: whichever of dark and light can be read on [paper]. */
     val text: ArgbColor get() = PaperColors.inkOn(paper)
+
+    /**
+     * What a pen nobody gave a colour writes in. Ink keeps its colour, so on paper that is only shown dark it
+     * is one that is seen on the white paper too, which the note has in the light theme and when it is printed.
+     */
+    val unchosenInk: ArgbColor get() = if (inverted && !paper.isLightPaper) PaperColors.INK_ON_BOTH else text
 }
 
 /**

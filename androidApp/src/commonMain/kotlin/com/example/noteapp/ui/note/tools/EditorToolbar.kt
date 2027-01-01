@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import com.example.noteapp.core.doc.PenKind
+import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.ui.note.NoteEditorViewModel
 
 /**
@@ -39,6 +41,8 @@ fun EditorToolbar(
 ) {
     val state by viewModel.state.collectAsState()
     var showPenSheet by remember { mutableStateOf(false) }
+    var showPresets by remember { mutableStateOf(false) }
+    var sizeBeingSet by remember { mutableStateOf<SizeBeingSet?>(null) }
     var showColorSheet by remember { mutableStateOf(false) }
     var showEraserSheet by remember { mutableStateOf(false) }
     var showLassoSheet by remember { mutableStateOf(false) }
@@ -55,9 +59,12 @@ fun EditorToolbar(
     } else {
         InkToolbar(
             state = state,
-            onSelectFavourite = viewModel::selectFavourite,
+            onSelectPen = viewModel::selectPen,
             onOpenPenSettings = { showPenSheet = true },
+            onOpenPresets = { showPresets = true },
             onOpenColors = { showColorSheet = true },
+            onPickSize = viewModel::pickSize,
+            onSetSize = { index -> sizeBeingSet = SizeBeingSet(state.palette.activePen.pen, index, isInHand = state.palette.sizeInHand == index) },
             onSelectEraser = { viewModel.selectEraser() },
             onOpenEraserSettings = { showEraserSheet = true },
             onSelectLasso = viewModel::selectLasso,
@@ -85,9 +92,53 @@ fun EditorToolbar(
 
     if (showPenSheet) {
         PenSettingsSheet(
-            brush = state.activeBrush,
-            onBrushChange = viewModel::updateActiveBrush,
+            pen = state.palette.penInHand,
+            brush = state.brushOf(state.palette.penInHand),
+            recentColors = state.palette.recentColors,
+            canDelete = state.palette.presets.size > 1,
+            actions = PenSheetActions(
+                onBrush = viewModel::updateActiveBrush,
+                onKind = viewModel::changePenKind,
+                onColor = viewModel::setPenColor,
+                onPicture = viewModel::setPenPicture,
+                onName = viewModel::namePen,
+                onReset = viewModel::resetPen,
+                onSaveAsNew = viewModel::savePenAsNew,
+                onDelete = {
+                    showPenSheet = false
+                    viewModel.deletePen(state.palette.penInHand.id)
+                },
+            ),
             onDismiss = { showPenSheet = false },
+        )
+    }
+
+    if (showPresets) {
+        AllPresetsSheet(
+            palette = state.palette,
+            brushOf = state::brushOf,
+            actions = PresetActions(
+                onPick = { id ->
+                    showPresets = false
+                    if (state.tool is Tool.Pen && id == state.palette.penInHand.id) showPenSheet = true else viewModel.selectPen(id)
+                },
+                onBar = viewModel::putPenOnBar,
+                onMove = viewModel::movePen,
+                onNew = {
+                    showPresets = false
+                    viewModel.addNewPen()
+                    showPenSheet = true
+                },
+            ),
+            onDismiss = { showPresets = false },
+        )
+    }
+
+    sizeBeingSet?.let { size ->
+        SizeSheet(
+            size.index, state.palette.sizesOf(size.kind)[size.index],
+            onChange = { viewModel.setSize(size.kind, size.index, it, follows = size.isInHand) },
+            onDismiss = { sizeBeingSet = null },
         )
     }
 
@@ -137,3 +188,6 @@ fun EditorToolbar(
         )
     }
 }
+
+/** One of the three sizes of a kind of pen. One that was in hand when its slider was opened is written in as it changes. */
+private class SizeBeingSet(val kind: PenKind, val index: Int, val isInHand: Boolean)
