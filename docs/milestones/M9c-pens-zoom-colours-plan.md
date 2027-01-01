@@ -82,10 +82,20 @@ Today every pen on the bar is a round dot. Only its colour and size differ, so a
 * **The width**: a short line under the pen, as thick as the pen writes, up to a limit. It replaces the size of the dot.
 * The pen in hand stands a little higher and is lit, as now.
 * **The tape** gets a roll in its colour in place of the crossed-out eye. Eraser, lasso, text and ruler have pictures of their own already and stay.
-* **Five pictures for each kind of pen**, 35 in all, to tell presets of one kind apart: a ballpoint can be a click pen, a clear stick, one with a grip, with a clip, or
-  with four colours. *Picture* in the pen's sheet shows the five in the colour of the pen. It changes only how the pen looks on the bar, not how it writes.
+* **Five pictures for each kind of pen**, 35 in all, to tell presets of one kind apart: a ballpoint can be a click pen, one with a grip, with a clip, a twist pen or
+  a chubby one. *Picture* in the pen's sheet shows the five in the colour of the pen. It changes only how the pen looks on the bar, not how it writes.
 * A new pen has the first of the five. *Save as new preset* takes the next one that no preset of that kind on the bar has, so that the copy can be told from the first at once.
 * The same pictures stand beside the names in the pen's sheet.
+
+| Kind | Its five pictures, the usual one first |
+|---|---|
+| Ballpoint | Click pen, Grip, With a clip, Twist, Chubby |
+| Fountain | Classic, Gold nib, Hooded nib, Dip pen, Ink window |
+| Calligraphy | Slanted, Broad, Reed, Round plate, Flat plate |
+| Pencil | With eraser, Mechanical, Stub, Clear stick, Striped |
+| Brush | Round, Flat, Fan, Painter's, Long hair |
+| Marker | Round tip, Wedge tip, Fineliner, Two ends, Jumbo |
+| Highlighter | Block, Slim, Pocket, Gel stick, Ink tank |
 
 They are drawn for this app, as shapes and not as photographs, so that they are sharp at every size and can take any colour. Before they are built in, the owner sees all
 of them on one sheet, light and dark. Code: `PenChip` in `InkToolbar.kt`. The name and colour that TalkBack and VoiceOver read stay.
