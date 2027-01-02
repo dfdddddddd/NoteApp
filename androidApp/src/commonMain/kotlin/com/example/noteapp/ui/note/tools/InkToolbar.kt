@@ -192,7 +192,8 @@ fun InkToolbar(
 private fun Modifier.fadingEnds(scroll: ScrollState, isUpright: Boolean): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
     .drawWithContent {
         drawContent()
-        val fade = 28.dp.toPx()
+        // Narrower than a picture on a button, so that one that is there by half can still be made out.
+        val fade = 16.dp.toPx()
         val length = if (isUpright) size.height else size.width
         fun band(from: Float, to: Float) = drawRect(
             if (isUpright) Brush.verticalGradient(listOf(Color.Transparent, Color.Black), from, to) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), from, to),
