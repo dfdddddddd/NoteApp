@@ -35,6 +35,10 @@ import com.example.noteapp.together.TogetherService
 import com.example.noteapp.di.androidModule
 import com.example.noteapp.sync.CloudProvider
 import com.example.noteapp.sync.CloudProviders
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
@@ -131,7 +135,10 @@ class LibraryFixture(
     fun close() {
         models.clear()
         idle()
+        val work = koin.get<AppTeardownScope>().scope
         koin.close()
+        // What is still being read for the search ends here, and not in the middle of the next test.
+        runBlocking { withTimeoutOrNull(10_000) { work.coroutineContext[Job]?.cancelAndJoin() } }
         directory.deleteRecursively()
     }
 }
