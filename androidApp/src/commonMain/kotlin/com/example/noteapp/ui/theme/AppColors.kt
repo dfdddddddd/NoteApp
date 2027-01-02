@@ -4,8 +4,13 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import com.example.noteapp.core.doc.ArgbColor
+import com.example.noteapp.core.doc.ColorMath
 
 /**
  * What each surface of the app is painted with: cards on a tinted ground.
@@ -33,7 +38,7 @@ data class AppColors(
     val line: Color,
 ) {
     companion object {
-        fun of(scheme: ColorScheme, dark: Boolean): AppColors = AppColors(
+        fun of(scheme: ColorScheme, dark: Boolean, text: Color? = null): AppColors = AppColors(
             ground = if (dark) scheme.surface else scheme.surfaceContainer,
             card = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
             field = scheme.surfaceContainerHigh,
@@ -45,7 +50,7 @@ data class AppColors(
                 Color.Black.copy(alpha = 0.05f).compositeOver(scheme.surfaceContainerHighest)
             },
             selected = scheme.primaryContainer,
-            onSelected = scheme.onPrimaryContainer,
+            onSelected = text?.readableOn(listOf(scheme.primaryContainer)) ?: scheme.onPrimaryContainer,
             line = scheme.outlineVariant.copy(alpha = 0.5f),
         )
     }
@@ -53,4 +58,25 @@ data class AppColors(
 
 val appColors: AppColors
     @Composable @ReadOnlyComposable
-    get() = AppColors.of(MaterialTheme.colorScheme, LocalIsDarkTheme.current)
+    get() = AppColors.of(MaterialTheme.colorScheme, LocalIsDarkTheme.current, LocalTextColour.current)
+
+/** The colour picked for the app's text, or null. Only for what is not painted with the scheme's own. */
+internal val LocalTextColour = staticCompositionLocalOf<Color?> { null }
+
+/**
+ * This scheme with its words in [text], or in the nearest shade of it that can be read wherever words stand.
+ * Small print gets one halfway to what it would have been, which is quieter and can be read as well.
+ *
+ * Buttons, warnings and what is lit keep their colours: those say something.
+ */
+internal fun ColorScheme.withText(text: Color, dark: Boolean): ColorScheme {
+    val colours = AppColors.of(this, dark)
+    val shade = text.readableOn(listOf(
+        surface, colours.ground, colours.card, colours.field, colours.strip, colours.side,
+        surfaceContainerLowest, surfaceContainerLow, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest,
+    ))
+    return copy(onSurface = shade, onBackground = shade, onSurfaceVariant = lerp(shade, onSurfaceVariant, 0.5f))
+}
+
+private fun Color.readableOn(backgrounds: List<Color>): Color =
+    Color(ColorMath.readableOn(ArgbColor(toArgb()), backgrounds.map { ArgbColor(it.toArgb()) }).packed)

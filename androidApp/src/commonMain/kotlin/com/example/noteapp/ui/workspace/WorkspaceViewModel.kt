@@ -320,6 +320,7 @@ class WorkspaceViewModel(
             centreX = viewport.toPageX(widthPx / 2f),
             centreY = viewport.toPageY(heightPx / 2f),
             scale = viewport.scale,
+            zoomLocked = viewport.zoomLocked,
         )
         if (store.current.tab(tabId)?.view == anchor) return
         store.update { it.withView(tabId, anchor) }

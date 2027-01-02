@@ -108,7 +108,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = com.example.noteapp.TestApplication::class, qualifiers = "w1000dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
+abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float, private val textColor: com.example.noteapp.core.doc.ArgbColor? = null) {
     init { RuntimeEnvironment.setFontScale(fontScale) }
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -125,7 +125,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
 
     private fun show(name: String? = null, content: @Composable () -> Unit) {
         if (count == 0) compose.setContent {
-            NoteAppTheme(theme, dynamicColor = false) {
+            NoteAppTheme(theme, dynamicColor = false, textColor = textColor) {
                 CompositionLocalProvider(LocalNoteLock provides lock, LocalAssistant provides library.assistant) {
                     Surface(Modifier.fillMaxSize(), color = appColors.ground) { shown?.let { key(it.first) { it.second() } } }
                     LockDialogs(lock)
@@ -398,3 +398,8 @@ class AccessibilityInTheDarkTest : EveryScreen(ThemeMode.DARK, fontScale = 1f)
 
 @Config(qualifiers = "cs-w390dp-h800dp-large-mdpi")
 class AccessibilityOfLargeTextTest : EveryScreen(ThemeMode.LIGHT, fontScale = 2f)
+
+/** A dark purple, which the dark theme has to make lighter, and a yellow, which the light one has to make darker. */
+class AccessibilityOfPurpleTextInTheDarkTest : EveryScreen(ThemeMode.DARK, fontScale = 1f, textColor = com.example.noteapp.core.doc.ArgbColor.parse("#4A148C"))
+
+class AccessibilityOfYellowTextTest : EveryScreen(ThemeMode.LIGHT, fontScale = 1f, textColor = com.example.noteapp.core.doc.ArgbColor.parse("#FFEB3B"))

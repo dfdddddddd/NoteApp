@@ -1,6 +1,7 @@
 package com.example.noteapp.core.doc
 
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -86,5 +87,39 @@ object ColorMath {
         )
     }
 
+    /** How well [a] can be read on [b], from 1 for not at all to 21 for black on white. The way WCAG reckons it. */
+    fun contrast(a: ArgbColor, b: ArgbColor): Float {
+        val (dark, light) = listOf(trueLuminance(a), trueLuminance(b)).sorted()
+        return (light + 0.05f) / (dark + 0.05f)
+    }
+
+    /**
+     * [color] itself where it can be read on all of [backgrounds], and otherwise the nearest lighter or darker
+     * shade of it that can: lighter on dark ones, darker on light ones.
+     */
+    fun readableOn(color: ArgbColor, backgrounds: List<ArgbColor>, wanted: Float = READABLE): ArgbColor {
+        fun reads(shade: ArgbColor) = backgrounds.all { contrast(shade, it) >= wanted }
+        val end = if (backgrounds.all { trueLuminance(it) < MIDDLE_LUMINANCE }) ArgbColor.WHITE else ArgbColor.BLACK
+        val solid = color.withAlpha(0xFF)
+        return (0..SHADES).firstNotNullOfOrNull { step -> mix(solid, end, step.toFloat() / SHADES).takeIf(::reads) } ?: end
+    }
+
+    /** [share] of [b] in [a]. */
+    fun mix(a: ArgbColor, b: ArgbColor, share: Float): ArgbColor {
+        fun of(from: Int, to: Int) = (from + (to - from) * share).roundToInt()
+        return ArgbColor.of(0xFF, of(a.red, b.red), of(a.green, b.green), of(a.blue, b.blue))
+    }
+
+    private fun trueLuminance(color: ArgbColor): Float {
+        fun linear(channel: Int) = (channel / 255f).let { if (it <= 0.04045f) it / 12.92f else ((it + 0.055f) / 1.055f).pow(2.4f) }
+        return 0.2126f * linear(color.red) + 0.7152f * linear(color.green) + 0.0722f * linear(color.blue)
+    }
+
+    /** What words of ordinary size need. */
+    const val READABLE = 4.5f
+    private const val SHADES = 64
+
+    /** As far from white as from black, as the eye sees it. */
+    private const val MIDDLE_LUMINANCE = 0.18f
     private const val CONTRAST_THRESHOLD = 0.45f
 }

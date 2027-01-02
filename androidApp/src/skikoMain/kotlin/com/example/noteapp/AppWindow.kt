@@ -23,7 +23,7 @@ fun AppWindow(pending: FileRef?, onImportHandled: () -> Unit, invite: String? = 
         inject<NoteTimeTracker>().resumeAll()
         onStopOrDispose { inject<NoteTimeTracker>().pauseAll() }
     }
-    NoteAppTheme(themeMode = current.themeMode, dynamicColor = false, density = current.uiDensity) {
+    NoteAppTheme(themeMode = current.themeMode, dynamicColor = false, density = current.uiDensity, textColor = current.textColor) {
         AppRoot(pendingImport = pending, onImportHandled = onImportHandled, pendingInvite = invite, onInviteHandled = onInviteHandled)
         NoticeHost()
     }

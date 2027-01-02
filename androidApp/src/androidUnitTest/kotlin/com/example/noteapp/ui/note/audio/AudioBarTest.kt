@@ -155,4 +155,25 @@ class AudioBarTest {
         show(AudioUiState(tracks = listOf(track), selected = track.id, durationMillis = 125_000))
         assertEquals(0, count(AUDIO_NEXT_TAG))
     }
+
+    /** The colour is the recording's on the page. Behind the player's buttons it made some of them hard to see. */
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun thePlayerLooksTheSameWhateverTheRecordingsColour() {
+        val state = androidx.compose.runtime.mutableStateOf(AudioUiState())
+        lateinit var view: android.view.View
+        compose.setContent { view = androidx.compose.ui.platform.LocalView.current; AudioBar(state.value, actions()) }
+        for (folded in listOf(false, true)) {
+            val behind = (listOf(null) + AudioColors.ALL).map { color ->
+                state.value = AudioUiState(tracks = listOf(track.copy(color = color)), selected = track.id, durationMillis = 125_000, barCollapsed = folded)
+                compose.waitForIdle()
+                val at = compose.onNodeWithTag(AUDIO_BAR_TAG).fetchSemanticsNode().boundsInRoot
+                val picture = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(picture))
+                picture.getPixel(at.center.x.toInt(), at.top.toInt() + 4)
+            }
+            assertEquals(1, behind.toSet().size, "folded: $folded")
+            assertEquals(255, android.graphics.Color.alpha(behind[0]))
+        }
+    }
 }

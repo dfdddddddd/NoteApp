@@ -1265,8 +1265,6 @@ Fuller list, with reasons, in [the record](docs/milestones/M8-recognition-search
 * **A stroke's own `startTimeMillis` is not a wall clock** (it is the touch screen's, restarting at
   boot) despite an older comment saying it would place strokes in a recording. Audio sync uses a mark
   on the stroke instead, so recordings made before milestone 8 have nothing to sync.
-* **The colour given to a recording also colours its player**, with the buttons in it.
-  [Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#2-the-colour-of-a-recording-colours-only-the-recording) to stop.
 * **A recording on a page is not in exports** - a PDF or picture of the page leaves it out, since it
   could not be played there. It is drawn on the page and in the page previews.
 

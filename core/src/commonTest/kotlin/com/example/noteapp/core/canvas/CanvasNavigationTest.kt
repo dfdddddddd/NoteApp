@@ -312,4 +312,59 @@ class CanvasNavigationTest {
         assertTrue(visible.top <= layout.bounds.top + 1f)
         assertTrue(visible.bottom >= layout.bounds.bottom - 1f)
     }
+
+    // ----------------------------------------------------------------- with the zoom locked
+
+    private fun pages(navigation: PageNavigation) =
+        CanvasLayout.of(CanvasMode.PAGED, List(4) { PageDescriptor(ObjectId("p$it"), PageSize.DEFAULT, BackgroundSpec.BLANK) }, navigation = navigation)
+
+    @Test
+    fun aLockedZoomStaysWhateverAsksForAnother() {
+        val layout = pages(PageNavigation.CONTINUOUS_VERTICAL)
+        val locked = CanvasNavigation.fitWidth(layout, 1_000f, 1_000f).copy(scale = 3f, zoomLocked = true)
+        assertEquals(locked, locked.zoomedAbout(200f, 300f, 2f))
+        assertEquals(locked, locked.scaledAbout(200f, 300f, 1f))
+        assertEquals(locked, locked.withScale(1f))
+        assertEquals(3f, CanvasNavigation.zoomStep(locked, layout, 1_000f, 1_000f).scale)
+        assertEquals(3f, CanvasNavigation.resetZoom(locked, layout, 1_000f, 1_000f).scale)
+        // A word found, wider than the screen: it is gone to, and not made to fit.
+        val wide = RectPt(50f, 2_000f, 550f, 2_020f)
+        val found = CanvasNavigation.reveal(locked, wide, layout, 1_000f, 1_000f)!!
+        assertEquals(3f, found.scale)
+        assertTrue(found.visiblePageRect(1_000f, 1_000f).intersects(wide))
+        // It still moves.
+        assertEquals(locked.offsetXPx + 5f, locked.translatedBy(5f, 7f).offsetXPx)
+    }
+
+    @Test
+    fun withTheZoomLockedAPageIsGoneToAtItsTopAndAsFarToTheSide() {
+        for (navigation in PageNavigation.entries) {
+            val layout = pages(navigation)
+            val start = CanvasNavigation.goToPage(Viewport(3f, -400f, 0f, zoomLocked = true), layout, 0, 1_000f, 1_000f)
+            val second = CanvasNavigation.stepPage(start, layout, 1_000f, 1_000f, 1)!!
+            val page = layout.pageAt(1)!!
+            assertEquals(3f, second.scale)
+            assertTrue(second.zoomLocked)
+            assertEquals(page, layout.pageNearestTo(second.visiblePageRect(1_000f, 1_000f)), "$navigation")
+            assertEquals(CanvasNavigation.FIT_MARGIN_PX, second.toScreenY(page.rect.top), 1f, "$navigation")
+            assertEquals(start.toScreenX(layout.pageAt(0)!!.rect.left), second.toScreenX(page.rect.left), 1f, "$navigation")
+            assertEquals(layout.pageAt(0), layout.pageNearestTo(CanvasNavigation.stepPage(second, layout, 1_000f, 1_000f, -1)!!.visiblePageRect(1_000f, 1_000f)))
+        }
+    }
+
+    /** One page at a time settles on a page after every drag. Locked, that must not take a large one out of the hand. */
+    @Test
+    fun withTheZoomLockedAnyPartOfALargePageCanBeRestedOn() {
+        val layout = pages(PageNavigation.ONE_PAGE_AT_A_TIME)
+        val page = layout.pageAt(1)!!
+        val corner = CanvasNavigation.goToPage(Viewport(3f, zoomLocked = true), layout, 1, 1_000f, 1_000f).translatedBy(-120f, -700f)
+        val within = corner.visiblePageRect(1_000f, 1_000f)
+        assertTrue(within.top > page.rect.top && within.bottom < page.rect.bottom, "the fixture is off the page")
+        val rested = CanvasNavigation.snapToNearestPage(corner, layout, 1_000f, 1_000f)!!
+        assertEquals(corner.offsetXPx, rested.offsetXPx, 0.01f)
+        assertEquals(corner.offsetYPx, rested.offsetYPx, 0.01f)
+        // Half over the edge, it goes back to it.
+        val over = corner.copy(offsetYPx = 200f - page.rect.top * 3f)
+        assertEquals(CanvasNavigation.FIT_MARGIN_PX, CanvasNavigation.snapToNearestPage(over, layout, 1_000f, 1_000f)!!.toScreenY(page.rect.top), 1f)
+    }
 }
