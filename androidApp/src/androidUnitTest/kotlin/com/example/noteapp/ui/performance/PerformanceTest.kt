@@ -51,6 +51,21 @@ class PerformanceTest {
     }
 
     @Test
+    fun aFrameThatIsReportedTwiceCountsOnce() {
+        val frames = (1L..101).map { Frame(it * 1_000_000, at = it * 10_000_000, app = 2_000_000) }
+        val once = assertNotNull(FrameTimes.of(frames, frameNanos = 81_000_000))
+        assertEquals(once, FrameTimes.of(frames.flatMap { listOf(it, it) }, frameNanos = 81_000_000))
+        // Where the two differ it is the longer one that says when the picture was there.
+        assertEquals(once, FrameTimes.of(frames + frames.map { it.copy(total = it.total / 2, app = 0) }, frameNanos = 81_000_000))
+        assertEquals(once, FrameTimes.of(frames.map { it.copy(total = it.total / 2, app = 0) } + frames, frameNanos = 81_000_000))
+    }
+
+    @Test
+    fun framesThatDoNotSayWhenTheyBeganAreAllCounted() {
+        assertEquals(3, FrameTimes.of(List(3) { Frame(5_000_000) }, frameNanos = 16_000_000)!!.frames)
+    }
+
+    @Test
     fun whatIsLookedAtIsTheInk() {
         val ink = RectPt(-100f, 50f, 2_400f, 3_400f)
         for (step in PerformanceStep.entries) for (at in 0..20) {
