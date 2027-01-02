@@ -52,11 +52,16 @@ fun guideArticles(): List<GuideArticle> = ARTICLES.filter { it.isHere() }
 
 /**
  * The articles that have every word of [query] in them, those first that are called that, then those it is
- * another word for. Accents do not matter, and neither does the order.
+ * another word for. Accents do not matter, and neither does the order. Where nothing has the words as they are, their
+ * endings are left out: Czech has many, and *smazaná poznámka* is to find *smazanou poznámku*.
  */
 fun findInGuide(query: String): List<GuideArticle> {
     val wanted = SearchText.fold(query.trim()).folded.split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (wanted.isEmpty()) return emptyList()
+    return findWords(wanted).ifEmpty { findWords(wanted.map { if (it.length > 5) it.dropLast(2) else it }) }
+}
+
+private fun findWords(wanted: List<String>): List<GuideArticle> {
     fun says(text: String) = SearchText.fold(text).folded.let { all -> wanted.all { it in all } }
     return guideArticles().mapNotNull { article ->
         val title = appText(article.title)

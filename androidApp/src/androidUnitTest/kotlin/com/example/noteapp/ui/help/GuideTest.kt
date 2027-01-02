@@ -20,7 +20,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -71,13 +70,10 @@ class GuideTest {
     }
 
     @Test
+    @Config(qualifiers = "cs")
     fun czechIsFoundWithoutItsAccents() {
-        RuntimeEnvironment.setQualifiers("cs")
-        java.util.Locale.setDefault(java.util.Locale("cs"))
-        try {
-            assertEquals("trash", findInGuide("smazana poznamka").first().id)
-            assertEquals("host", findInGuide("sdilejte").first().id)
-        } finally { java.util.Locale.setDefault(java.util.Locale.ENGLISH) }
+        assertEquals("trash", findInGuide("smazana poznamka").first().id)
+        assertEquals("host", findInGuide("sdilejte").first().id)
     }
 
     @Test
