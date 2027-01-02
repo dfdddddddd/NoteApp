@@ -308,6 +308,9 @@ class NoteTextController(
         committer.attachmentCandidates = ::stickyBodiesOn
     }
 
+    /** What a highlighter can find text in, and lies under. */
+    val highlightable get() = com.example.noteapp.ui.note.ink.HighlightedThings(frames, images, pdf, ::floatingOrder)
+
     /** The floating objects of [page], bottom first: the order everything that floats is drawn in. */
     fun floatingOrder(page: ObjectId): List<ObjectId> = note.state.floatingObjectsOn(page)
 

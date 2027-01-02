@@ -183,7 +183,17 @@ data class BrushSpec(
     val line: LinePattern? = null,
     /** Of a cover tape that goes round a closed shape: whether all that is in the shape is covered too. */
     val filled: Boolean = false,
+    /** Of a highlighter in the hand: it runs straight from where it goes down to where it is lifted. No stroke keeps this. */
+    val straight: Boolean = false,
+    /** Of a highlighter in the hand: it is as thick as the text under it is high, where there is any. Nor this. */
+    val fitsText: Boolean = false,
 ) {
+    /** Whether a stroke of it is more than the way the pen went. */
+    val isGuided: Boolean get() = (straight || fitsText) && drawsBeneathInk
+
+    /** As a stroke keeps it: what it looks like, and not how it was held. */
+    val asDrawn: BrushSpec get() = if (straight || fitsText) copy(straight = false, fitsText = false) else this
+
     /** This brush making marks [factor] times as big: its width, and what its line is broken into. */
     fun scaledBy(factor: Float): BrushSpec =
         copy(sizePoints = sizePoints * factor, line = line?.scaledBy(factor))

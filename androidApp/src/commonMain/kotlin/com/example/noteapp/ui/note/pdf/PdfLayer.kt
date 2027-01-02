@@ -81,6 +81,18 @@ class PdfLayer(
     /** True when [page] shows a PDF at all: as its background, or placed on it. */
     fun hasPdfOn(page: ObjectId): Boolean = pdfOf(page) != null || placedOf(page).isNotEmpty()
 
+    /** The PDF page that [page] is, or null. */
+    fun pageRef(page: ObjectId): PdfPageRef? = pdfOf(page)
+
+    fun isPdfPage(page: ObjectId): Boolean = pdfOf(page) != null
+
+    /** The size of each page that is a PDF page, in points, as it was last drawn. */
+    private val sizes = SharedMap<ObjectId, Pair<Float, Float>>()
+    fun sizeOf(page: ObjectId): Pair<Float, Float>? = sizes[page]
+
+    /** The picture of a page that is there already, big enough to find letters in. Asks for none. */
+    fun bitmapHeld(ref: PdfPageRef): Bitmap? = pictures.held(idOf(ref), SMALL_EDGE)
+
     fun placedOn(page: ObjectId): List<com.example.noteapp.core.doc.PlacedPdf> = placedOf(page)
 
     /**
@@ -161,6 +173,7 @@ class PdfLayer(
      */
     fun draw(canvas: Canvas, page: ObjectId, widthPoints: Float, heightPoints: Float, pxPerPoint: Float, visible: RectPt) {
         val ref = pdfOf(page) ?: return
+        if (sizes[page] != widthPoints to heightPoints) sizes[page] = widthPoints to heightPoints
         if (!RectPt(0f, 0f, widthPoints, heightPoints).intersects(visible)) return
         val bitmap = bitmapFor(ref, widthPoints, heightPoints, pxPerPoint)
         if (bitmap != null) {

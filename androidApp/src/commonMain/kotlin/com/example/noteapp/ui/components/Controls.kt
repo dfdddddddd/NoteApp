@@ -345,12 +345,15 @@ fun LabelledSlider(
 /** From here on what is laid out side by side in measured widths goes one below the other. */
 const val LARGE_TEXT: Float = 1.3f
 
-/** A bottom sheet, on the same card as everything else. */
+/**
+ * A bottom sheet, on the same card as everything else. One that [opensSmall] takes up half the window until it
+ * is swiped up.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+fun AppSheet(onDismiss: () -> Unit, opensSmall: Boolean = false, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
     onDismissRequest = onDismiss,
-    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = !opensSmall),
     containerColor = appColors.card,
     contentColor = MaterialTheme.colorScheme.onSurface,
 ) {

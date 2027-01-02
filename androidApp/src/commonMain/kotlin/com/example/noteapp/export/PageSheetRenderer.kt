@@ -27,6 +27,7 @@ import com.example.noteapp.ui.note.ink.ComposePaintTarget
 import com.example.noteapp.ui.note.ink.InkPathCache
 import com.example.noteapp.ui.note.ink.drawInkInPoints
 import com.example.noteapp.ui.note.ink.drawInkLayer
+import com.example.noteapp.ui.note.ink.highlightGroundOf
 import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.NoteTextController
 import com.example.noteapp.ui.note.text.drawTextLayer
@@ -157,6 +158,10 @@ class PageSheetRenderer(
                         viewport = pageViewport,
                         visiblePage = visible,
                         simplifyDistantInk = simplifyDistantInk,
+                        // Laid over the original PDF later, or over whatever it is pasted on, where there is no paper.
+                        ground = highlightGroundOf(
+                            page.id, if (layers.paper) colors.paper else ArgbColor.WHITE, controller?.highlightable, mayBeNothing = true,
+                        ),
                     )
                 }
             }

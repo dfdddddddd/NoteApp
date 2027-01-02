@@ -1778,6 +1778,9 @@
     <string name="maths_ai_nothing">AI found no maths in it either.</string>
 
     <!-- pens and presets -->
+    <string name="highlighter_straight">Always straight</string>
+    <string name="highlighter_fits_text">As thick as the text</string>
+    <string name="highlighter_fits_text_hint">Where there is no text, it is as thick as the size above.</string>
     <string name="pen_picture_ballpoint_click_pen">Click pen</string>
     <string name="pen_picture_ballpoint_grip">Grip</string>
     <string name="pen_picture_ballpoint_with_a_clip">With a clip</string>

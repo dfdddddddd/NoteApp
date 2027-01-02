@@ -158,6 +158,12 @@ class CanvasInputFixture(
 
     init {
         textController?.attachInkWith(committer)
+        controller.highlightedText = textController?.let {
+            com.example.noteapp.ui.note.ink.HighlightedText(
+                it.frames, it.images, it.pdf, cache,
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined), kotlinx.coroutines.Dispatchers.Unconfined,
+            )
+        }
     }
 
     val textBinding: NoteTextBinding? = textController?.let { controller ->

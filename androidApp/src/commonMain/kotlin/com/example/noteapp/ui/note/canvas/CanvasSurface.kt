@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -36,6 +37,7 @@ import com.example.noteapp.ui.note.ink.CanvasPaintTarget
 import com.example.noteapp.ui.note.ink.InkController
 import com.example.noteapp.ui.note.ink.LiveInkBands
 import com.example.noteapp.ui.note.ink.canvasEvents
+import com.example.noteapp.ui.note.ink.highlightGroundOf
 import com.example.noteapp.ui.note.text.NoteTextBinding
 import com.example.noteapp.ui.theme.LocalIsDarkTheme
 
@@ -240,7 +242,17 @@ fun CanvasSurface(
             )
         }
 
-        Canvas(Modifier.fillMaxSize().graphicsLayer(clip = true)) {
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer {
+                clip = true
+                @Suppress("UNUSED_EXPRESSION")
+                repaint.stroke
+                // A highlighter looks as if it were under the text from the start, and not only once it is lifted.
+                val page = handler.activePageId?.let(layout::page)
+                blendMode = if (page == null || controller.session.liveBrush?.drawsBeneathInk != true) BlendMode.SrcOver
+                else highlightGroundOf(page.id, colorsOf(page).paper, text?.controller?.highlightable, mayBeNothing = true).mix.blend
+            },
+        ) {
             @Suppress("UNUSED_EXPRESSION")
             repaint.stroke
             val viewport = viewportState.viewport ?: return@Canvas

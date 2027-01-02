@@ -37,6 +37,18 @@ class InkController(
      */
     val pathCache: InkPathCache = InkPathCache()
 
+    /** Finds the text a highlighter runs along, for one that is as thick as that is high. */
+    var highlightedText: HighlightedText? = null
+        set(value) {
+            field = value
+            session.textLineUnder = { page, x0, y0, x1, y1 -> value?.lineUnder(page, x0, y0, x1, y1) }
+        }
+
+    /** Called for every page that is drawn: with such a highlighter in hand, what is on it is looked at ahead of the pen. */
+    fun pageShown(page: ObjectId) {
+        if ((tool as? Tool.Pen)?.brush?.run { fitsText && isGuided } == true) highlightedText?.prepare(page)
+    }
+
     var tool: Tool = Tool.Pen(BrushSpec.DEFAULT_BALLPOINT)
     var palette: ToolPalette = ToolPalette()
     var stylusSettings: StylusSettings = StylusSettings()
