@@ -44,6 +44,13 @@ class MouseTest {
     }
 
     @Test
+    fun withTheZoomLockedTheWheelOnlyScrolls() {
+        val locked = start.copy(zoomLocked = true)
+        assertEquals(locked, locked.turnedBy(Offset(0f, -1f), at, ctrl = true, shift = false))
+        assertTrue(locked.turnedBy(Offset(0f, 1f), at, ctrl = false, shift = false).offsetYPx < locked.offsetYPx)
+    }
+
+    @Test
     fun thePointerShowsWhatAClickDoes() {
         assertEquals(PointerIcon.Crosshair, cursorOver(Tool.Pen(BrushSpec.DEFAULT_BALLPOINT)))
         assertEquals(PointerIcon.Text, cursorOver(Tool.Text))

@@ -4,9 +4,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.noteapp.core.doc.ArgbColor
 import com.example.noteapp.core.settings.ThemeMode
 import com.example.noteapp.core.settings.UiDensity
 import com.example.noteapp.platform.systemColours
@@ -62,6 +65,8 @@ fun NoteAppTheme(
     themeMode: ThemeMode = ThemeMode.FOLLOW_SYSTEM,
     dynamicColor: Boolean = true,
     density: UiDensity = UiDensity.COMFORTABLE,
+    /** See [com.example.noteapp.core.settings.AppSettings.textColor]. */
+    textColor: ArgbColor? = null,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -72,12 +77,16 @@ fun NoteAppTheme(
 
     val colors = (if (dynamicColor) systemColours(dark) else null) ?: if (dark) DarkColors else LightColors
 
+    val text = textColor?.let { Color(it.packed) }
+    val worded = remember(colors, text, dark) { if (text == null) colors else colors.withText(text, dark) }
+
     CompositionLocalProvider(
+        LocalTextColour provides text,
         LocalAppMetrics provides AppMetrics.of(density),
         LocalIsDarkTheme provides dark,
     ) {
         MaterialTheme(
-            colorScheme = colors,
+            colorScheme = worded,
             typography = AppTypography,
             content = content,
         )

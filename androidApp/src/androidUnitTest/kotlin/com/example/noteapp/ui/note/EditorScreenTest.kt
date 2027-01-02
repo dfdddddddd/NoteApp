@@ -1,5 +1,8 @@
 package com.example.noteapp.ui.note
 
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.swipeLeft
 import com.example.noteapp.core.doc.richParagraph
@@ -692,5 +695,75 @@ class EditorScreenTest {
         waitFor { editor.state.value.selectionAt != null }
         compose.onNode(androidx.compose.ui.test.hasContentDescription("More for the selection") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(com.example.noteapp.ui.note.tools.SELECTION_MENU_TAG))).performClick()
         compose.onNodeWithTag(com.example.noteapp.ui.note.tools.TYPE_WRITING_TAG).assertExists()
+    }
+
+    /**
+     * There is no low-latency surface here, and after a second and a half the app notices and goes back to the
+     * ordinary canvas. What that canvas does with the fingers can be seen until then.
+     */
+    @Test
+    fun theLowLatencyCanvasKeepsALockedZoomToo() {
+        open(pages = 3)
+        editor.updateSettings { it.copy(lowLatencyInk = true, fingerAction = com.example.noteapp.core.tools.fingerActionFor(false)) }
+        library.idle(); compose.waitForIdle()
+        assertTrue(editor.state.value.lowLatencyInk)
+        fun size() = compose.onNodeWithText("%", substring = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        val padlock = compose.onNodeWithContentDescription("Lock zoom")
+        val canvas = compose.onNodeWithTag(NOTE_CANVAS_TAG)
+        padlock.performClick(); compose.waitForIdle()
+        padlock.assertIsSelected()
+        val locked = size()
+        canvas.performTouchInput { spread() }; compose.waitForIdle()
+        assertEquals(locked, size())
+        padlock.performClick(); compose.waitForIdle()
+        canvas.performTouchInput { spread() }; compose.waitForIdle()
+        assertTrue(size() != locked, "a pinch does nothing here anyway")
+        assertTrue(editor.state.value.lowLatencyInk, "it was the ordinary canvas")
+    }
+
+    /** Two fingers going apart, and up. */
+    private fun androidx.compose.ui.test.TouchInjectionScope.spread() {
+        down(0, center); down(1, center + androidx.compose.ui.geometry.Offset(200f, 0f))
+        repeat(5) { moveBy(0, androidx.compose.ui.geometry.Offset(-4f, -10f)); moveBy(1, androidx.compose.ui.geometry.Offset(4f, -10f)) }
+        up(0); up(1)
+    }
+
+    /** Through the real screen: free, locked, and free again. */
+    @Test
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    fun aLockedZoomKeepsItsSizeAndThePageStillMoves() {
+        open(pages = 3)
+        val canvas = compose.onNodeWithTag(NOTE_CANVAS_TAG)
+        fun settle() { compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_500); library.idle(); compose.waitForIdle() }
+        fun pinch() = canvas.performTouchInput { spread() }
+        fun tap() = canvas.performTouchInput { doubleClick() }
+        editor.updateSettings { it.copy(fingerAction = com.example.noteapp.core.tools.fingerActionFor(false)) }
+        settle()
+        pinch(); settle()
+        val free = view!!
+        assertFalse(free.zoomLocked)
+        pinch(); settle()
+        assertTrue(view!!.scale > free.scale, "a pinch does nothing here anyway")
+
+        compose.onNodeWithContentDescription("Lock zoom").performClick(); settle()
+        val locked = view!!
+        assertTrue(locked.zoomLocked)
+        pinch(); settle()
+        assertEquals(locked.scale, view!!.scale)
+        assertTrue(view!!.offsetYPx < locked.offsetYPx, "the page is held still too")
+        tap(); settle()
+        assertEquals(locked.scale, view!!.scale)
+        for (name in listOf("Zoom in", "Zoom out")) compose.onNodeWithContentDescription(name).assertIsNotEnabled()
+        compose.onNodeWithText("Fit").assertIsNotEnabled()
+        for (key in listOf(androidx.compose.ui.input.key.Key.Equals, androidx.compose.ui.input.key.Key.Minus, androidx.compose.ui.input.key.Key.Zero)) {
+            canvas.performKeyInput { keyDown(androidx.compose.ui.input.key.Key.CtrlLeft); pressKey(key); keyUp(androidx.compose.ui.input.key.Key.CtrlLeft) }
+            settle()
+            assertEquals(locked.scale, view!!.scale, "$key")
+        }
+
+        compose.onNodeWithContentDescription("Lock zoom").performClick(); settle()
+        assertFalse(view!!.zoomLocked)
+        compose.onNodeWithContentDescription("Zoom out").performClick(); settle()
+        assertTrue(view!!.scale < locked.scale)
     }
 }

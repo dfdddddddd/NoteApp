@@ -7,6 +7,7 @@ import com.example.noteapp.core.canvas.CanvasLayout
 import com.example.noteapp.core.canvas.CanvasNavigation
 import com.example.noteapp.core.canvas.ZoomLimits
 import com.example.noteapp.core.ink.Viewport
+import com.example.noteapp.core.workspace.ViewAnchor
 import androidx.compose.ui.unit.IntSize
 
 /**
@@ -36,7 +37,30 @@ class CanvasViewportState {
     val heightPx: Float get() = sizePx.height.toFloat()
 
     fun set(viewport: Viewport) {
-        this.viewport = viewport
+        this.viewport = held(viewport)
+    }
+
+    /** Whether the zoom stays as it is. It is the view's own, so it goes with the view when that is kept or left. */
+    val isZoomLocked: Boolean get() = viewport?.zoomLocked == true
+
+    fun lockZoom(locked: Boolean) {
+        viewport = viewport?.copy(zoomLocked = locked)
+    }
+
+    /**
+     * What [next] comes to with the zoom locked: every change of the view goes through here, and one that is a
+     * change of size, such as fitting the page to the screen, is refused.
+     */
+    private fun held(next: Viewport): Viewport {
+        val now = viewport?.takeIf { it.zoomLocked } ?: return next
+        return if (next.scale == now.scale) next.copy(zoomLocked = true) else now
+    }
+
+    /** Puts back a view that was kept, with its lock. */
+    fun restore(anchor: ViewAnchor, layout: CanvasLayout) {
+        val current = viewport ?: return
+        val kept = Viewport(scale = anchor.scale, limits = current.limits, zoomLocked = anchor.zoomLocked).centredOn(anchor.centreX, anchor.centreY, widthPx, heightPx)
+        viewport = CanvasNavigation.clamp(kept, layout, widthPx, heightPx)
     }
 
     /**
@@ -100,6 +124,6 @@ class CanvasViewportState {
     fun apply(layout: CanvasLayout, transform: (Viewport) -> Viewport?) {
         val current = viewport ?: return
         val next = transform(current) ?: return
-        viewport = CanvasNavigation.clamp(next, layout, widthPx, heightPx)
+        viewport = CanvasNavigation.clamp(held(next), layout, widthPx, heightPx)
     }
 }

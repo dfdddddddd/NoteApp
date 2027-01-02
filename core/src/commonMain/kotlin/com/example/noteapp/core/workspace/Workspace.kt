@@ -32,6 +32,7 @@ data class ViewAnchor(
     val centreX: Float,
     val centreY: Float,
     val scale: Float,
+    val zoomLocked: Boolean = false,
 )
 
 /**

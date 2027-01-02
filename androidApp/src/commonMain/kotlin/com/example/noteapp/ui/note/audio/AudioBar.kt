@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -88,9 +87,6 @@ class AudioActions(
     val onColor: (ArgbColor?) -> Unit = {},
 )
 
-private fun AudioUiState.tint(): Color =
-    track?.color?.let { Color(it.packed) } ?: Color.Unspecified
-
 /**
  * The player while it floats over the screen: stop and a clock while recording; afterwards play, a
  * position slider, the two ways of using the writing as an index, and the way to add it to the
@@ -104,11 +100,10 @@ fun AudioBar(
     modifier: Modifier = Modifier,
 ) {
     if (!state.showsBar) return
-    val tint = state.tint()
     Surface(
         modifier = modifier.testTag(AUDIO_BAR_TAG),
         shape = RoundedCornerShape(16.dp),
-        color = if (tint == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainer else tint,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 6.dp,
         shadowElevation = 4.dp,
     ) {

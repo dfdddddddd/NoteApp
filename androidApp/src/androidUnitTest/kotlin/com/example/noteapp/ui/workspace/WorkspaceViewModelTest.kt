@@ -484,4 +484,33 @@ class WorkspaceViewModelTest {
         model.reopenClosedTab()
         assertEquals(2, model.workspace.value.tabCount)
     }
+
+    @Test
+    fun aLockedZoomIsKeptWithItsTabAndIsOffInAnother() {
+        val model = viewModel()
+        model.openNote(note(1, "First"))
+        val tab = model.workspace.value.activeTab!!.id
+        model.recordView(tab, com.example.noteapp.core.ink.Viewport(scale = 2f, zoomLocked = true), widthPx = 1_000f, heightPx = 800f)
+        model.openNote(note(2, "Second"))
+        store.flush()
+        val again = WorkspaceStore(fileSystem, root / WorkspaceStore.FILE_NAME).load { true }
+        val tabs = again.leaves.flatMap { it.tabs }
+        assertEquals(true, tabs.single { it.id == tab }.view?.zoomLocked)
+        assertNull(tabs.single { it.id != tab }.view)
+
+        val state = com.example.noteapp.ui.note.canvas.CanvasViewportState()
+        val layout = com.example.noteapp.core.canvas.CanvasLayout.of(com.example.noteapp.core.doc.CanvasMode.PAGED, List(3) { com.example.noteapp.core.canvas.PageDescriptor(com.example.noteapp.core.common.ObjectId("p$it"), com.example.noteapp.core.doc.PageSize.DEFAULT, com.example.noteapp.core.doc.BackgroundSpec.BLANK) })
+        state.onSized(androidx.compose.ui.unit.IntSize(1_000, 800), layout)
+        assertEquals(false, state.isZoomLocked)
+        state.restore(tabs.single { it.id == tab }.view!!, layout)
+        assertTrue(state.isZoomLocked)
+        // Fitting makes a view of its own, and is refused. Another note begins without the lock.
+        state.apply(layout) { com.example.noteapp.core.canvas.CanvasNavigation.fitWidth(layout, 1_000f, 800f) }
+        assertEquals(2f, state.viewport!!.scale)
+        state.onSized(androidx.compose.ui.unit.IntSize(700, 900), layout)
+        assertEquals(2f, state.viewport!!.scale)
+        state.reset()
+        state.reconcile(layout)
+        assertEquals(false, state.isZoomLocked)
+    }
 }

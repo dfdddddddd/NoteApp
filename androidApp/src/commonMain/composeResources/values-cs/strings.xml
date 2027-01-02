@@ -1895,4 +1895,11 @@
     <string name="tape_filled">Vyplněná</string>
     <string name="tape_outline">Jen obrys</string>
     <string name="tape_shape_hint">Na konci chvíli podržte a tvar se narovná, stejně jako u pera.</string>
+
+    <!-- zoom lock and the colour of the app's text -->
+    <string name="zoom_lock">Zamknout přiblížení</string>
+    <string name="settings_text_colour">Barva textu</string>
+    <string name="settings_text_colour_detail">Pro názvy, nadpisy a ikony v aplikaci. Poznámky si své barvy nechají. Kde by barva nešla přečíst, použije se její světlejší nebo tmavší odstín.</string>
+    <string name="text_colour_usual">Obvyklá</string>
+    <string name="words_text_colour">text písmo písmena fialová barva vzhled</string>
 </resources>

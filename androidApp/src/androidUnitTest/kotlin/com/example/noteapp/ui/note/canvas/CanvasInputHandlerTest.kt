@@ -1,5 +1,6 @@
 package com.example.noteapp.ui.note.canvas
 
+import com.example.noteapp.core.canvas.CanvasNavigation
 import android.view.MotionEvent
 import com.example.noteapp.core.doc.RectPt
 import com.example.noteapp.core.canvas.ZoomLimits
@@ -1170,5 +1171,18 @@ class CanvasInputHandlerTest {
             assertEquals(1, fixture.cache.strokeCount(fixture.pageIds[0]), "it went on erasing")
             assertEquals(emptyList(), fixture.stylusCommands)
         }
+    }
+
+    /** The handler is the one both canvases use. */
+    @Test
+    fun withTheZoomLockedTwoFingersMoveThePageAndNothingElse() {
+        val fixture = CanvasInputFixture()
+        fixture.viewport = CanvasNavigation.clamp(fixture.viewport.copy(scale = 3f, offsetXPx = -300f, offsetYPx = -400f), fixture.layout, fixture.viewWidth, fixture.viewHeight).copy(zoomLocked = true)
+        val before = fixture.viewport
+        fixture.send(MotionEvent.ACTION_DOWN, listOf(CanvasInputFixture.Pointer(0, 400f, 600f, finger)))
+        fixture.send(MotionEvent.ACTION_POINTER_DOWN, listOf(CanvasInputFixture.Pointer(0, 400f, 600f, finger), CanvasInputFixture.Pointer(1, 500f, 600f, finger)), actionIndex = 1)
+        // Apart, and twenty to the right and thirty up.
+        fixture.send(MotionEvent.ACTION_MOVE, listOf(CanvasInputFixture.Pointer(0, 320f, 570f, finger), CanvasInputFixture.Pointer(1, 620f, 570f, finger)))
+        assertEquals(before.copy(offsetXPx = before.offsetXPx + 20f, offsetYPx = before.offsetYPx - 30f), fixture.viewport)
     }
 }

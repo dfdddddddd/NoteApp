@@ -1,5 +1,7 @@
 package com.example.noteapp.ui.settings
 
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
@@ -216,5 +218,18 @@ class SettingsScreenTest {
         assertEquals(1, performance)
         tap()
         assertEquals(1, performance)
+    }
+
+    @Test
+    fun theColourOfTextIsPickedAndTakenBack() {
+        show()
+        open(SettingsSection.LOOK)
+        compose.onNodeWithTag(textColourTag(0)).performScrollTo().performClick()
+        until("purple") { now.textColor == TEXT_COLOURS[0] }
+        compose.onNodeWithTag(TEXT_COLOUR_OWN_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(com.example.noteapp.ui.note.tools.HUE_STRIP_TAG).performScrollTo().performTouchInput { click(centerRight - androidx.compose.ui.geometry.Offset(200f, 0f)) }
+        until("one's own") { now.textColor.let { it != null && it !in TEXT_COLOURS } }
+        compose.onNodeWithTag(textColourTag(-1)).performScrollTo().performClick()
+        until("the usual one") { now.textColor == null }
     }
 }

@@ -1843,4 +1843,11 @@
     <string name="tape_filled">Filled</string>
     <string name="tape_outline">Only the outline</string>
     <string name="tape_shape_hint">Hold still at the end to make a clean shape, as with a pen.</string>
+
+    <!-- zoom lock and the colour of the app's text -->
+    <string name="zoom_lock">Lock zoom</string>
+    <string name="settings_text_colour">Colour of text</string>
+    <string name="settings_text_colour_detail">For names, headings and icons in the app. Your notes keep their colours. Where a colour could not be read, a lighter or darker shade of it is used.</string>
+    <string name="text_colour_usual">Usual</string>
+    <string name="words_text_colour">text font letters purple color theme</string>
 </resources>
