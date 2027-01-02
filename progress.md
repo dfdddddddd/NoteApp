@@ -750,9 +750,9 @@ _Last updated 2 January 2027. Branch `claude/project-thread-txl2ob`._
 
 **Tested**
 
-- On a computer all tests passed: 2630 of the core, 1302 of the Android app, 75 of the computer version, 10 of the server.
-- Hosting on a computer, between copies of the app on one computer over real connections. Hosting on an iPad by shared tests on a Mac at GitHub, which
-  were still running when this was written.
+- On a computer all tests passed: 2630 of the core, 1304 of the Android app, 75 of the computer version, 10 of the server.
+- Hosting on a computer, between copies of the app on one computer over real connections. Hosting on an iPad by shared tests on a Mac at GitHub,
+  which passed, as did the app itself on a simulated iPad. Not tried between real devices.
 - The installer on a Windows computer at GitHub: installed, started, closed, removed.
 - The computer version by hand on a virtual screen: tour, help, a new note, *Write together*, settings, in German, French and Japanese.
 
