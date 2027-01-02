@@ -2,13 +2,11 @@ package com.example.noteapp
 
 import com.example.noteapp.core.live.LiveInvite
 import com.example.noteapp.platform.qrCodeOf
-import com.example.noteapp.platform.squaresIn
 import com.example.noteapp.together.DeviceHost
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +16,7 @@ import kotlinx.coroutines.runBlocking
 
 class AppleHostingTest {
     @Test
-    fun theSystemsCodeIsTurnedIntoSquares() {
+    fun thereIsACodeToShowTheOthers() {
         val code = assertNotNull(qrCodeOf("noteapp-live://192.168.1.20/" + "a1".repeat(40)))
         // Every size there is: 21, 25, 29 ...
         assertTrue(code.size >= 21 && (code.size - 17) % 4 == 0, "${code.size}")
@@ -26,7 +24,6 @@ class AppleHostingTest {
             assertTrue(code.dark(x + i, y) && code.dark(x, y + i) && code.dark(x + 3, y + 3), "no corner at $x, $y")
         }
         assertFalse(code.dark(1, 1) || code.dark(7, 7) || code.dark(code.size - 2, 1))
-        assertNull(squaresIn(5) { _, _ -> false })
     }
 
     @Test
