@@ -686,6 +686,39 @@ _Last updated 2 January 2027. Branch `claude/project-thread-t6bob0`. Parts 2, 3 
 
 - The colour of text and the zoom lock are kept on each device and do not go to another one.
 
+## Highlighter on text, and small pen settings
+
+_Last updated 2 January 2027. Branch `claude/project-thread-n3cajy`._
+
+**Done**
+
+- **The highlight lies under the text.** Letters of a PDF, of a picture and typed text stay black on light paper and white on dark. So do ink, exports, page previews and pictures of tables.
+- **Always straight**, a switch of the highlighter: every stroke is a straight line from where the pen went down to where it was lifted, in any direction. Within 3 degrees of level or upright it becomes exactly that.
+- **As thick as the text**, a switch of the highlighter: it takes the height and the middle of the line of text it runs along. This works for typed text, PDFs, scans, pictures and handwriting, also where the page is a little askew. Where there is no text it has the size that was set.
+- Lines are found by where the marks are on the page and not by reading, so it is the same on iPad, Android and computers and nothing is sent anywhere.
+- **Pen settings open at half height**: name, *Save as new preset*, kind and size, and the two switches for a highlighter. The colours are only there once the sheet is swiped up.
+- Both switches belong to the pen and go into a preset. A stroke in a note is an ordinary highlighter stroke, so the format of notes is unchanged and older versions show it, over the text as before.
+
+**Tested, by automatic tests on a computer**
+
+- All of them, on the final state: 2651 for the core, 1313 for the Android app, 72 for the Windows and Linux app. None failed.
+- The iPad version and the shrunk Android version compile. Neither was run.
+- The colour of letters under the highlighter, pixel by pixel, in PDFs and light and dark pictures, on both ways of drawing the page, and in exports and previews.
+- Thickness in letters of 11 and 28 to 30 points: a PDF, a picture light and dark, a picture turned by 4 degrees, typed text, handwriting, and empty paper.
+- The sheet of a pen on a wide and on a tall screen: what is seen at first, and that the colours are not.
+
+**Still to test, on a real iPad and a real Android tablet**
+
+- All of it. No pen or finger has touched this yet, and it was not tried in the simulated iPad.
+- Real scans and photos of pages. The tests use pages that were made for them.
+- How it feels when the thickness changes while the pen moves, and the speed on long notes with many highlights.
+
+**Not working, or not there**
+
+- On Android's fast ink a freehand highlighter still covers the text until the pen is lifted. With either switch on it does not.
+- Two highlights that cross are darker where they do.
+- A photo with hard shadows or text over a photo can give a wrong height or none.
+
 ## The iPad, tried in a simulator
 
 _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
