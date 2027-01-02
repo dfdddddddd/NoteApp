@@ -952,7 +952,7 @@
     <string name="model_ready">Su questo dispositivo</string>
     <string name="model_failed">Scaricamento non riuscito: controlla la rete e Google Play Services</string>
     <string name="section_look">Aspetto e layout</string>
-    <string name="section_library">Libreria e anteprime</string>
+    <string name="section_library">Libreria</string>
     <string name="section_drawing">Disegno</string>
     <string name="section_gestures">Gesti</string>
     <string name="section_handwriting">Scrittura a mano</string>
@@ -1093,7 +1093,7 @@
     <string name="maths_data">Lettura della matematica scritta a mano</string>
     <string name="maths_data_notice">Riconoscimento della scrittura addestrato sul database HWRT di simboli scritti a mano (Martin Thoma) e su detexify-data (Daniel Kirsch), entrambi con Open Database License (ODbL) 1.0, e su UJI Pen Characters versione 2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), CC BY 4.0. I dati sono stati modificati.</string>
     <string name="words_version">informazioni formato</string>
-    <string name="settings_search">Cerca nelle impostazioni</string>
+    <string name="settings_search">Cerca</string>
     <string name="settings_search_clear">Cancella ricerca</string>
     <string name="settings_search_none">Nessuna impostazione simile</string>
     <string name="draw_ahead_detail">Indovina dove sta andando la penna, per nascondere un po’ del ritardo. La fine della linea può andare oltre per un attimo quando giri in fretta. Se disattivato, l’inchiostro va solo dove è passata la penna. Vale dalla prossima apertura di una nota.</string>

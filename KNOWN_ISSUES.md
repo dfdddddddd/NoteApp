@@ -98,7 +98,8 @@ What remains open:
   the tab is closed. Nothing is lost, and sync does not go by them.
 * On Linux the sign-in is kept in a file only its owner can read, but not encrypted. On Windows it is encrypted.
 * A PDF exported there has its pages as pictures (300 dots an inch): larger, and without selectable text.
-* The Windows folder is not signed, so Windows shows a warning at the first start. There is no installer yet.
+* The Windows installer is not signed, so Windows shows a warning at the first start. It was tried on a Windows computer at GitHub, not on a
+  real one. It knows no OneDrive or Google registration until that is [put in](docs/SYNC-SETUP.md).
 * Nothing has been checked with a screen reader.
 
 More in the [record](docs/milestones/M12-desktop.md).
@@ -200,17 +201,32 @@ sent there is sealed by the app, and the clouds are still asked over https only.
 
 Tested with several copies of the app on one computer over real connections, and the server by itself on a simulated Android 14. Not
 seen: a real Wi-Fi and hotspot, scanning with a real camera, how soon Android stops an app that is left while it hosts, the battery.
-An iPad and a computer cannot host this way; an iPad does not show a QR code, and that its camera opens an invitation in the app is
-untried. Scanning on Android needs Google Play services, and the internet the first time. Someone who scans again after the host's
+An iPad and a computer can host as well, which is as untried: what Windows' firewall says, and how soon an iPad cuts the others off when
+the app is left, is not known. That an iPad's camera opens an invitation in the app is untried. Scanning on Android needs Google Play services, and the internet the first time. Someone who scans again after the host's
 address has changed goes on with the same note.
 
 ### Remembered devices have not found each other on a real network
 
 Inviting by name, the typed code, looking through another device's notes and the two settings for it are tested between copies of the app
 on one computer. How devices find each other on a real Wi-Fi is written but was never run there; where a network does not pass it on,
-the last address is tried. One of the two has to be an Android device, because only those can be the meeting place. In a note of
+the last address is tried. In a note of
 another device one sees what the others write, but not their pens as they move. A note that may only be read is drawn anew a moment
 after each change. Forgetting a device discards changes that had not reached it.
+
+### The server on the internet is not running
+
+Its button says *Coming soon* and does nothing. What is built and what is missing is in [INTERNET-SERVER.md](docs/INTERNET-SERVER.md).
+
+### Eight languages have not been read by a native speaker
+
+German, Spanish, Polish, Italian, French, Chinese, Japanese and Ukrainian were translated by Claude. Some words may be odd, and a long one may not
+fit everywhere: only some screens were looked at, in German, French and Japanese on a computer. A tablet set to traditional Chinese gets
+English or simplified Chinese. Handwriting is still read in English, Czech, German and Slovak only. On Linux, Chinese and Japanese need a font such as
+`fonts-noto-cjk`.
+
+### Help and the tour
+
+The pictures in the help are drawings, not the real screens. The tour is also shown once to those who had the app before.
 
 ### Concurrent editing of the same paragraph will not merge letter by letter
 

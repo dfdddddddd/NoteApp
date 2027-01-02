@@ -1099,7 +1099,7 @@
     <string name="maths_data">Odczytywanie matematyki pisanej ręcznie</string>
     <string name="maths_data_notice">Rozpoznawanie pisma wytrenowane na bazie odręcznych symboli HWRT (Martin Thoma) i detexify-data (Daniel Kirsch), obu dostępnych na licencji Open Database License (ODbL) 1.0, oraz na UJI Pen Characters wersja 2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), CC BY 4.0. Dane zostały zmodyfikowane.</string>
     <string name="words_version">o aplikacji informacje format</string>
-    <string name="settings_search">Szukaj w ustawieniach</string>
+    <string name="settings_search">Szukaj</string>
     <string name="settings_search_clear">Wyczyść wyszukiwanie</string>
     <string name="settings_search_none">Nie ma takiego ustawienia</string>
     <string name="draw_ahead_detail">Zgaduje, dokąd zmierza pióro, aby ukryć część opóźnienia. Przy szybkim skręcie koniec linii może na chwilę wyjść za daleko. Gdy wyłączone, atrament pojawia się tylko tam, gdzie było pióro. Działa od następnego otwarcia notatki.</string>

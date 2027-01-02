@@ -951,8 +951,8 @@
     <string name="model_downloading">Descargando…</string>
     <string name="model_ready">En este dispositivo</string>
     <string name="model_failed">La descarga falló: comprueba la red y los servicios de Google Play</string>
-    <string name="section_look">Aspecto y diseño</string>
-    <string name="section_library">Biblioteca y vistas previas</string>
+    <string name="section_look">Aspecto</string>
+    <string name="section_library">Biblioteca</string>
     <string name="section_drawing">Dibujo</string>
     <string name="section_gestures">Gestos</string>
     <string name="section_handwriting">Escritura a mano</string>
@@ -1093,7 +1093,7 @@
     <string name="maths_data">Lectura de matemáticas a mano</string>
     <string name="maths_data_notice">Reconocimiento de escritura entrenado con la base de datos HWRT de símbolos manuscritos (Martin Thoma) y detexify-data (Daniel Kirsch), ambas bajo la Open Database License (ODbL) 1.0, y con UJI Pen Characters versión 2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), CC BY 4.0. Los datos se modificaron.</string>
     <string name="words_version">acerca de información formato</string>
-    <string name="settings_search">Buscar en los ajustes</string>
+    <string name="settings_search">Buscar</string>
     <string name="settings_search_clear">Borrar la búsqueda</string>
     <string name="settings_search_none">No hay ningún ajuste así</string>
     <string name="draw_ahead_detail">Adivina hacia dónde va la pluma para ocultar parte del retraso. El final de la línea puede pasarse un momento al girar rápido. Desactivado, la tinta solo va por donde ha pasado la pluma. Se aplica la próxima vez que abras una nota.</string>

@@ -1,0 +1,4 @@
+# Put your own name here. Caddy fetches and renews the certificate by itself.
+notes.example.org {
+	reverse_proxy 127.0.0.1:8474
+}

@@ -5,13 +5,15 @@ one of them**, or on **your own server**: a computer of yours that passes on wha
 
 ## Without a computer: one device hosts
 
-For Android tablets and phones. Everyone has to be on the same Wi-Fi, or on the hotspot of one of the devices. No internet is needed.
+For Android tablets and phones, iPads and iPhones, and computers with Windows or Linux. Everyone has to be on the same Wi-Fi, or on the hotspot of one of the devices. No internet is needed.
 
 1. One opens the note, and in its menu *Write together…*. Enter your name and press *Host on this device*. A QR code appears.
 2. The others open the menu of their library, *Join with an invitation*, and *Scan the QR code*. The note comes to them and opens.
    An iPad reads the code with its Camera app. A computer has *Copy invitation*, as below.
 
-* **Keep NoteApp on the screen of the device that hosts.** While the note is open there the screen stays on. If you leave the app, the
+* **On a computer,** keep the note open in NoteApp's window; the window may be behind others. If Windows asks whether NoteApp may be reached
+  from the network, allow it for private networks, or nobody gets in.
+* **Keep NoteApp on the screen of the tablet or phone that hosts.** An iPad stops it as soon as you leave the app. While the note is open there the screen stays on. If you leave the app, the
   others are cut off after a moment, and are back by themselves when you are.
 * *Stop hosting* ends it. Everyone keeps the whole note and can write on. Next time, *Host again*, or somebody else hosts: whoever has
   the note can. If the address has changed, the others scan the new code once. It stays the same note.
@@ -107,6 +109,7 @@ from reaching each other; a phone's hotspot does not. From further away you need
 
 * **A private network of your own** such as WireGuard or Tailscale on every device. Use the server's address in it. This
   is what I would do.
+* **Later, NoteApp's own server**, a paid service. Its button says *Coming soon*: see [what is built](INTERNET-SERVER.md).
 * **A server on the internet** with a name and a certificate: a web server such as Caddy passes `wss://notes.example.org`
   on to port 8474. Enter `https://notes.example.org` as the address.
 

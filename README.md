@@ -19,7 +19,7 @@ The name is a placeholder. It lives in exactly two places —
 > or text, one note or many — **search** every note's title, typed text and handwriting (accents
 > ignored), **read handwriting** on the device in English, Czech, German or Slovak, **record audio**
 > beside your writing and tap a word to hear it, and see **how long** you spend on each note.
-> The app speaks **English and Czech**; another language is one translated file and one line
+> The app speaks **English, Czech, German, Spanish, Polish, Italian, French, Chinese, Japanese and Ukrainian**; another language is one translated file and one line
 > ([how](docs/LANGUAGES.md)).
 > **3,979 tests** (January 2027): 2,624 in the shared core, 1,278 driving real pointer
 > events, real keyboard input, a real font and real Skia pixels through the Android layer on the
@@ -243,7 +243,7 @@ For Windows and Linux:
 ```
 
 ```bash
-./gradlew :androidApp:packageDeb       # a package for Linux; packageMsi on Windows
+./gradlew :androidApp:packageDeb       # a package for Linux; packageMsi on Windows, or let GitHub make it
 ```
 
 More on both, and what they lack, is in [milestone 12](docs/milestones/M12-desktop.md).
@@ -295,14 +295,14 @@ see the front-buffered surface, and cannot say whether the result *looks* right.
 ./gradlew :androidApp:desktopTest
 ```
 
-71 tests of what is different on a computer: the mouse, typing, folders, signing in and sync, one app at a time, language, PDFs.
+75 tests of what is different on a computer: the mouse, typing, folders, signing in and sync, one app at a time, language, PDFs.
 Two of them open a window and need a screen; on a machine without one, put `xvfb-run -a` in front.
 
 ```bash
 ./gradlew :server:test
 ```
 
-6 tests of the small server for writing together.
+10 tests of the small server for writing together.
 
 To check that a produced package is a valid archive by someone else's definition:
 
@@ -336,7 +336,8 @@ androidApp/      the app; its screens are shared by every system
   iosMain/         iPad and iPhone
 watchApp/        the app on a Galaxy Watch
 watchLink/       what the watch and the phone share
-server/          the small server for writing together
+relay/           the meeting place for writing together, in the app and in the server
+server/          the small server for writing together, and passes for one on the internet
 iosApp/          what Xcode needs to make the iPad app of it, and its start, in Swift
 docs/            architecture notes and per-milestone records
 FORMAT.md        the normative file-format specification
@@ -352,6 +353,7 @@ and why Windows and Linux needed no change in it.
 |---|---|
 | [FORMAT.md](FORMAT.md) | The `.inknote` format: containers, the operation log, the binary stroke codec, and exactly how compatibility is preserved. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Why the document model is an operation log, where the model's limits are, and how the layers fit together. |
+| [docs/INTERNET-SERVER.md](docs/INTERNET-SERVER.md) | The paid server on the internet: what is built, how to set it up, and what is still to be decided. |
 | [docs/LANGUAGES.md](docs/LANGUAGES.md) | The app's languages, how to add one, and how to write new text so that it can be translated. |
 | [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md) | Setting up sync with Google Drive, OneDrive or your own NAS, step by step. |
 | [docs/IPAD.md](docs/IPAD.md) | Building the iPad and iPhone app without owning a Mac, and putting it on an iPad. |
@@ -381,7 +383,7 @@ and why Windows and Linux needed no change in it.
 | 11b | **Reading handwriting on the iPad**: search and *Turn into typed text*, as on Android | planned - [plan](docs/milestones/M11b-ipad-handwriting-plan.md) |
 | 12 | Windows and Linux | **runs on both**, with the same screens; syncing with the tablet; no handwriting reading or recording there; used on a real Windows computer, Linux only on a virtual screen - [record](docs/milestones/M12-desktop.md) |
 | 13 | Real-time collaboration over your own server | **done**: see each other write, sealed end to end, with the server inside the Windows and Linux app or as a small program; not yet tried between two real devices - [how to use it](docs/WRITE-TOGETHER.md), [record](docs/milestones/M13-writing-together.md) |
-| 13b | **Writing together without a computer**: a tablet or phone hosts, and the others scan a QR code; then remembered devices, and looking through each other's notes | **built** for Android as the host; not yet tried on real devices. An iPad as the host is still to come - [how to use it](docs/WRITE-TOGETHER.md), [plan](docs/milestones/M13b-together-without-a-computer-plan.md) |
+| 13b | **Writing together without a computer**: a tablet or phone hosts, and the others scan a QR code; then remembered devices, and looking through each other's notes | **built** for Android as the host; iPad and computers too; not yet tried on real devices - [how to use it](docs/WRITE-TOGETHER.md), [plan](docs/milestones/M13b-together-without-a-computer-plan.md) |
 | 14 | AI features, off by default. **Maths help came first**: read an equation, solve it, and check your own working line by line, highlighting where it goes wrong | **done**: the maths is offline - see [the plan and what is built](docs/milestones/M14-ai-features-plan.md); the AI helper sums up, explains, asks practice questions, writes out neatly, and turns word problems into equations, with a model on your own computer or Claude with your own key - [how to set it up](docs/AI-HELPER.md); it has worked with a real model |
 | 14b | **The rest of the maths**: finding equations with the search, the opt-in PC and cloud recognisers (from 8b), matrices and vectors, physics with units, complex numbers, differential equations, probability and statistics, and word problems (stages 4 to 7 of 14) | **done**: [reading](docs/milestones/M8b-handwritten-maths-reading.md#6-stages), [checking](docs/milestones/M14-ai-features-plan.md#42-stages) |
 | 14c | **Galaxy Watch**: looking at chosen notes on the wrist | **done**, and works on a real watch - [how to use and install it](docs/WATCH.md), [plan](docs/milestones/M14c-watch-plan.md) |

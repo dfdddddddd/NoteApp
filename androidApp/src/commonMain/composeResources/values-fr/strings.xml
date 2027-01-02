@@ -951,8 +951,8 @@
     <string name="model_downloading">Téléchargement…</string>
     <string name="model_ready">Sur cet appareil</string>
     <string name="model_failed">Échec du téléchargement : vérifiez le réseau et les services Google Play</string>
-    <string name="section_look">Apparence et disposition</string>
-    <string name="section_library">Bibliothèque et aperçus</string>
+    <string name="section_look">Apparence</string>
+    <string name="section_library">Bibliothèque</string>
     <string name="section_drawing">Dessin</string>
     <string name="section_gestures">Gestes</string>
     <string name="section_handwriting">Écriture manuscrite</string>
@@ -1093,7 +1093,7 @@
     <string name="maths_data">Lecture des maths manuscrites</string>
     <string name="maths_data_notice">Reconnaissance d’écriture entraînée sur la base HWRT de symboles manuscrits (Martin Thoma) et detexify-data (Daniel Kirsch), toutes deux sous Open Database License (ODbL) 1.0, et sur UJI Pen Characters version 2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), CC BY 4.0. Les données ont été modifiées.</string>
     <string name="words_version">à propos informations format</string>
-    <string name="settings_search">Rechercher dans les réglages</string>
+    <string name="settings_search">Rechercher</string>
     <string name="settings_search_clear">Effacer la recherche</string>
     <string name="settings_search_none">Aucun réglage de ce genre</string>
     <string name="draw_ahead_detail">Devine où va le stylo, pour cacher une partie du retard. Le bout du trait peut dépasser un instant quand vous tournez vite. Désactivé, l’encre ne va que là où le stylo est passé. S’applique à la prochaine ouverture d’une note.</string>

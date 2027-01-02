@@ -947,8 +947,8 @@
     <string name="model_downloading">Wird heruntergeladen…</string>
     <string name="model_ready">Auf diesem Gerät</string>
     <string name="model_failed">Herunterladen fehlgeschlagen. Prüfe das Netzwerk und die Google Play-Dienste</string>
-    <string name="section_look">Aussehen und Layout</string>
-    <string name="section_library">Bibliothek und Vorschauen</string>
+    <string name="section_look">Aussehen</string>
+    <string name="section_library">Bibliothek</string>
     <string name="section_drawing">Zeichnen</string>
     <string name="section_gestures">Gesten</string>
     <string name="section_handwriting">Handschrift</string>
@@ -1087,7 +1087,7 @@
     <string name="maths_data">Lesen handgeschriebener Mathematik</string>
     <string name="maths_data_notice">Handschrifterkennung, trainiert mit der HWRT-Datenbank handgeschriebener Symbole (Martin Thoma) und detexify-data (Daniel Kirsch), beide unter der Open Database License (ODbL) 1.0, sowie mit UJI Pen Characters Version 2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), CC BY 4.0. Die Daten wurden verändert.</string>
     <string name="words_version">über info format</string>
-    <string name="settings_search">Einstellungen durchsuchen</string>
+    <string name="settings_search">Suchen</string>
     <string name="settings_search_clear">Suche löschen</string>
     <string name="settings_search_none">Keine solche Einstellung</string>
     <string name="draw_ahead_detail">Errät, wohin der Stift geht, um etwas von der Verzögerung zu verbergen. Bei schnellen Wendungen kann das Linienende kurz überschießen. Ausgeschaltet folgt die Tinte nur dem Weg des Stifts. Gilt ab dem nächsten Öffnen einer Notiz.</string>

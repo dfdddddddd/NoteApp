@@ -1,0 +1,22 @@
+[Unit]
+Description=Meeting place for NoteApp
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=noteapp
+# Holds one line: NOTEAPP_PASS_KEY=… Only root may read it (chmod 600).
+EnvironmentFile=/etc/noteapp/server.env
+ExecStart=/opt/noteapp-server/bin/noteapp-server --behind-proxy --passes /var/lib/noteapp/passes
+Restart=always
+RestartSec=5
+MemoryMax=768M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

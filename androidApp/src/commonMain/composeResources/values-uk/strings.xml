@@ -955,8 +955,8 @@
     <string name="model_downloading">Завантаження…</string>
     <string name="model_ready">На цьому пристрої</string>
     <string name="model_failed">Не вдалося завантажити: перевірте мережу й сервіси Google Play</string>
-    <string name="section_look">Вигляд і компонування</string>
-    <string name="section_library">Бібліотека й ескізи</string>
+    <string name="section_look">Вигляд</string>
+    <string name="section_library">Бібліотека</string>
     <string name="section_drawing">Малювання</string>
     <string name="section_gestures">Жести</string>
     <string name="section_handwriting">Рукопис</string>
@@ -1099,7 +1099,7 @@
     <string name="maths_data">Читання рукописної математики</string>
     <string name="maths_data_notice">Розпізнавання рукопису навчено на базі рукописних символів HWRT (Martin Thoma) і detexify-data (Daniel Kirsch), обидві за ліцензією Open Database License (ODbL) 1.0, та на UJI Pen Characters версії 2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), CC BY 4.0. Дані було змінено.</string>
     <string name="words_version">про застосунок формат</string>
-    <string name="settings_search">Шукати в налаштуваннях</string>
+    <string name="settings_search">Пошук</string>
     <string name="settings_search_clear">Очистити пошук</string>
     <string name="settings_search_none">Такого налаштування немає</string>
     <string name="draw_ahead_detail">Вгадує, куди рухається ручка, щоб приховати частину затримки. На швидкому повороті кінець лінії може на мить вийти задалеко. Якщо вимкнено, чорнило йде лише туди, де пройшла ручка. Діє з наступного відкриття нотатки.</string>
