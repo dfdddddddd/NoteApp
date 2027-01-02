@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +48,7 @@ import com.example.noteapp.core.live.LiveStatus
 import com.example.noteapp.core.live.PairLink
 import com.example.noteapp.core.live.ShortCode
 import com.example.noteapp.language.appText
+import com.example.noteapp.platform.Features
 import com.example.noteapp.platform.QrRead
 import com.example.noteapp.platform.QrSquares
 import com.example.noteapp.platform.copyText
@@ -78,7 +80,7 @@ val LocalTogether = staticCompositionLocalOf<TogetherService?> { null }
 /** Null where [LocalTogether] is. */
 val LocalDevices = staticCompositionLocalOf<DeviceService?> { null }
 
-/** Null on phones and tablets. */
+/** A computer that is the server whenever the app runs. Null on phones and tablets. */
 val LocalMeetingPlace = staticCompositionLocalOf<MeetingPlace?> { null }
 
 const val JOIN_NOTE_TAG: String = "library-join"
@@ -100,6 +102,7 @@ const val TOGETHER_HOST_STOP_TAG: String = "together-host-stop"
 const val TOGETHER_USE_SERVER_TAG: String = "together-use-server"
 /** Before the address. */
 const val TOGETHER_ADDRESS_TAG: String = "together-address-"
+const val TOGETHER_INTERNET_TAG: String = "together-internet"
 const val TOGETHER_OWN_SERVER_TAG: String = "together-own-server"
 
 @Composable
@@ -118,7 +121,7 @@ fun LiveStatus.words(): String = when (summary()) {
 @Composable
 private fun Hosting.words(): String = when (this) {
     Hosting.STARTING -> stringResource(Res.string.together_host_starting)
-    Hosting.ON -> stringResource(Res.string.together_hosting)
+    Hosting.ON -> stringResource(if (Features.mouse) Res.string.together_hosting_computer else Res.string.together_hosting)
     Hosting.NO_NETWORK -> stringResource(Res.string.together_host_no_network)
     Hosting.FAILED -> stringResource(Res.string.together_host_failed)
 }
@@ -194,6 +197,7 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
                     ?: Said(stringResource(Res.string.together_host_about))
                 if (devices != null && name.isNotBlank()) DevicesToInvite(devices, noteId) { together.host(noteId, name) }
                 TextButton({ usesServer = true }, Modifier.testTag(TOGETHER_USE_SERVER_TAG)) { Text(stringResource(Res.string.together_use_server)) }
+                InternetServerRow()
                 return@Column
             }
             Field(server, stringResource(Res.string.together_server), TOGETHER_SERVER_TAG, { server = it; isWrong = false }, stringResource(Res.string.together_server_hint), KeyboardType.Uri)
@@ -203,6 +207,7 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
             Button({ isWrong = together.begin(noteId, server, name, password) == null }, Modifier.testTag(TOGETHER_BEGIN_TAG), enabled = server.isNotBlank() && name.isNotBlank()) {
                 Text(stringResource(Res.string.together_begin))
             }
+            InternetServerRow()
         } else if (noteId.value in book.hosted && hosting != Hosting.ON) {
             Said(hosting?.words() ?: stringResource(Res.string.together_host_stopped), isTrouble = hosting == Hosting.NO_NETWORK || hosting == Hosting.FAILED, Modifier.testTag(TOGETHER_STATUS_TAG))
             if (hosting == null || hosting == Hosting.FAILED) Button({ together.host(noteId, book.name) }, Modifier.testTag(TOGETHER_HOST_TAG)) { Text(stringResource(Res.string.together_host_again)) }
@@ -249,6 +254,12 @@ fun TogetherSheet(together: TogetherService, noteId: NoteId, onDismiss: () -> Un
             EndRow(together, noteId, onDismiss)
         }
     }
+}
+
+/** Not there yet, and says so: see docs/INTERNET-SERVER.md for how far it is. */
+@Composable
+private fun InternetServerRow() = SettingRow(stringResource(Res.string.internet_server), detail = stringResource(Res.string.internet_server_about)) {
+    OutlinedButton({}, Modifier.testTag(TOGETHER_INTERNET_TAG), enabled = false) { Text(stringResource(Res.string.coming_soon)) }
 }
 
 @Composable
@@ -374,6 +385,7 @@ fun TogetherSettings() {
     SettingRow(stringResource(Res.string.together_title), detail = "${stringResource(Res.string.together_about)} ${stringResource(Res.string.together_where)}")
     val together = LocalTogether.current
     LocalDevices.current?.let { if (together != null) DeviceSettings(together, it) }
+    InternetServerRow()
     val place = LocalMeetingPlace.current ?: return
     val state by place.state.collectAsState()
     SwitchRow(

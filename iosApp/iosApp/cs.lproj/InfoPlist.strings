@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "Ke skenování stránek a vkládání fotek do poznámek.";
 "NSMicrophoneUsageDescription" = "K nahrávání zvuku do poznámky.";
 "NSFaceIDUsageDescription" = "K otevření zamčených poznámek.";
-"NSLocalNetworkUsageDescription" = "K synchronizaci s vaším NAS a ke společnému psaní přes váš vlastní server.";
+"NSLocalNetworkUsageDescription" = "K synchronizaci s vaším NAS a ke společnému psaní na tomto zařízení nebo přes váš vlastní server.";

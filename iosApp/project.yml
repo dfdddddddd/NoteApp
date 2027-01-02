@@ -83,7 +83,7 @@ targets:
         NSCameraUsageDescription: To scan pages and put photos into notes.
         NSMicrophoneUsageDescription: To record sound into a note.
         NSFaceIDUsageDescription: To open your locked notes.
-        NSLocalNetworkUsageDescription: To sync with your own NAS, and to write in a note together with others on your own server.
+        NSLocalNetworkUsageDescription: To sync with your own NAS, and to write in a note together with others, on this device or on your own server.
         # The person's own server is reached by its address, without a certificate. What goes there is sealed by the
         # app itself. A NAS in the person's own network may be without https too, which they are told. The clouds are only ever asked over https.
         NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }

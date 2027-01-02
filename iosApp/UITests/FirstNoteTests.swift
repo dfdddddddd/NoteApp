@@ -45,6 +45,10 @@ final class FirstNoteTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-AppleLanguages", "(en)"]
         app.launch()
+        // The tour comes by itself the first time, and not again.
+        let skip = try thing("Skip", within: 60)
+        picture("0 tour")
+        skip.tap()
         let make = try thing("New note", within: 60)
         picture("1 library")
         make.tap()

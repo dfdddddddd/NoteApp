@@ -321,6 +321,9 @@ compose.desktop {
                 perUserInstall = true
                 // By this Windows knows that a newer version replaces the older one. Never change it.
                 upgradeUuid = "8cb4c323-125d-4f3b-a804-fa50863d8764"
+                iconFile.set(project.file("windows/NoteApp.ico"))
+                // A double click on a note opens it.
+                fileAssociation("application/x-inknote", "inknote", "NoteApp note", project.file("windows/NoteApp.ico"))
             }
         }
         buildTypes.release.proguard.isEnabled = false

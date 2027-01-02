@@ -52,6 +52,9 @@ class Tour: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 60)
         screen = app.windows.firstMatch.frame
         if screen.isEmpty { screen = CGRect(x: 0, y: 0, width: 1032, height: 1376) }
+        // The tour for new people comes by itself, the first time only.
+        let skip = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label == %@", "Skip", "Přeskočit")).firstMatch
+        if skip.waitForExistence(timeout: 4) { skip.tap() }
         pause(2)
     }
 

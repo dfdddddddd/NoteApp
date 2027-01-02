@@ -1,0 +1,88 @@
+# Makes the installer for Windows on one of GitHub's computers, installs it there, starts the app and removes it again.
+#
+# Only when it is asked for, never by an ordinary push:
+#   * by hand, Actions > Windows installer > Run workflow, once this file is on the main branch, or
+#   * by changing androidApp/windows/BUILD-REQUEST, which is for a branch that is not merged yet.
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [androidApp/windows/BUILD-REQUEST]
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: windows-${{ hashFiles('gradle/libs.versions.toml', '**/*.gradle.kts') }}
+          restore-keys: windows-
+
+      - name: The installer
+        shell: bash
+        run: ./gradlew :androidApp:packageMsi --console=plain
+
+      # What a person does with it, without the windows that ask.
+      - name: Install it, start it, remove it
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem androidApp/build/compose/binaries/main/msi/*.msi)[0].FullName
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item $msi out/
+          "{0:N1} MB  {1}" -f ((Get-Item $msi).Length / 1MB), (Get-FileHash $msi).Hash
+          $done = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v out/install.log" -Wait -PassThru
+          if ($done.ExitCode -ne 0) { Get-Content out/install.log -Tail 40; throw "installing ended with $($done.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/NoteApp", "$env:LOCALAPPDATA/Programs/NoteApp", "$env:ProgramFiles/NoteApp" -Filter NoteApp.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "NoteApp.exe was not installed" }
+          "installed in $($exe.DirectoryName)"
+          $links = Get-ChildItem "$env:APPDATA/Microsoft/Windows/Start Menu", "$env:USERPROFILE/Desktop", "$env:PUBLIC/Desktop" -Recurse -Filter "NoteApp*.lnk" -ErrorAction SilentlyContinue
+          $links | ForEach-Object { "link: $($_.FullName)" }
+          if (-not $links) { throw "there is nothing in the Start menu" }
+          $type = (Get-ItemProperty "HKCU:/Software/Classes/.inknote" -ErrorAction SilentlyContinue)."(default)"
+          "a .inknote file belongs to: $type"
+          if (-not $type) { throw "a double click on a note would not open it" }
+
+          Start-Process $exe.FullName
+          $app = $null
+          foreach ($i in 1..40) {
+            Start-Sleep 2
+            $app = Get-Process NoteApp -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object -First 1
+            if ($app) { break }
+          }
+          Start-Sleep 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($size.Location, [System.Drawing.Point]::Empty, $size.Size)
+          $shot.Save("$PWD/out/started.png")
+          if (-not $app) { Get-Process | Where-Object Name -like "*Note*" | Format-Table | Out-String; throw "no window of NoteApp appeared" }
+          "a window is open: $($app.MainWindowTitle)"
+          $app.CloseMainWindow() | Out-Null
+          if (-not $app.WaitForExit(60000)) { throw "it did not end" }
+          if (-not (Test-Path "$env:APPDATA/NoteApp/settings.json") -and -not (Get-ChildItem "$env:APPDATA/NoteApp" -ErrorAction SilentlyContinue)) { throw "it kept nothing" }
+
+          $done = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
+          if ($done.ExitCode -ne 0) { throw "removing ended with $($done.ExitCode)" }
+          if (Test-Path $exe.FullName) { throw "it is still there" }
+          if (-not (Get-ChildItem "$env:APPDATA/NoteApp" -ErrorAction SilentlyContinue)) { throw "removing the app took the person's things along" }
+          "removed, and what it had kept is still there"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          retention-days: 14
+          if-no-files-found: ignore
+          path: out
