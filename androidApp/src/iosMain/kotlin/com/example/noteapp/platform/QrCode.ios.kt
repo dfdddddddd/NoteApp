@@ -5,15 +5,20 @@ package com.example.noteapp.platform
 import androidx.compose.runtime.Composable
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.convert
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import platform.CoreGraphics.CGBitmapContextCreate
 import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGContextDrawImage
+import platform.CoreGraphics.CGContextRelease
+import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageRelease
+import platform.CoreGraphics.CGRectMake
 import platform.CoreImage.CIContext
 import platform.CoreImage.CIFilter
+import platform.CoreImage.createCGImage
 import platform.CoreImage.filterWithName
-import platform.CoreImage.kCIFormatRGBA8
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
@@ -29,11 +34,23 @@ actual fun qrCodeOf(text: String): QrSquares? {
     val image = filter.outputImage ?: return null
     val side = image.extent.useContents { size.width.toInt() }
     if (side <= 0) return null
-    val dots = ByteArray(side * side * 4)
-    val colours = CGColorSpaceCreateDeviceRGB()
-    dots.usePinned { CIContext().render(image, it.addressOf(0), (side * 4).convert(), image.extent, kCIFormatRGBA8, colours) }
-    CGColorSpaceRelease(colours)
-    return squaresIn(side) { x, y -> dots[(y * side + x) * 4].toInt() and 0xFF < 128 }
+    val picture = CIContext.contextWithOptions(null).createCGImage(image, fromRect = image.extent) ?: return null
+    val dots = UByteArray(side * side * 4)
+    val drawn = dots.usePinned {
+        val colours = CGColorSpaceCreateDeviceRGB()
+        val context = CGBitmapContextCreate(
+            it.addressOf(0), side.toULong(), side.toULong(), 8u, (side * 4).toULong(), colours, CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+        )
+        CGColorSpaceRelease(colours)
+        if (context != null) {
+            CGContextDrawImage(context, CGRectMake(0.0, 0.0, side.toDouble(), side.toDouble()), picture)
+            CGContextRelease(context)
+        }
+        context != null
+    }
+    CGImageRelease(picture)
+    if (!drawn) return null
+    return squaresIn(side) { x, y -> dots[(y * side + x) * 4] < 128u }
 }
 
 /** Without the white edge, however wide the system made it: a code has dark squares in three of its corners. */

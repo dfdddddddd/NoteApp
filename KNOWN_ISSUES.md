@@ -125,6 +125,8 @@ More in the [record](docs/milestones/M12-desktop.md).
 * When the app is left, iOS gives it half a minute for syncing. A big file may have to wait until it is opened again.
 * Android and iPad may show a different thickness for the same pressure. The two are matched by calculation, not by eye.
 * Signed with a free Apple account it runs for seven days, then has to be signed again.
+- **On an iPad held upright, *Undo* and *Redo* are past the end of the toolbar.** Since the pens got more buttons, the bar is wider than the
+  screen and has to be pushed along to reach them.
 
 ## Strokes stored in the app first
 
