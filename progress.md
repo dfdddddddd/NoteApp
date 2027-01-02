@@ -656,36 +656,6 @@ This comes after the section above, and the first pen being black on dark paper,
 - A closed shape drawn without holding still is not filled.
 - Presets are kept on each device and do not go to another one.
 
-## Zoom lock, colour of recordings and colour of text
-
-_Last updated 2 January 2027. Branch `claude/project-thread-t6bob0`. Parts 2, 3 and 6 of the [plan](docs/milestones/M9c-pens-zoom-colours-plan.md), which is all of it._
-
-**Done**
-
-- **Zoom lock.** A padlock in the zoom bar, beside the percentage. Locked, the page moves and its size stays: pinching, double tap, the buttons, the keys, Ctrl with the wheel, turning a page and going to a page or a found word change nothing about it. It is for one tab, is kept with the tab when the app is closed, and is off in a newly opened note.
-- **One page at a time, locked:** a page larger than the screen can be rested on at any part, and the next one is gone to at its top.
-- **The colour of a recording colours only the recording.** Its player looks the same for every colour, open and folded.
-- **Colour of text**, in *Settings, Look and layout*: the usual one, eight ready ones with purple first, or one's own. It is for names, headings and plain icons, in a shade that can always be read. Small print is quieter. Notes, warnings, buttons and folder colours keep theirs.
-- A standing pen bar that floats now stops above the zoom bar. With the padlock there, it covered a button.
-
-**Tested, by automatic tests on a computer**
-
-- All of them, on the final state: 2630 for the core, 1297 for the Android app, 72 for the Windows and Linux app. None failed.
-- Zoom lock: each way of zooming, locked and unlocked, that the page still moves, and that the lock comes back with its tab.
-- Recording: the player's background is the same for every colour. The test fails with the old code.
-- Text: every ready colour reaches a contrast of 4.5 to 1, light and dark. The checks of every screen were also run with a dark purple in the dark theme and a yellow in the light one.
-- The iPad version and the shrunk Android version compile. Neither was run.
-
-**Still to test, on a real iPad and a real Android tablet**
-
-- All of it. Neither a finger nor a pen has tried it, and it was not tried in the simulated iPad.
-- Low-latency ink on Android with the zoom locked. A computer has no such surface, so only its handling of fingers was tested.
-- The colour of text together with the wallpaper colours of a real Android device.
-
-**Not working, or not there**
-
-- The colour of text and the zoom lock are kept on each device and do not go to another one.
-
 ## Backup in a second place
 
 _Last updated 2 January 2027. Branch `claude/project-thread-4mr6li`._
@@ -716,6 +686,36 @@ _Last updated 2 January 2027. Branch `claude/project-thread-4mr6li`._
 **Not working, or not there**
 
 - Cover colours, tags and a note's own version history are not in the backup. More in [KNOWN_ISSUES.md](KNOWN_ISSUES.md#the-backup-in-a-second-place).
+
+## Zoom lock, colour of recordings and colour of text
+
+_Last updated 2 January 2027. Branch `claude/project-thread-t6bob0`. Parts 2, 3 and 6 of the [plan](docs/milestones/M9c-pens-zoom-colours-plan.md), which is all of it._
+
+**Done**
+
+- **Zoom lock.** A padlock in the zoom bar, beside the percentage. Locked, the page moves and its size stays: pinching, double tap, the buttons, the keys, Ctrl with the wheel, turning a page and going to a page or a found word change nothing about it. It is for one tab, is kept with the tab when the app is closed, and is off in a newly opened note.
+- **One page at a time, locked:** a page larger than the screen can be rested on at any part, and the next one is gone to at its top.
+- **The colour of a recording colours only the recording.** Its player looks the same for every colour, open and folded.
+- **Colour of text**, in *Settings, Look and layout*: the usual one, eight ready ones with purple first, or one's own. It is for names, headings and plain icons, in a shade that can always be read. Small print is quieter. Notes, warnings, buttons and folder colours keep theirs.
+- A standing pen bar that floats now stops above the zoom bar. With the padlock there, it covered a button.
+
+**Tested, by automatic tests on a computer**
+
+- All of them, on the final state: 2630 for the core, 1297 for the Android app, 72 for the Windows and Linux app. None failed.
+- Zoom lock: each way of zooming, locked and unlocked, that the page still moves, and that the lock comes back with its tab.
+- Recording: the player's background is the same for every colour. The test fails with the old code.
+- Text: every ready colour reaches a contrast of 4.5 to 1, light and dark. The checks of every screen were also run with a dark purple in the dark theme and a yellow in the light one.
+- The iPad version and the shrunk Android version compile. Neither was run.
+
+**Still to test, on a real iPad and a real Android tablet**
+
+- All of it. Neither a finger nor a pen has tried it, and it was not tried in the simulated iPad.
+- Low-latency ink on Android with the zoom locked. A computer has no such surface, so only its handling of fingers was tested.
+- The colour of text together with the wallpaper colours of a real Android device.
+
+**Not working, or not there**
+
+- The colour of text and the zoom lock are kept on each device and do not go to another one.
 
 ## The iPad, tried in a simulator
 
