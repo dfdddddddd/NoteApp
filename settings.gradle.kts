@@ -29,6 +29,7 @@ rootProject.name = "NoteApp"
 
 include(":core")
 include(":androidApp")
+include(":relay")
 include(":server")
 include(":watchLink")
 include(":watchApp")

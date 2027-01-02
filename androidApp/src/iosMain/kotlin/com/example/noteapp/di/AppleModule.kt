@@ -40,6 +40,9 @@ import com.example.noteapp.sync.KeychainSignIns
 import com.example.noteapp.sync.NasProvider
 import com.example.noteapp.sync.SignInDoors
 import com.example.noteapp.sync.SignInServer
+import com.example.noteapp.together.DeviceHost
+import com.example.noteapp.together.HostPlace
+import com.example.noteapp.together.hostAddressesOfThisDevice
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -134,6 +137,7 @@ fun appleModule(folders: AppleFolders): Module = module {
 
     single { DeviceConnection() }
 
+    single<HostPlace> { DeviceHost(get<AppTeardownScope>().scope, takesPortBack = true) { hostAddressesOfThisDevice() } }
     single<com.example.noteapp.together.KeptSecret> { com.example.noteapp.sync.KeychainSecret("together-password") }
     single { com.example.noteapp.assistant.SecretKeeper { com.example.noteapp.sync.KeychainSecret(it) } }
 

@@ -279,13 +279,15 @@ fun LiveStatus.summary(): TogetherState = when {
 /** How far this device is with being the meeting place of a note. */
 enum class Hosting { STARTING, ON, NO_NETWORK, FAILED }
 
-/** This tablet or phone as the meeting place, only while somebody at it wants it to be. */
+/** This device as the meeting place, only while somebody at it wants it to be. */
 interface HostPlace {
     data class State(val isOn: Boolean = false, /** As an invitation has them, the likeliest first. */ val addresses: List<String> = emptyList())
     val state: StateFlow<State>
     /** False when it cannot be. */
     suspend fun start(): Boolean
     suspend fun stop()
+    /** The app is back on the screen: an iPad takes the connections of one that is not. */
+    suspend fun again() = Unit
     /** What this device itself begins a meeting with, when [url] is its own. */
     fun passwordOf(url: String): String?
     /** Where this device would be the meeting place, if it is not just now. */
