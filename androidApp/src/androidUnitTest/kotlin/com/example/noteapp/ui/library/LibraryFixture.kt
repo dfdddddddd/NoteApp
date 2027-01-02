@@ -76,6 +76,7 @@ class LibraryFixture(
             module { single<SqlDriver> { AndroidSqliteDriver(LibraryDatabase.Schema, RuntimeEnvironment.getApplication(), null) } },
         )
     }.koin
+    private val work = koin.get<AppTeardownScope>().scope
     val repository: LibraryRepository get() = koin.get()
     val settings: SettingsStore get() = koin.get()
     val store: NoteStore get() = koin.get()
@@ -135,7 +136,6 @@ class LibraryFixture(
     fun close() {
         models.clear()
         idle()
-        val work = koin.get<AppTeardownScope>().scope
         koin.close()
         // What is still being read for the search ends here, and not in the middle of the next test.
         runBlocking { withTimeoutOrNull(10_000) { work.coroutineContext[Job]?.cancelAndJoin() } }

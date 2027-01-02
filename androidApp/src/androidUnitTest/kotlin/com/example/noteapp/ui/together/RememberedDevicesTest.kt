@@ -155,6 +155,8 @@ class RememberedDevicesTest : PairedApps() {
         val link = assertNotNull(PairLink.parse(runBlocking { ben.devices.redeem(short) }.getOrThrow()))
         assertIs<Pairing.With>(runBlocking { ben.devices.pair(link) })
         anna.devices.closeDoor()
+        // Both would say whether the one host is needed, and the last word of the first came after the second's.
+        until("the first is done") { !anna.host.state.value.isOn }
         val quick = anna.service(codeLasts = 300)
         quick.openDoor()
         quick.showCode(null)
