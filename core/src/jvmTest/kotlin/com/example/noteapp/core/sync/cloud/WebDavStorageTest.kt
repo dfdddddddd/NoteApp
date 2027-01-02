@@ -56,6 +56,15 @@ class WebDavStorageTest {
         assertTrue(nas.files.isEmpty())
     }
 
+    /** A folder can hold a backup instead: see `BackupPaths`. */
+    @Test
+    fun theFilesOfABackupAreKnownToo() = runTest {
+        val copy = "b/note000000000001/1700000000000.3v0123456789ab.open.inknote"
+        storage().put(copy, ByteArray(7))
+        nas.put("$root/b~notes.txt", ByteArray(3))
+        assertEquals(mapOf(copy to 7L), storage("two").changes(null).files)
+    }
+
     /** The person's own files may be in that folder, and what other programs leave everywhere. */
     @Test
     fun whatIsNotOursIsLeftAlone() = runTest {

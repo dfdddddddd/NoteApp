@@ -48,7 +48,19 @@ interface CloudProvider {
 }
 
 /** Every service there is, in the order they are offered. */
-class CloudProviders(val all: List<CloudProvider>)
+class CloudProviders(
+    val all: List<CloudProvider>,
+    /**
+     * The same once more, for the backup. They are signed in to apart from the others, so that it can be another
+     * account of the same service or a second NAS, and signing out of one leaves the other as it is.
+     */
+    val backup: List<CloudProvider> = emptyList(),
+) {
+    companion object {
+        /** What is kept for the sign-in of the backup goes by the same names as for sync, and this. */
+        const val FOR_BACKUP = "-backup"
+    }
+}
 
 /** Signed in, but without letting the app keep its files there. */
 class NotAllowed : IllegalStateException("not allowed to keep files")

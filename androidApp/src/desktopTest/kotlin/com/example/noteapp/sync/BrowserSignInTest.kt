@@ -65,7 +65,7 @@ class BrowserSignInTest {
     }
 
     /** Presses Allow, or whatever [answer] says, given where to go back to and what to repeat. */
-    private fun provider(server: SignInServer = SignInServer.GOOGLE, answer: (back: String, state: String) -> List<String> = { back, state -> listOf("$back/?state=$state&code=4%2Fc") }) = BrowserProvider(
+    private fun provider(server: SignInServer = SignInServer.GOOGLE, purpose: String = "", answer: (back: String, state: String) -> List<String> = { back, state -> listOf("$back/?state=$state&code=4%2Fc") }) = BrowserProvider(
         server, registrations, KeptAccounts(file, NoSeal), client, FileSystem.SYSTEM, folder.toOkioPath(),
         doors = { to, _, state ->
             BrowserAnswer(to.host, state, page = { allowed -> "allowed $allowed" }, browse = { address ->
@@ -74,7 +74,7 @@ class BrowserSignInTest {
                 true
             })
         },
-        secretBytes = JavaCrypto::randomBytes, nowMillis = { now },
+        secretBytes = JavaCrypto::randomBytes, nowMillis = { now }, purpose = purpose,
     )
 
     @Test
@@ -142,6 +142,18 @@ class BrowserSignInTest {
         assertEquals("allowed false", pages.last().second)
         assertEquals("me@example.com", again.user.value?.label)
         assertEquals("me@example.com", provider().user.value?.label)
+    }
+
+    @Test
+    fun theBackupIsSignedInToByItself() = runBlocking {
+        provider().signIn()
+        email = "second@example.com"
+        val backup = provider(purpose = CloudProviders.FOR_BACKUP)
+        assertNull(backup.user.value)
+        backup.signIn()
+        assertEquals("me@example.com" to "second@example.com", provider().user.value?.label to provider(purpose = CloudProviders.FOR_BACKUP).user.value?.label)
+        backup.signOut()
+        assertEquals("me@example.com" to null, provider().user.value?.label to provider(purpose = CloudProviders.FOR_BACKUP).user.value?.label)
     }
 
     @Test

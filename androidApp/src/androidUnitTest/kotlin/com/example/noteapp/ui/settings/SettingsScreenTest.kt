@@ -65,7 +65,7 @@ class SettingsScreenTest {
         val model = SettingsViewModel(library.settings)
         compose.setContent {
             NoteAppTheme(ThemeMode.LIGHT, dynamicColor = false) {
-                CompositionLocalProvider(LocalAssistant provides library.assistant) { SettingsScreen(model, onBack = { left++ }, onOpenStats = { stats++ }, onOpenMathSamples = { samples++ }, onOpenPerformance = { performance++ }, models = { library.koin.get() }, sync = { library.koin.get() }) }
+                CompositionLocalProvider(LocalAssistant provides library.assistant) { SettingsScreen(model, onBack = { left++ }, onOpenStats = { stats++ }, onOpenMathSamples = { samples++ }, onOpenPerformance = { performance++ }, models = { library.koin.get() }, sync = { library.koin.get() }, backup = { library.koin.get() }) }
             }
         }
     }

@@ -28,4 +28,6 @@ enum class SyncNetwork {
 data class SyncSettings(
     val service: CloudService = CloudService.NONE,
     val network: SyncNetwork = SyncNetwork.WIFI_FOR_BIG_FILES,
+    /** Where a second copy of every note is kept, apart from what [service] does. */
+    val backup: CloudService = CloudService.NONE,
 )

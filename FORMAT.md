@@ -641,3 +641,15 @@ own index and only writes. Any other takes it in once:
 
 `used-by.json` holds `app`, the id of the app that uses the library. An app that finds another's id there, and that app installed,
 asks before it opens anything, because [a note has one writer](#9-writing-a-note-correctly).
+
+## 11. The files of a backup
+
+A place that holds a backup has these files, all below `b/`. On a WebDAV server every `/` is a `~`. Each is written once and never changed.
+
+* `b/<note id>/<time>.<changes>.<lock>.inknote`: a note as it was when last modified at `<time>`, in milliseconds. `<changes>` stands for
+  which changes are in it. `<lock>` is `open`, or names the key a [locked note](#15-locked-notes) is sealed with.
+* `b/<note id>/<hash>.<open or sealed>.part`: one file of the note of 1 MB or more, named by the SHA-256 of its bytes as they are stored.
+* `b/<device id>.<number>.list`: JSON with the titles, folders and favourites of the notes that device copied. The highest number counts.
+
+Such a package is the one of [1.2](#12-the-package-what-inknote-is) without its big files. `parts.json` in it is a JSON object that gives, for each file left out, its name
+in the package and its hash. To make the whole note, put each part back under its name and remove `parts.json`. A package without `parts.json` is whole.

@@ -27,6 +27,7 @@ fun SyncTrouble.words(): String = when (this) {
     SyncTrouble.Offline -> appText(Res.string.sync_trouble_offline)
     SyncTrouble.WrongPassword -> appText(Res.string.sync_nas_wrong_password)
     SyncTrouble.NoAnswer -> appText(Res.string.sync_nas_no_answer)
+    SyncTrouble.SamePlace -> appText(Res.string.backup_same_place)
     is SyncTrouble.Server -> words()
     is SyncTrouble.SomeNotes -> appCount(Res.plurals.sync_trouble_notes, count)
     is SyncTrouble.Said -> appText(Res.string.sync_trouble_said, message)

@@ -50,6 +50,8 @@ class LibraryFixture(
     val directory: java.io.File = java.nio.file.Files.createTempDirectory("library").toFile(),
     /** The way to those who write along. There is nobody by default. */
     meetings: LiveConnector = LiveConnector { _, _ -> throw LiveRefused(LiveTrouble.NOT_REACHED) },
+    /** Second places for the notes, apart from those they are synced with. */
+    backups: List<CloudProvider> = emptyList(),
 ) {
     /** Stands in for a language model. */
     var asked: (AssistantPlan, String) -> Assistant = { _, _ -> error("nobody is there") }
@@ -60,7 +62,7 @@ class LibraryFixture(
         modules(
             coreModule(CoreConfig(FileSystem.SYSTEM, directory.toOkioPath(), clock, JavaDeflate, ::JvmNoteLock, crypto = JavaCrypto)),
             androidModule,
-            module { single { CloudProviders(clouds) } },
+            module { single { CloudProviders(clouds, backups) } },
             // The system's store of keys is not there in a test, and two libraries of one test share its folders.
             module { single<KeptSecret> { object : KeptSecret { var kept: String? = null; override fun get() = kept; override fun put(text: String?) { kept = text } } } },
             module { single { TogetherBook(FileSystem.SYSTEM, directory.toOkioPath() / "private-together.json", get()) } },

@@ -1081,6 +1081,74 @@
         <item quantity="other">%1$d notes could not be synced. They will be tried again.</item>
     </plurals>
     <string name="sync_trouble_said">Sync did not work: %1$s</string>
+    <string name="backup_title">Backup in a second place</string>
+    <string name="backup_off_detail">A copy of every note in another cloud account or on a NAS, in case something happens to the first. It works with sync on or off. What you delete or damage here stays as it was there.</string>
+    <string name="backup_same_place">Your notes are kept there already. A backup has to be somewhere else: another service, another account or another folder on a NAS.</string>
+    <string name="backup_running">Copying…</string>
+    <string name="backup_trouble_said">The backup did not work: %1$s</string>
+    <string name="backup_trouble_full">The storage of the backup is full. Your notes are safe on this device, but nothing new can be copied.</string>
+    <string name="backup_waiting_nas">The NAS cannot be reached now. The backup goes on once it can.</string>
+    <string name="backup_waiting_service">The cloud asked for a short pause. The backup will go on by itself.</string>
+    <string name="backup_put_off">The last changes are copied within a quarter of an hour, or when you leave the app</string>
+    <string name="backup_all_there">All notes of this device are in the backup</string>
+    <string name="backup_never">No complete copy yet</string>
+    <string name="backup_last">Last complete copy: %1$s</string>
+    <string name="backup_just_now">just now</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_notes">Get notes back…</string>
+    <string name="backup_stop">Stop the backup on this device</string>
+    <string name="backup_stop_title">Stop the backup?</string>
+    <string name="backup_stop_body">No more copies are made. Those that are in %1$s stay there, and can be used again once you sign in again.</string>
+    <string name="backup_network_detail">Big files wait for Wi-Fi as chosen under “Sync over”.</string>
+    <string name="backup_loading">Looking at what is there…</string>
+    <string name="backup_empty">There are no copies yet.</string>
+    <string name="backup_not_reached">The backup could not be read: %1$s</string>
+    <string name="backup_not_here">Not on this device</string>
+    <string name="backup_in_trash">In the trash</string>
+    <string name="backup_bring_all_title">Get them all back?</string>
+    <string name="backup_bring_all_body">This also brings back notes that you deleted on purpose. Nothing that is on this device changes.</string>
+    <string name="backup_bring_confirm">Get back</string>
+    <string name="backup_which">Which copy? By when it was last edited.</string>
+    <string name="backup_becomes_copy">This note is still on this device. It stays as it is, and the copy becomes a second note.</string>
+    <string name="backup_copy_name">%1$s (backup)</string>
+    <string name="backup_bringing">On its way…</string>
+    <string name="backup_brought">“%1$s” is back in the library</string>
+    <string name="backup_damaged">This copy is damaged and cannot be used. Try another one.</string>
+    <string name="backup_forget">Remove from the backup</string>
+    <string name="backup_forget_body">Every copy of “%1$s” will be removed for good. The note is not on this device any more. This cannot be undone.</string>
+    <string name="words_backup">second copy copies cloud google drive onedrive nas webdav restore get back deleted lost safe</string>
+    <plurals name="backup_trouble_notes">
+        <item quantity="one">%1$d note could not be copied. It will be tried again.</item>
+        <item quantity="other">%1$d notes could not be copied. They will be tried again.</item>
+    </plurals>
+    <plurals name="backup_waiting_files">
+        <item quantity="one">All but %1$d big file is there</item>
+        <item quantity="other">All but %1$d big files are there</item>
+    </plurals>
+    <plurals name="backup_locked">
+        <item quantity="one">%1$d locked note is copied once you have typed the password</item>
+        <item quantity="other">%1$d locked notes are copied once you have typed the password</item>
+    </plurals>
+    <plurals name="backup_bring_all">
+        <item quantity="one">Get back the %1$d note that is not here</item>
+        <item quantity="other">Get back all %1$d notes that are not here</item>
+    </plurals>
+    <plurals name="backup_brought_all">
+        <item quantity="one">%1$d note is back in the library</item>
+        <item quantity="other">%1$d notes are back in the library</item>
+    </plurals>
+    <plurals name="backup_missing_files">
+        <item quantity="one">%1$d picture, PDF or recording was not in the backup yet</item>
+        <item quantity="other">%1$d pictures, PDFs or recordings were not in the backup yet</item>
+    </plurals>
+    <plurals name="backup_not_brought">
+        <item quantity="one">%1$d could not be brought back</item>
+        <item quantity="other">%1$d could not be brought back</item>
+    </plurals>
+    <plurals name="backup_copies">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
+    </plurals>
     <string name="sync_note_waiting">Not synced yet</string>
     <string name="sync_note_trouble">Could not be synced</string>
     <string name="conflict_title">Written differently on another device</string>

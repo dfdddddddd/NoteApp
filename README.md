@@ -180,6 +180,8 @@ The name is a placeholder. It lives in exactly two places —
   two devices without a connection is merged; a paragraph typed differently on both is shown for
   you to choose. **Sync now** is one touch in the library, and **Sync this note** is in every note's
   menu. It has to be [set up once](docs/SYNC-SETUP.md). Google Drive has worked between real devices; OneDrive and a real NAS have not been tried yet.
+* **A backup in a second place**: a copy of every note in another account, service or NAS, which deleting here does not reach.
+  Notes are got back from it in the settings. Not yet tried with a real account.
 * **Version history**: a version of a note is kept each time you finish editing it - all of today's, then
   the last of each day, then of each week - and any you name stay. Look at one, restore it, or save it
   as a new note, from the note's menu or the library's. Kept on this device only.

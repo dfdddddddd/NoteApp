@@ -39,6 +39,8 @@ import com.example.noteapp.core.oplog.LamportClock
 import com.example.noteapp.core.oplog.Operation
 import com.example.noteapp.core.undo.UndoManager
 import kotlin.random.Random
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.channels.Channel
 import okio.Closeable
@@ -549,8 +551,11 @@ class NoteStore(
      *
      * That is only the reading of the few small files that do change. Strokes, pictures and PDFs never do under their name, and one the
      * note mentions is not deleted, so they are read afterwards: there can be thousands, and whoever has the note on the screen would wait.
+     *
+     * The files named in [apart] are left out, and [PARTS_FILE] says what they are: the name of each, and the hash of its bytes. Only
+     * [unpack] with those files makes a whole note of such a package, so it is for the backup and never for a person.
      */
-    internal fun pack(noteId: NoteId, destination: Path, hold: (read: () -> Unit) -> Unit) {
+    internal fun pack(noteId: NoteId, destination: Path, apart: Map<String, String> = emptyMap(), hold: (read: () -> Unit) -> Unit) {
         val directory = noteDirectory(noteId)
         val changing = mutableMapOf<String, ByteArray>()
         var there = emptySet<Path>()
@@ -567,7 +572,8 @@ class NoteStore(
         destination.parent?.let { fileSystem.createDirectories(it) }
 
         val lasting = LASTING.filter { fileSystem.exists(directory / it) }
-            .flatMap { collectFiles(directory / it, it, directory) { child -> child in there } }.toMap()
+            .flatMap { collectFiles(directory / it, it, directory) { child -> child in there } }.toMap() - apart.keys
+        if (apart.isNotEmpty()) changing[PARTS_FILE] = NoteJson.encodeToString(PARTS, apart.toList().sortedBy { it.first }.toMap()).encodeToByteArray()
         ZipWriter(fileSystem.sink(destination).buffer(), deflate).use { zip ->
             for (name in (changing.keys + lasting.keys).sorted()) {
                 val content = changing[name] ?: try {
@@ -598,6 +604,12 @@ class NoteStore(
             )
         }
 
+    /** What was left out of the package at [source]: see [pack]. */
+    fun partsOf(source: Path): Map<String, String> = ZipReader.open(fileSystem, source, deflate).use(::partsIn)
+
+    private fun partsIn(zip: ZipReader): Map<String, String> =
+        if (zip.entries.none { it.name == PARTS_FILE }) emptyMap() else NoteJson.decodeFromString(PARTS, zip.readUtf8(PARTS_FILE))
+
     /**
      * Restores a `.inknote` package into the library.
      *
@@ -624,8 +636,10 @@ class NoteStore(
      * directory's `journal.oplog` so that [open] replays it - §5.3's rule that a reader applies
      * the journal after the snapshot. Without that move the newest edits in a package were
      * silently ignored.
+     *
+     * @param parts the files that were left out of it, by their hash. One that is missing is missing in the note as well.
      */
-    fun unpack(source: Path, asNoteId: NoteId? = null): NoteId {
+    fun unpack(source: Path, asNoteId: NoteId? = null, parts: Map<String, Path> = emptyMap()): NoteId {
         ZipReader.open(fileSystem, source, deflate).use { zip ->
             val manifestJson = NoteJson.parseToJsonElement(
                 zip.readUtf8(NoteManifest.FILE_NAME),
@@ -641,11 +655,19 @@ class NoteStore(
                     if (entry.isDirectory) continue
                     requireSafeEntryName(entry.name)
                     // About some device's own copy, so never true of this one.
-                    if (entry.name == SYNC_FILE || entry.name.startsWith("$VERSIONS_DIRECTORY/")) continue
+                    if (entry.name == SYNC_FILE || entry.name == PARTS_FILE || entry.name.startsWith("$VERSIONS_DIRECTORY/")) continue
                     val target = staging / entry.name
                     target.parent?.let { fileSystem.createDirectories(it) }
                     val bytes = zip.read(entry.name)
                     fileSystem.write(target) { write(bytes) }
+                }
+
+                if (parts.isNotEmpty()) for ((name, hash) in partsIn(zip)) {
+                    requireSafeEntryName(name)
+                    if (!name.startsWith("$ASSETS_DIRECTORY/")) throw MalformedZipException("not a picture, a PDF or a recording: '$name'")
+                    val target = staging / name
+                    target.parent?.let { stored.createDirectories(it) }
+                    stored.copy(parts[hash] ?: continue, target)
                 }
 
                 // Put the packed journal where open() replays it (§5.3). A package that already
@@ -779,6 +801,10 @@ class NoteStore(
         /** What of a note's synced changes is in this copy of it. See `NoteSync`. */
         const val SYNC_FILE: String = "sync.json"
         const val STAGING_DIRECTORY: String = "import-staging"
+
+        /** In a package for the backup: the files that are kept beside it, each with its hash. */
+        const val PARTS_FILE: String = "parts.json"
+        private val PARTS = MapSerializer(String.serializer(), String.serializer())
 
         /** The end of the name of a snapshot that is being written. */
         internal const val SAVING: String = ".saving.tmp"

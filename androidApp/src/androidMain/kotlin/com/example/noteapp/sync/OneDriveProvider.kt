@@ -39,23 +39,26 @@ class OneDriveProvider(
     private val client: HttpClient,
     private val fileSystem: FileSystem,
     private val privateRoot: Path,
+    /** Something to tell this sign-in from another one to the same service: see [CloudProviders.backup]. */
+    private val purpose: String = "",
     private val box: SecretBox = SecretBox(),
 ) : CloudProvider, CloudAccess {
-    private val signedIn = SignedIn(context, "onedrive")
+    private val signedIn = SignedIn(context, "onedrive$purpose")
     override val service = CloudService.ONEDRIVE
     override val isAvailable: Boolean get() = clientId.isNotBlank()
     override val user: StateFlow<CloudUser?> = signedIn.user
 
     private val stored = context.getSharedPreferences("cloud-tokens", Context.MODE_PRIVATE)
     private val browser by lazy { AuthorizationService(context) }
+    private val key = "onedrive$purpose"
     private var state: AuthState? = null
 
     private fun state(): AuthState? = state
-        ?: stored.getString(KEY, null)?.let(box::open)?.let { runCatching { AuthState.jsonDeserialize(it) }.getOrNull() }?.also { state = it }
+        ?: stored.getString(key, null)?.let(box::open)?.let { runCatching { AuthState.jsonDeserialize(it) }.getOrNull() }?.also { state = it }
 
     private fun keep(changed: AuthState?) {
         state = changed
-        stored.edit().putString(KEY, changed?.let { box.close(it.jsonSerializeString()) }).apply()
+        stored.edit().putString(key, changed?.let { box.close(it.jsonSerializeString()) }).apply()
     }
 
     override suspend fun signIn(): SignInStep {
@@ -108,7 +111,7 @@ class OneDriveProvider(
         signedIn.set(null)
     }
 
-    override fun storage(): SyncStorage = OneDriveStorage(client, this, fileSystem, privateRoot / "onedrive-index.json")
+    override fun storage(): SyncStorage = OneDriveStorage(client, this, fileSystem, privateRoot / "onedrive$purpose-index.json")
 
     private fun explained(problem: AuthorizationException?): Exception = when {
         problem == null -> SyncProblem.SignInNeeded()
@@ -119,8 +122,6 @@ class OneDriveProvider(
     }
 
     private companion object {
-        const val KEY = "onedrive"
-
         /** `consumers`: an app folder of its own is something only personal accounts have. */
         val SERVER = AuthorizationServiceConfiguration(
             Uri.parse("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"),

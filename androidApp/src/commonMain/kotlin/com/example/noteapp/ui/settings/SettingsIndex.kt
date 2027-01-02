@@ -72,6 +72,7 @@ val SETTING_ENTRIES: List<SettingEntry> = listOf(
     SettingEntry(SettingsSection.ASSISTANT, Res.string.assistant_who, Res.string.words_assistant),
     SettingEntry(SettingsSection.SYNC, Res.string.sync_service, Res.string.words_sync_service),
     SettingEntry(SettingsSection.SYNC, Res.string.sync_network, Res.string.words_sync_network),
+    SettingEntry(SettingsSection.SYNC, Res.string.backup_title, Res.string.words_backup),
     SettingEntry(SettingsSection.SYNC, Res.string.together_title, Res.string.words_together),
     SettingEntry(SettingsSection.LOCK, Res.string.lock_locked_notes, Res.string.words_lock),
     SettingEntry(SettingsSection.STORAGE, Res.string.storage_folder, Res.string.words_storage_folder),

@@ -53,6 +53,9 @@ sealed interface SyncTrouble {
     /** Nothing answers at the address of a NAS. */
     data object NoAnswer : SyncTrouble
 
+    /** The backup would be where sync keeps the notes already. */
+    data object SamePlace : SyncTrouble
+
     /** Something about the person's own server that only they can put right. */
     data class Server(val fault: ServerFault, val detail: String = "") : SyncTrouble
     data class Said(val message: String) : SyncTrouble
@@ -263,14 +266,7 @@ class SyncService(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            val isNas = service == CloudService.NAS
-            val trouble = when (failure) {
-                is SyncProblem.Offline -> if (isNas) SyncTrouble.NoAnswer else SyncTrouble.Offline
-                is SyncProblem.TryLater -> if (isNas) SyncTrouble.NoAnswer else null
-                is SyncProblem.SignInNeeded -> if (isNas) SyncTrouble.WrongPassword else SyncTrouble.SignIn
-                else -> troubleOf(failure)
-            }
-            state.update { it.copy(signInTrouble = trouble) }
+            state.update { it.copy(signInTrouble = signInTroubleOf(service, failure)) }
         } finally {
             state.update { it.copy(signingIn = false) }
         }
@@ -380,6 +376,17 @@ class SyncService(
 
     companion object {
         const val EVERY_MILLIS = 3 * 60 * 1000L
+
+        /** The same for somebody who is waiting to be signed in, and for whom nothing passes by itself. */
+        fun signInTroubleOf(service: CloudService, failure: Exception): SyncTrouble? {
+            val isNas = service == CloudService.NAS
+            return when (failure) {
+                is SyncProblem.Offline -> if (isNas) SyncTrouble.NoAnswer else SyncTrouble.Offline
+                is SyncProblem.TryLater -> if (isNas) SyncTrouble.NoAnswer else null
+                is SyncProblem.SignInNeeded -> if (isNas) SyncTrouble.WrongPassword else SyncTrouble.SignIn
+                else -> troubleOf(failure)
+            }
+        }
 
         /** Null for what passes by itself. */
         fun troubleOf(cause: Exception): SyncTrouble? = when (cause) {

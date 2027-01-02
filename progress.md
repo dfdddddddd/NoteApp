@@ -686,6 +686,37 @@ _Last updated 2 January 2027. Branch `claude/project-thread-t6bob0`. Parts 2, 3 
 
 - The colour of text and the zoom lock are kept on each device and do not go to another one.
 
+## Backup in a second place
+
+_Last updated 2 January 2027. Branch `claude/project-thread-4mr6li`._
+
+**Done**
+
+- **Settings, Sync, Backup in a second place:** a copy of every note in another service, another account or on a NAS, with its own sign-in.
+- **One direction only.** It is not a second sync, which would delete and spoil there what is deleted and spoiled here. Deleted notes stay in
+  the backup until their copies are removed by hand, and older copies of each note are kept for up to a year.
+- **Last complete copy** is always shown, and what is missing if something is.
+- **Get notes back:** one note, an older copy of it, or all that are not on this device. A note that is here is never changed.
+- Locked notes are copied locked. Once a note is locked, its readable copies are deleted.
+- It shares nothing with sync that could go wrong for both, and refuses the place that is synced with.
+- How it works: [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md#a-backup-in-a-second-place). Its files: [FORMAT.md](FORMAT.md#11-the-files-of-a-backup).
+
+**Tested, by automatic tests on a computer, against pretended clouds**
+
+- All of them, on the final state: 2649 for the core, 1308 for the Android app, 73 for the Windows and Linux app. None failed.
+- A full or broken backup leaves sync alone, and the other way round. A note deleted everywhere comes back and sync does not take it away again.
+  Damaged copies, interrupted copying, locked notes, big files, and two sign-ins to one service.
+- The iPad version and the shrunk Android version compile. Neither was run.
+
+**Still to test, on a real iPad and a real Android tablet**
+
+- All of it with real places: the steps are in [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md#a-backup-in-a-second-place). Above all two accounts of one service, and a real NAS.
+- How much is copied after the app is left.
+
+**Not working, or not there**
+
+- Cover colours, tags and a note's own version history are not in the backup. More in [KNOWN_ISSUES.md](KNOWN_ISSUES.md#the-backup-in-a-second-place).
+
 ## The iPad, tried in a simulator
 
 _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._

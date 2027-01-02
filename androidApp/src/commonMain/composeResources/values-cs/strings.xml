@@ -1087,6 +1087,90 @@
         <item quantity="other">%1$d poznámek se nepodařilo synchronizovat. Zkusí se to znovu.</item>
     </plurals>
     <string name="sync_trouble_said">Synchronizace se nezdařila: %1$s</string>
+    <string name="backup_title">Záloha na druhém místě</string>
+    <string name="backup_off_detail">Kopie všech poznámek v jiném cloudovém účtu nebo na NAS, kdyby se s tím prvním něco stalo. Funguje se synchronizací i bez ní. Co tady smažete nebo poškodíte, tam zůstane, jak bylo.</string>
+    <string name="backup_same_place">Tam už vaše poznámky jsou. Záloha musí být jinde: v jiné službě, v jiném účtu nebo v jiné složce na NAS.</string>
+    <string name="backup_running">Kopíruje se…</string>
+    <string name="backup_trouble_said">Zálohování se nepodařilo: %1$s</string>
+    <string name="backup_trouble_full">Úložiště pro zálohu je plné. Poznámky jsou v tomto zařízení v bezpečí, ale nic nového se nezkopíruje.</string>
+    <string name="backup_waiting_nas">NAS teď není dostupný. Zálohování bude pokračovat, až bude.</string>
+    <string name="backup_waiting_service">Cloud si vyžádal krátkou pauzu. Zálohování bude pokračovat samo.</string>
+    <string name="backup_put_off">Poslední změny se zkopírují do čtvrt hodiny, nebo až aplikaci opustíte</string>
+    <string name="backup_all_there">Všechny poznámky z tohoto zařízení jsou v záloze</string>
+    <string name="backup_never">Zatím žádná úplná kopie</string>
+    <string name="backup_last">Poslední úplná kopie: %1$s</string>
+    <string name="backup_just_now">právě teď</string>
+    <string name="backup_now">Zálohovat teď</string>
+    <string name="backup_notes">Získat poznámky zpět…</string>
+    <string name="backup_stop">Přestat na tomto zařízení zálohovat</string>
+    <string name="backup_stop_title">Přestat zálohovat?</string>
+    <string name="backup_stop_body">Další kopie se už nebudou dělat. Ty, které jsou v úložišti %1$s, tam zůstanou a po novém přihlášení je půjde zase použít.</string>
+    <string name="backup_network_detail">Velké soubory čekají na Wi-Fi podle volby „Synchronizovat přes“.</string>
+    <string name="backup_loading">Zjišťuje se, co tam je…</string>
+    <string name="backup_empty">Zatím tam nejsou žádné kopie.</string>
+    <string name="backup_not_reached">Zálohu se nepodařilo přečíst: %1$s</string>
+    <string name="backup_not_here">Není v tomto zařízení</string>
+    <string name="backup_in_trash">V koši</string>
+    <string name="backup_bring_all_title">Získat zpět všechny?</string>
+    <string name="backup_bring_all_body">Vrátí se i poznámky, které jste smazali schválně. Na tom, co v zařízení je, se nic nezmění.</string>
+    <string name="backup_bring_confirm">Získat zpět</string>
+    <string name="backup_which">Kterou kopii? Podle poslední úpravy.</string>
+    <string name="backup_becomes_copy">Tato poznámka v zařízení stále je. Zůstane, jak je, a z kopie bude druhá poznámka.</string>
+    <string name="backup_copy_name">%1$s (záloha)</string>
+    <string name="backup_bringing">Už je na cestě…</string>
+    <string name="backup_brought">„%1$s“ je zpátky v knihovně</string>
+    <string name="backup_damaged">Tato kopie je poškozená a nedá se použít. Zkuste jinou.</string>
+    <string name="backup_forget">Odebrat ze zálohy</string>
+    <string name="backup_forget_body">Všechny kopie poznámky „%1$s“ se trvale odstraní. V tomto zařízení už poznámka není. Nejde to vrátit.</string>
+    <string name="words_backup">druhá kopie kopie cloud disk google onedrive nas webdav obnovit obnova vrátit smazané ztracené bezpečí</string>
+    <plurals name="backup_trouble_notes">
+        <item quantity="one">%1$d poznámku se nepodařilo zkopírovat. Zkusí se to znovu.</item>
+        <item quantity="few">%1$d poznámky se nepodařilo zkopírovat. Zkusí se to znovu.</item>
+        <item quantity="many">%1$d poznámky se nepodařilo zkopírovat. Zkusí se to znovu.</item>
+        <item quantity="other">%1$d poznámek se nepodařilo zkopírovat. Zkusí se to znovu.</item>
+    </plurals>
+    <plurals name="backup_waiting_files">
+        <item quantity="one">Je tam všechno až na %1$d velký soubor</item>
+        <item quantity="few">Je tam všechno až na %1$d velké soubory</item>
+        <item quantity="many">Je tam všechno až na %1$d velkého souboru</item>
+        <item quantity="other">Je tam všechno až na %1$d velkých souborů</item>
+    </plurals>
+    <plurals name="backup_locked">
+        <item quantity="one">%1$d zamčená poznámka se zkopíruje, až zadáte heslo</item>
+        <item quantity="few">%1$d zamčené poznámky se zkopírují, až zadáte heslo</item>
+        <item quantity="many">%1$d zamčené poznámky se zkopíruje, až zadáte heslo</item>
+        <item quantity="other">%1$d zamčených poznámek se zkopíruje, až zadáte heslo</item>
+    </plurals>
+    <plurals name="backup_bring_all">
+        <item quantity="one">Získat zpět %1$d poznámku, která tu není</item>
+        <item quantity="few">Získat zpět %1$d poznámky, které tu nejsou</item>
+        <item quantity="many">Získat zpět %1$d poznámky, které tu nejsou</item>
+        <item quantity="other">Získat zpět %1$d poznámek, které tu nejsou</item>
+    </plurals>
+    <plurals name="backup_brought_all">
+        <item quantity="one">%1$d poznámka je zpátky v knihovně</item>
+        <item quantity="few">%1$d poznámky jsou zpátky v knihovně</item>
+        <item quantity="many">%1$d poznámky je zpátky v knihovně</item>
+        <item quantity="other">%1$d poznámek je zpátky v knihovně</item>
+    </plurals>
+    <plurals name="backup_missing_files">
+        <item quantity="one">%1$d obrázek, PDF nebo nahrávka v záloze ještě nebyly</item>
+        <item quantity="few">%1$d obrázky, PDF nebo nahrávky v záloze ještě nebyly</item>
+        <item quantity="many">%1$d obrázku, PDF nebo nahrávky v záloze ještě nebylo</item>
+        <item quantity="other">%1$d obrázků, PDF nebo nahrávek v záloze ještě nebylo</item>
+    </plurals>
+    <plurals name="backup_not_brought">
+        <item quantity="one">%1$d se nepodařilo získat zpět</item>
+        <item quantity="few">%1$d se nepodařilo získat zpět</item>
+        <item quantity="many">%1$d se nepodařilo získat zpět</item>
+        <item quantity="other">%1$d se nepodařilo získat zpět</item>
+    </plurals>
+    <plurals name="backup_copies">
+        <item quantity="one">%1$d kopie</item>
+        <item quantity="few">%1$d kopie</item>
+        <item quantity="many">%1$d kopie</item>
+        <item quantity="other">%1$d kopií</item>
+    </plurals>
     <string name="sync_note_waiting">Zatím nesynchronizováno</string>
     <string name="sync_note_trouble">Nepodařilo se synchronizovat</string>
     <string name="conflict_title">Na jiném zařízení napsáno jinak</string>

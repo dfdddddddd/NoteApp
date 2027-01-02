@@ -125,11 +125,10 @@ fun appleModule(folders: AppleFolders): Module = module {
         val registrations = AppleRegistrations(folders.syncSetup, inApp("app-config.properties")?.let { FileSystem.SYSTEM.read(it) { readUtf8() } })
         val config = get<CoreConfig>()
         val doors = SignInDoors(::AppleSignInDoor)
-        CloudProviders(
-            listOf(SignInServer.GOOGLE, SignInServer.MICROSOFT).map {
-                BrowserProvider(it, registrations, KeychainSignIns, get(), get(), config.privateRoot, doors, config.crypto::randomBytes)
-            } + NasProvider(::AppleNasLine, KeychainSecret("nas"), get(), config.privateRoot / "nas-trial"),
-        )
+        fun providers(purpose: String) = listOf(SignInServer.GOOGLE, SignInServer.MICROSOFT).map {
+            BrowserProvider(it, registrations, KeychainSignIns, get(), get(), config.privateRoot, doors, config.crypto::randomBytes, purpose)
+        } + NasProvider(::AppleNasLine, KeychainSecret("nas$purpose"), get(), config.privateRoot / "nas$purpose-trial")
+        CloudProviders(providers(""), backup = providers(CloudProviders.FOR_BACKUP))
     }
 
     single { DeviceConnection() }

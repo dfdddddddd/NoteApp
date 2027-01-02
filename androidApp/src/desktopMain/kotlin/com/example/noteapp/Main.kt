@@ -30,6 +30,7 @@ import com.example.noteapp.platform.isWindows
 import com.sun.jna.Function
 import com.example.noteapp.platform.PathRef
 import com.example.noteapp.resources.*
+import com.example.noteapp.backup.BackupService
 import com.example.noteapp.sync.SyncService
 import java.awt.Dimension
 import java.io.File
@@ -65,7 +66,11 @@ fun main(arguments: Array<String>) {
                 withContext(Dispatchers.IO) { finishNotes() }
                 isHidden = true
                 // What is not sent by then is sent the next time.
-                withContext(Dispatchers.IO) { withTimeoutOrNull(LAST_SYNC_MILLIS) { inject<SyncService>().now() } }
+                withContext(Dispatchers.IO) { withTimeoutOrNull(LAST_SYNC_MILLIS) {
+                    val backup = inject<BackupService>().request(all = true)
+                    inject<SyncService>().now()
+                    backup?.join()
+                } }
                 exitApplication()
             }
         }

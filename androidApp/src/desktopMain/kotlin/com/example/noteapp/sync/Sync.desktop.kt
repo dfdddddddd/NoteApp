@@ -1,6 +1,8 @@
 package com.example.noteapp.sync
 
 import androidx.compose.runtime.Composable
+import com.example.noteapp.backup.BackupService
+import com.example.noteapp.backup.BackupStatus
 import com.example.noteapp.core.settings.SyncNetwork
 import com.example.noteapp.di.inject
 import com.example.noteapp.language.appText
@@ -24,7 +26,10 @@ actual class DeviceConnection {
 }
 
 /** The window was put away. When it is closed, the app waits for a last run itself: see `Main.kt`. */
-actual fun syncAfterLeaving(status: SyncStatus, network: SyncNetwork) { inject<SyncService>().request() }
+actual fun syncAfterLeaving(status: SyncStatus, backup: BackupStatus, network: SyncNetwork) {
+    inject<SyncService>().request()
+    inject<BackupService>().request(all = true)
+}
 
 /** Opens [address] in the person's browser, by whichever way this computer has. */
 fun openInBrowser(address: String): Boolean {

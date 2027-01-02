@@ -76,13 +76,12 @@ val androidModule: Module get() = module {
     single {
         val context = androidContext()
         val private = get<CoreConfig>().privateRoot
-        CloudProviders(
-            listOf(
-                GoogleDriveProvider(context, get(), get(), private),
-                OneDriveProvider(context, BuildConfig.ONEDRIVE_CLIENT_ID, get(), get(), private),
-                NasProvider(::JavaNasLine, get<com.example.noteapp.assistant.SecretKeeper>().named("nas"), get(), private / "nas-trial"),
-            ),
+        fun providers(purpose: String) = listOf(
+            GoogleDriveProvider(context, get(), get(), private, purpose),
+            OneDriveProvider(context, BuildConfig.ONEDRIVE_CLIENT_ID, get(), get(), private, purpose),
+            NasProvider(::JavaNasLine, get<com.example.noteapp.assistant.SecretKeeper>().named("nas$purpose"), get(), private / "nas$purpose-trial"),
         )
+        CloudProviders(providers(""), backup = providers(CloudProviders.FOR_BACKUP))
     }
 
     single { DeviceConnection(androidContext()) }

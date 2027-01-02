@@ -1109,7 +1109,7 @@ history is what goes back further.
 ### No Android auto-backup
 
 `allowBackup="false"`: a note library quickly exceeds the 25 MB quota, so auto-backup would
-silently protect only part of it. Sync, or exporting `.inknote` files, is the off-device copy. Notes kept in `Documents/NoteApp` (below) can be copied off with the Files app
+silently protect only part of it. The [backup in a second place](docs/SYNC-SETUP.md#a-backup-in-a-second-place), or exporting `.inknote` files, is the off-device copy. Notes kept in `Documents/NoteApp` (below) can be copied off with the Files app
 or over USB, which is a backup of a kind - and survives uninstalling the app.
 
 ### Where the notes live, and the permission that costs
@@ -1279,7 +1279,7 @@ documentation. Try OneDrive first with notes you also have elsewhere.
 * **Until the app is registered with Google, signing in cannot work**, and OneDrive is not offered in a
   build without a client id.
 * **Notes in your cloud are not encrypted by the app**, except locked ones.
-* **Sync is not a backup.** Deleting for good deletes everywhere. A note edited elsewhere in the meantime
+* **Sync is not a backup**, the one below is. Deleting for good deletes everywhere. A note edited elsewhere in the meantime
   comes back.
 * **It is not live.** Changes travel when the app is opened, a note is left, or every three minutes
   while it is on screen. After the app is left there is one more try, whose time Android chooses, and
@@ -1298,6 +1298,15 @@ documentation. Try OneDrive first with notes you also have elsewhere.
 * **Some accounts may refuse OneDrive uploads in pieces**; a file up to 250 MB is then sent whole, and a
   larger one cannot be sent.
 * **Every device needs this version or later.** An older one does not sync at all.
+
+### The backup in a second place
+
+It has met no real account, NAS, iPad or tablet yet, only stand-ins. What to try is in [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md#a-backup-in-a-second-place).
+
+* Cover colours, tags and a note's own version history are not in it.
+* A big picture, PDF or recording that is taken out of a note stays in the backup until the note's copies are removed.
+* After the app is left, an iPad gives it about 25 seconds. The rest follows when the app is opened again.
+* A device copies only what it has: a note that is on another device and was never synced to this one is that device's to copy.
 
 ### On your own NAS
 

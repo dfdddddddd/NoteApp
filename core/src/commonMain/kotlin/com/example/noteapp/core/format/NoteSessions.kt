@@ -140,22 +140,24 @@ class NoteSessions(
      * given document - which is what export, sync and deduplication rely on. Joins the existing
      * session if the note is open, so exporting a note you are editing captures what is on screen
      * rather than opening a second writer behind your back.
+     *
+     * @param apart files to leave out, by their place in the note, with their hashes: see [NoteStore.pack].
      */
-    suspend fun packNote(noteId: NoteId, destination: Path) {
+    suspend fun packNote(noteId: NoteId, destination: Path, apart: Map<String, String> = emptyMap()) {
         mutex.withLock {
             // Without the password there is no opening it, and no need to: closed, it is whole as it is.
-            if (entries[noteId] == null && !store.locks.canOpen(noteId)) return store.pack(noteId, destination)
+            if (entries[noteId] == null && !store.locks.canOpen(noteId)) return store.pack(noteId, destination, apart) { read -> read() }
         }
         withNote(noteId) { note ->
             note.settleLock()
-            packHeld(note, destination)
+            packHeld(note, destination, apart)
         }
     }
 
-    private fun packHeld(note: NoteStore.OpenNote, destination: Path) {
+    private fun packHeld(note: NoteStore.OpenNote, destination: Path, apart: Map<String, String>) {
         // Most of it while the note can be written in, as it may be on the screen.
         note.snapshotAside()
-        store.pack(note.noteId, destination) { read ->
+        store.pack(note.noteId, destination, apart) { read ->
             // One locked unit: a commit running between the snapshot and the reading would otherwise change files in between.
             note.withDocumentLock {
                 if (note.transactionsSinceSnapshot > 0) note.snapshot()

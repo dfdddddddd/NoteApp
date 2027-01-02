@@ -48,9 +48,9 @@ const val NAS_FINGERPRINT_TAG: String = "nas-fingerprint"
 
 /** Where the NAS is and who the person is there. [last] is what was typed the last time; its password is not shown. */
 @Composable
-fun NasDialog(last: NasAccount?, connecting: Boolean, trouble: SyncTrouble?, onChange: () -> Unit, onConnect: (NasAccount) -> Unit, onDismiss: () -> Unit) {
+fun NasDialog(last: NasAccount?, connecting: Boolean, trouble: SyncTrouble?, onChange: () -> Unit, onConnect: (NasAccount) -> Unit, onDismiss: () -> Unit, usualFolder: String = "home/NoteApp") {
     var address by rememberSaveable { mutableStateOf(last?.address.orEmpty()) }
-    var folder by rememberSaveable { mutableStateOf(last?.folder ?: "home/NoteApp") }
+    var folder by rememberSaveable { mutableStateOf(last?.folder ?: usualFolder) }
     var user by rememberSaveable { mutableStateOf(last?.user.orEmpty()) }
     // Not saveable: that would write it down where it is not kept as a secret.
     var password by remember { mutableStateOf("") }
