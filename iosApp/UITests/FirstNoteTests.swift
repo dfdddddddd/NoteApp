@@ -45,11 +45,17 @@ final class FirstNoteTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-AppleLanguages", "(en)"]
         app.launch()
+        // The tour comes by itself the first time, and not again.
+        let skip = try thing("Skip", within: 60)
+        picture("0 tour")
+        skip.tap()
         let make = try thing("New note", within: 60)
         picture("1 library")
         make.tap()
         try thing("Create").tap()
+        // To be seen on every width, without pushing the tools along.
         _ = try thing("Undo")
+        _ = try thing("Redo")
         sleep(2)
         let empty = try ink(picture("2 empty note"))
 

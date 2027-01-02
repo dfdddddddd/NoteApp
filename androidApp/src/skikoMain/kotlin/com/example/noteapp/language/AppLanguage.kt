@@ -17,7 +17,7 @@ import okio.Path
 /** The language the app speaks: the device's, or one chosen in Settings and kept in a small file. Android does this itself. */
 object AppLanguage {
     /** Those there is a translation for. A test checks it against Android's own list. */
-    val OFFERED = listOf("en", "cs")
+    val OFFERED = listOf("en", "cs", "de", "es", "pl", "it", "fr", "zh", "ja", "uk")
 
     private var file: Path? = null
 

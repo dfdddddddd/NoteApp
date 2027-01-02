@@ -41,7 +41,11 @@ class KtorLiveConnector(
         try {
             val hello = withTimeout(REACHED_WITHIN) { session.text() }?.split(' ')
             if (hello?.size != 3 || hello[0] != "noteapp") throw LiveRefused(LiveTrouble.NOT_A_SERVER)
-            val proof = password(url)?.takeIf { it.isNotBlank() }?.let { crypto.hmacSha256(it.encodeToByteArray(), "${hello[2]} $room".encodeToByteArray()).toHex() }
+            val proof = password(url)?.takeIf { it.isNotBlank() }?.let { known ->
+                val pass = ServerPass.parse(known)
+                val made = crypto.hmacSha256((pass?.secret ?: known).encodeToByteArray(), "${hello[2]} $room".encodeToByteArray()).toHex()
+                if (pass == null) made else "${pass.id}:$made"
+            }
             session.send(Frame.Text("room $room ${proof ?: "-"}"))
             val answer = withTimeout(REACHED_WITHIN) { session.text() }?.split(' ')
             if (answer?.firstOrNull() == "in") return Connection(session, silentFor)

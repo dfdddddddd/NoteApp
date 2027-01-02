@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "ページをスキャンし、写真をノートに入れるために使います。";
+"NSMicrophoneUsageDescription" = "ノートに音声を録音するために使います。";
+"NSFaceIDUsageDescription" = "ロックしたノートを開くために使います。";
+"NSLocalNetworkUsageDescription" = "自分のNASと同期するため、またこのデバイスや自分のサーバーでほかの人と一緒にノートを書くために使います。";

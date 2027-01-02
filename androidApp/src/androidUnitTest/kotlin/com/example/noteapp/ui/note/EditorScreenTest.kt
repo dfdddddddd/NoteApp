@@ -525,10 +525,10 @@ class EditorScreenTest {
     fun aPhonesBarIsPushedAlongToTheToolsThatDoNotFitAndThereIsOneUndo() {
         open(pages = 1, openNotes = {})
         compose.onNodeWithContentDescription("Undo").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Redo").assertIsNotDisplayed()
+        compose.onNodeWithContentDescription("Redo").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ruler").assertIsNotDisplayed()
         compose.onNodeWithContentDescription("Ruler").performScrollTo().performClick()
         waitFor { editor.state.value.ruler.visible }
-        // Pushed by a finger. (performScrollTo never ends with something that is turned round, as this arrow is.)
         compose.onNodeWithTag(TOOLS_TAG).performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription("Redo").assertIsDisplayed()
     }

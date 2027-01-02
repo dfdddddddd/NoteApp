@@ -27,7 +27,15 @@ object OfficeTypes {
 }
 
 /** Numbers as they are written in the language of the app. */
-fun numberLookFor(language: String): NumberLook = if (language.startsWith("cs")) NumberLook.CZECH else NumberLook.INTERNATIONAL
+fun numberLookFor(language: String): NumberLook = when (language.substringBefore('-').substringBefore('_')) {
+    "cs" -> NumberLook.CZECH
+    "de" -> NumberLook(decimal = ',', group = '.', shortDate = "dd\\.mm\\.yyyy")
+    "es", "it" -> NumberLook(decimal = ',', group = '.', shortDate = "dd\\/mm\\/yyyy")
+    "fr" -> NumberLook(decimal = ',', group = '\u00A0', shortDate = "dd\\/mm\\/yyyy")
+    "pl", "uk" -> NumberLook(decimal = ',', group = '\u00A0', shortDate = "dd\\.mm\\.yyyy")
+    "zh", "ja" -> NumberLook(shortDate = "yyyy\\/mm\\/dd")
+    else -> NumberLook.INTERNATIONAL
+}
 
 /** What to tell the person, in words that say what to do next. [ofSlides] when PowerPoint was asked for. */
 fun OfficeImportResult.message(ofSlides: Boolean = false): String = when (this) {

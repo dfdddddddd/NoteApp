@@ -52,12 +52,17 @@ import com.example.noteapp.ui.lock.LockViewModel
 import com.example.noteapp.ui.math.MATH_SAMPLES_FILE
 import com.example.noteapp.ui.math.MathSamplesScreen
 import com.example.noteapp.ui.math.MathSamplesViewModel
+import com.example.noteapp.ui.help.GuideScreen
+import com.example.noteapp.ui.help.LocalOpenGuide
+import com.example.noteapp.ui.help.TourScreen
 import com.example.noteapp.ui.history.HistoryOf
 import com.example.noteapp.ui.history.LocalOpenHistory
 import com.example.noteapp.ui.library.LibraryViewModel
 import com.example.noteapp.ui.note.NoteEditorViewModel
 import com.example.noteapp.ui.note.pdf.pdfTextSource
+import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.ui.settings.SettingsScreen
+import com.example.noteapp.ui.settings.SettingsSection
 import com.example.noteapp.ui.settings.SettingsViewModel
 import com.example.noteapp.ui.workspace.noteEditors
 import com.example.noteapp.ui.workspace.WorkspaceScreen
@@ -95,7 +100,7 @@ fun AppRoot(
         LocalBorrowing provides remember { inject<BorrowingService>() },
         LocalMeetingPlace provides remember { injectOrNull<MeetingPlace>() },
     ) {
-        AppScreens(pendingImport, onImportHandled)
+        AppScreens(pendingImport, onImportHandled, isAskedForSomething = pendingImport != null || pendingInvite != null)
         if (pendingInvite != null) {
             key(pendingInvite) { LocalTogether.current?.let { com.example.noteapp.ui.together.JoinDialog(it, pendingInvite, onInviteHandled) } }
         }
@@ -105,7 +110,7 @@ fun AppRoot(
 }
 
 @Composable
-private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
+private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit, isAskedForSomething: Boolean) {
     val libraryViewModel: LibraryViewModel = viewModel(
         factory = remember {
             viewModelFactory {
@@ -153,6 +158,9 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
     }
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var settingsAt by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+    var showGuide by rememberSaveable { mutableStateOf(false) }
+    var showTour by rememberSaveable { mutableStateOf(false) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var showMathSamples by rememberSaveable { mutableStateOf(false) }
     var showPerformance by remember { mutableStateOf(false) }
@@ -181,6 +189,16 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
         val uri = pendingImport ?: return@LaunchedEffect
         libraryViewModel.importPackage(uri, files)
         onImportHandled()
+    }
+
+    val settings = remember { inject<SettingsStore>() }
+    // A file or an invitation the app was opened with is what the person wants: the tour waits for the next time.
+    var hasComeForSomething by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isAskedForSomething) { if (isAskedForSomething) hasComeForSomething = true }
+    val isFirstTime = !settings.settings.collectAsState().value.tourSeen && !isAskedForSomething && !hasComeForSomething
+    if (showTour || isFirstTime) {
+        TourScreen(onDone = { showTour = false; settings.update { it.copy(tourSeen = true) } })
+        return
     }
 
     if (showStats) {
@@ -229,8 +247,14 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
                 viewModelFactory { initializer { SettingsViewModel(inject()) } }
             },
         )
-        BackHandler(enabled = true) { showSettings = false }
-        SettingsScreen(viewModel = settingsViewModel, onBack = { showSettings = false }, onOpenStats = { showStats = true }, onOpenMathSamples = { showMathSamples = true }, onOpenPerformance = { showPerformance = true })
+        BackHandler(enabled = true) { showSettings = false; settingsAt = null }
+        SettingsScreen(viewModel = settingsViewModel, onBack = { showSettings = false; settingsAt = null }, startAt = settingsAt, onOpenStats = { showStats = true }, onOpenMathSamples = { showMathSamples = true }, onOpenPerformance = { showPerformance = true })
+        return
+    }
+
+    // Under the settings: closing what an article opened leads back to it.
+    if (showGuide) {
+        GuideScreen(onBack = { showGuide = false }, onTour = { showTour = true }, onOpenSettings = { settingsAt = it; showSettings = true })
         return
     }
 
@@ -241,7 +265,7 @@ private fun AppScreens(pendingImport: FileRef?, onImportHandled: () -> Unit) {
         return
     }
 
-    CompositionLocalProvider(LocalOpenHistory provides { historyOf = it.value }) {
+    CompositionLocalProvider(LocalOpenHistory provides { historyOf = it.value }, LocalOpenGuide provides { showGuide = true }) {
         WorkspaceScreen(
             workspace = workspaceViewModel,
             libraryViewModel = libraryViewModel,

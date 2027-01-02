@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// The meeting place for writing together (milestone 13): a program of its own, and part of the computers' app.
+// The meeting place for writing together as a program of its own (milestone 13). What it does is in module `relay`.
 plugins {
     alias(libs.plugins.kotlin.jvm)
     application
@@ -16,8 +16,8 @@ application {
 
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.ktor.server.cio)
-    implementation(libs.ktor.server.websockets)
+    implementation(project(":relay"))
+    implementation(libs.okio)
     testImplementation(project(":core"))
     testImplementation(libs.ktor.client.okhttp)
     testImplementation(kotlin("test"))

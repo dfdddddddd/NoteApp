@@ -1,5 +1,7 @@
 package com.example.noteapp.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -401,3 +403,28 @@ fun SheetTitle(text: String, modifier: Modifier = Modifier, trailing: (@Composab
         trailing?.invoke()
     }
 }
+
+/** Where something is looked for by name. [label] is in it while it is empty. */
+@Composable
+fun SearchField(query: String, onQuery: (String) -> Unit, label: String, clearLabel: String, tag: String, modifier: Modifier = Modifier) = androidx.compose.foundation.text.BasicTextField(
+    value = query,
+    onValueChange = onQuery,
+    singleLine = true,
+    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+    modifier = modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = label },
+    decorationBox = { field ->
+        Row(
+            Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(appColors.card).heightIn(min = 44.dp).padding(start = 14.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AppIcon(Res.drawable.ic_search, null)
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                field()
+            }
+            if (query.isNotEmpty()) IconAction(Res.drawable.ic_close, clearLabel, { onQuery("") }, Modifier.size(40.dp))
+        }
+    },
+)

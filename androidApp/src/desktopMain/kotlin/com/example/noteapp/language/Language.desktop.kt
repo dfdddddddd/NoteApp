@@ -16,7 +16,7 @@ internal actual fun ownNameOf(tag: String): String = Locale.forLanguageTag(tag).
 
 private fun String.startingLarge(locale: Locale) = replaceFirstChar { it.titlecase(locale) }
 
-/** What there are words for: a computer set to French shows English, and its dates should be English too. */
+/** What there are words for: a computer set to Dutch shows English, and its dates should be English too. */
 private val spoken: Locale
     get() = Locale.getDefault().let { if (it.language in AppLanguage.OFFERED) it else Locale.ENGLISH }
 
@@ -38,6 +38,6 @@ actual fun dateText(at: Long, style: DateStyle): String {
     }
 }
 
-/** Asked for by its parts, Java shortens the names of the day and the month; so it is the long date, less the year. */
+/** Asked for by its parts, Java shortens the names of the day and the month; so it is the long date, less the year and its word. */
 private fun wholeDayWithoutYear(): String =
-    DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.FULL, null, IsoChronology.INSTANCE, spoken).replace(Regex("[,\\s]*(?:'[^']*'\\s*)?y+"), "").trim()
+    DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.FULL, null, IsoChronology.INSTANCE, spoken).replace(Regex("[,\\s]*(?:'[^']*'\\s*)?y+(?:年|[\\s\u202F\u00A0]*'р'\\.?)?"), "").trim()

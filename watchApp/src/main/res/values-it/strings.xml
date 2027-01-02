@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">Note</string>
+    <string name="untitled">Nota senza titolo</string>
+    <string name="nothing_here">Qui non ci sono ancora note. Sul telefono o sul tablet apri il menu di una nota e scegli di mostrarla sull’orologio.</string>
+    <string name="on_its_way">Questa pagina sta ancora arrivando dal telefono.</string>
+    <string name="no_pages">Questa nota non ha pagine.</string>
+    <string name="page_of">Pagina %1$d di %2$d</string>
+</resources>

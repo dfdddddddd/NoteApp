@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Para escanear páginas y poner fotos en las notas.";
+"NSMicrophoneUsageDescription" = "Para grabar sonido en una nota.";
+"NSFaceIDUsageDescription" = "Para abrir tus notas bloqueadas.";
+"NSLocalNetworkUsageDescription" = "Para sincronizar con tu propio NAS y para escribir en una nota junto a otros, en este dispositivo o en tu propio servidor.";

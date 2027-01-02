@@ -76,8 +76,13 @@ The `.deb` uses the libraries of the system it was made on: made on Ubuntu 24.04
 what is built on them, such as Mint 22, and not on Debian or Fedora. There, `:androidApp:run` works.
 
 `scripts/windows-zip.sh` puts together a Windows folder on Linux, from a Windows JDK given to it: unzip and
-start `NoteApp.exe`. It is for trying out. It is not signed, so Windows warns the first time. The installer has
-not been built yet, because it can only be made on Windows.
+start `NoteApp.exe`. It is for trying out. It is not signed, so Windows warns the first time. 
+
+**The installer** is made by GitHub on a Windows computer, whenever the number in `androidApp/windows/BUILD-REQUEST` is changed
+(`.github/workflows/windows.yml`). That run also installs it, starts the app, takes a picture of it and removes it again. It is under *Artifacts* of
+the run as `windows`. It installs for one person without an administrator, adds NoteApp to the Start menu, and opens `.inknote` files.
+It is not signed, so Windows warns: *More info*, then *Run anyway*. It knows no OneDrive or Google registration; that goes into
+`%APPDATA%\NoteApp\sync-setup` ([how](../SYNC-SETUP.md#a-computer-windows-or-linux)). Notes stay when the app is removed.
 
 ## 7. What was checked
 

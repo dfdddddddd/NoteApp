@@ -1,7 +1,7 @@
 # Milestone 13b: writing together without a computer (plan)
 
 In [milestone 13](M13-writing-together.md) a computer has to be the server. Here a tablet or phone becomes the meeting place.
-Stages 1 and 2 are built: Android hosts, and the others scan a QR code. The rest is planned. None of it has been tried on a real device.
+Everything but the trying out (stages 0 and 5) is built, and a computer can host as well. None of it has been tried on a real device.
 
 ## What it does
 
@@ -78,12 +78,13 @@ Each ends with passing tests and can be used by itself.
 0. **Try what exists between two real devices**, with a computer as the server: writing at once, Wi-Fi off and on, a tablet
    put to sleep, a large picture. This has never been done, and everything below depends on it.
 1. **Android hosts**, with the invitation copied as text. Passwords are kept per server. **Built.**
-2. **QR code**, showing and scanning. **Built.** An iPad reads it with its own camera, and shows none yet.
+2. **QR code**, showing and scanning. **Built.** An iPad reads it with its own camera, and shows one too.
 3. **Remembered devices**, and the short code. **Built.**
 4. **Looking through each other's notes**, with the settings for a device and for a note. **Built.**
 5. **Try it for real:** home Wi-Fi, a hotspot, a school's Wi-Fi, the host leaving, an hour's battery. Then decide about the
    notification. The steps are in [WRITE-TOGETHER.md](../WRITE-TOGETHER.md#trying-it-between-two-devices).
-6. **An iPad hosts.** Last, because it is the most work. Until then an iPad can join.
+6. **An iPad hosts, and a computer too.** **Built.** The server moved out of `server` into a module of its own, `relay`, which also runs on
+   Apple's systems. A computer that hosts makes up a password each time, as a tablet does; *This computer is the server* stays as it is.
 
 ## Done when
 

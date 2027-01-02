@@ -46,6 +46,9 @@ data class AppSettings(
      */
     val actorId: ActorId? = null,
 
+    /** The tour that opens by itself the first time has been gone through or skipped. */
+    val tourSeen: Boolean = false,
+
     // --- appearance (section 12) ---
     val themeMode: ThemeMode = ThemeMode.FOLLOW_SYSTEM,
     val dynamicColor: Boolean = true,

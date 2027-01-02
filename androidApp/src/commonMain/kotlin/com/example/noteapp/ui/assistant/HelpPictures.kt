@@ -58,8 +58,8 @@ enum class HelpPicture(val says: StringResource) {
 }
 
 private val Screen = RoundedCornerShape(12.dp)
-private val Part = RoundedCornerShape(8.dp)
-private val Good = Color(0xFF2E9E5B)
+internal val Part = RoundedCornerShape(8.dp)
+internal val Good = Color(0xFF2E9E5B)
 
 @Composable
 fun HelpDrawing(picture: HelpPicture, program: HelpProgram) {
@@ -88,16 +88,16 @@ fun HelpDrawing(picture: HelpPicture, program: HelpProgram) {
 
 /** Says where to press, and in which order. */
 @Composable
-private fun Mark(number: Int) = Box(Modifier.defaultMinSize(22.dp, 22.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+internal fun Mark(number: Int) = Box(Modifier.defaultMinSize(22.dp, 22.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
     Text("$number", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
 }
 
 @Composable
-private fun Small(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface, isCode: Boolean = false) =
+internal fun Small(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface, isCode: Boolean = false) =
     Text(text, modifier, color = color, style = MaterialTheme.typography.bodySmall, fontFamily = if (isCode) FontFamily.Monospace else null)
 
 @Composable
-private fun Window(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().clip(Screen).background(appColors.card).border(1.dp, appColors.line, Screen)) {
+internal fun Window(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().clip(Screen).background(appColors.card).border(1.dp, appColors.line, Screen)) {
     Row(Modifier.fillMaxWidth().background(appColors.strip).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { Box(Modifier.size(9.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape)) }
         Text(title, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -106,7 +106,7 @@ private fun Window(title: String, content: @Composable ColumnScope.() -> Unit) =
 }
 
 @Composable
-private fun Phone(content: @Composable ColumnScope.() -> Unit) = Column(
+internal fun Phone(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.widthIn(max = 320.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(appColors.card).border(3.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp)).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
 )
@@ -124,10 +124,10 @@ private fun Switch(isOn: Boolean) = Box(Modifier.size(34.dp, 20.dp).background(i
 }
 
 @Composable
-private fun Key(text: String) = Small(text, Modifier.clip(Part).background(appColors.selected).padding(horizontal = 12.dp, vertical = 6.dp), color = appColors.onSelected)
+internal fun Key(text: String) = Small(text, Modifier.clip(Part).background(appColors.selected).padding(horizontal = 12.dp, vertical = 6.dp), color = appColors.onSelected)
 
 @Composable
-private fun Marked(number: Int?, content: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun Marked(number: Int?, content: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.widthIn(min = 22.dp)) { if (number != null) Mark(number) }
     content()
 }

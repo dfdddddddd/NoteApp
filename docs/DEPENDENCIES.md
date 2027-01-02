@@ -60,7 +60,7 @@ In the module `server`, and with it in the computers' app and in the Android app
 
 | Dependency | Version | Licence | Why |
 |---|---|---|---|
-| `ktor-server-cio`, `ktor-server-websockets` | 3.3.3 | Apache-2.0 | Listens for the devices and passes on what they send. |
+| `ktor-server-cio`, `ktor-server-websockets` | 3.3.3 | Apache-2.0 | Listens for the devices and passes on what they send. Used by the module `relay`, also on an iPad. |
 
 ### iPad and iPhone
 

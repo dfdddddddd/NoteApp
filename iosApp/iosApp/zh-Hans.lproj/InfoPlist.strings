@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "用于扫描页面并将照片放入笔记。";
+"NSMicrophoneUsageDescription" = "用于将声音录入笔记。";
+"NSFaceIDUsageDescription" = "用于打开你锁定的笔记。";
+"NSLocalNetworkUsageDescription" = "用于与你自己的 NAS 同步，以及在此设备或你自己的服务器上与他人一起书写笔记。";

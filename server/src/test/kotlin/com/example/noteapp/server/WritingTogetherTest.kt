@@ -39,6 +39,7 @@ import okio.Path.Companion.toOkioPath
 class WritingTogetherTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val server = RelayServer(0, "open sesame", host = "127.0.0.1").also { it.start() }
+    private val port = runBlocking { server.boundPort() }
     private val directory = Files.createTempDirectory("live")
 
     @AfterTest
@@ -48,7 +49,7 @@ class WritingTogetherTest {
         val root = (directory.toOkioPath() / name).also(FileSystem.SYSTEM::createDirectories)
         val store = NoteStore(FileSystem.SYSTEM, root, Clock { System.currentTimeMillis() }, JavaDeflate, noteLockFactory = ::JvmNoteLock)
         /** Another server's too, which must not get in the way here. */
-        val passwords = LivePasswords().with("192.168.1.20", "for another").let { if (password == null) it else it.with("127.0.0.1:${server.boundPort()}", password) }
+        val passwords = LivePasswords().with("192.168.1.20", "for another").let { if (password == null) it else it.with("127.0.0.1:$port", password) }
         val actor = ActorId("actor$name".padEnd(12, 'x'))
         val sessions = NoteSessions(store, Clock { System.currentTimeMillis() }, { actor }, scope)
         fun join(invite: LiveInvite, silentFor: Long = 50_000) = LiveSession(
@@ -71,7 +72,7 @@ class WritingTogetherTest {
         val id = NoteId("note00000001")
         anna.store.create(id, anna.actor, "Kinematics").close()
         repeat(100) { anna.draw(id) }
-        val invite = LiveInvite.new("127.0.0.1:${server.boundPort()}", id, JavaCrypto)
+        val invite = LiveInvite.new("127.0.0.1:$port", id, JavaCrypto)
 
         val b = ben.join(invite)
         waitFor("nobody there yet") { b.status.value.trouble == LiveTrouble.NOBODY_THERE }
@@ -92,7 +93,7 @@ class WritingTogetherTest {
         val anna = Person("Anna", "guess")
         val id = NoteId("note00000001")
         anna.store.create(id, anna.actor, "Kinematics").close()
-        val wrong = anna.join(LiveInvite.new("127.0.0.1:${server.boundPort()}", id, JavaCrypto))
+        val wrong = anna.join(LiveInvite.new("127.0.0.1:$port", id, JavaCrypto))
         waitFor("it says so") { wrong.status.value.trouble == LiveTrouble.PASSWORD }
         val nowhere = anna.join(LiveInvite.new("127.0.0.1:1", id, JavaCrypto))
         waitFor("it says so") { nowhere.status.value.trouble == LiveTrouble.NOT_REACHED }
@@ -103,7 +104,7 @@ class WritingTogetherTest {
         val anna = Person("Anna", "open sesame")
         val id = NoteId("note00000001")
         anna.store.create(id, anna.actor, "Kinematics").close()
-        val a = anna.join(LiveInvite.new("127.0.0.1:${server.boundPort()}", id, JavaCrypto), silentFor = 300)
+        val a = anna.join(LiveInvite.new("127.0.0.1:$port", id, JavaCrypto), silentFor = 300)
         waitFor("she is in") { a.status.value.connected }
         waitFor("she notices") { a.status.value.trouble == LiveTrouble.NOT_REACHED }
         waitFor("she is in again") { a.status.value.connected }

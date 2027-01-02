@@ -735,3 +735,34 @@ _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
 
 **Planned, not begun:** [docs/milestones/M11b-ipad-handwriting-plan.md](docs/milestones/M11b-ipad-handwriting-plan.md). Google's reader first,
 Apple's as the backup. The first step is a small test of Google's library by itself, before anything in the app is changed.
+
+## Hosting from an iPad or a computer, an installer, help and ten languages
+
+_Last updated 2 January 2027. Branch `claude/project-thread-txl2ob`._
+
+**Done**
+
+- A shared note can be hosted on an iPad, an iPhone and a computer, as before on Android.
+- An installer for Windows, made by GitHub.
+- A tour the first time the app opens, which can be skipped, and *Help* in the library: folders, pictures and a search.
+- Eight more languages for the whole app, the watch, the tour and the help.
+- *Undo* and *Redo* keep their place at the end of the toolbar, and only the other tools are pushed along. On an upright iPad they were past its end.
+- Groundwork for a paid server on the internet: passes, limits and instructions. In the app there is only a button, *Coming soon*.
+
+**Tested**
+
+- On a computer all tests passed: 2630 of the core, 1304 of the Android app, 75 of the computer version, 10 of the server.
+- Hosting on a computer, between copies of the app on one computer over real connections. Hosting on an iPad by shared tests on a Mac at GitHub,
+  which passed, as did the app itself on a simulated iPad. Not tried between real devices.
+- The installer on a Windows computer at GitHub: installed, started, closed, removed.
+- The computer version by hand on a virtual screen: tour, help, a new note, *Write together*, settings, in German, French and Japanese.
+
+**To try on real devices**
+
+- An iPad and a Windows computer as the host, with others joining over Wi-Fi and a hotspot.
+- The installer on a real Windows computer.
+- The languages, by people who speak them.
+
+**Not working, or not there**
+
+- The internet server is not running and nothing can be bought. See [docs/INTERNET-SERVER.md](docs/INTERNET-SERVER.md).

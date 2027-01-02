@@ -54,6 +54,8 @@ import com.example.noteapp.ui.components.IconAction
 import com.example.noteapp.ui.components.LARGE_TEXT
 import com.example.noteapp.ui.components.MenuDivider
 import com.example.noteapp.ui.components.MenuRow
+import com.example.noteapp.ui.help.GUIDE_OPEN_TAG
+import com.example.noteapp.ui.help.LocalOpenGuide
 import com.example.noteapp.ui.theme.appColors
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
@@ -140,6 +142,7 @@ fun LibrarySidebar(
         PlaceRow(stringResource(Res.string.library_trash), Res.drawable.ic_delete, state.scope == LibraryScope.TRASH, state.trashCount.takeIf { it > 0 }, Modifier.testTag(scopeTag(LibraryScope.TRASH))) {
             onScope(LibraryScope.TRASH)
         }
+        LocalOpenGuide.current?.let { open -> PlaceRow(stringResource(Res.string.guide_title), Res.drawable.ic_help, false, null, Modifier.testTag(GUIDE_OPEN_TAG), onClick = open) }
         PlaceRow(stringResource(Res.string.action_settings), Res.drawable.ic_settings, false, null, onClick = onOpenSettings)
         Text(
             // Which build this is, where it can be seen: a version nobody can see is one nobody updates.

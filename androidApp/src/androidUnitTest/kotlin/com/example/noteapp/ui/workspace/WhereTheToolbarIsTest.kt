@@ -4,12 +4,14 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.example.noteapp.ui.note.canvas.NOTE_CANVAS_TAG
 import com.example.noteapp.ui.note.tools.TOOLBAR_TAG
@@ -125,4 +127,37 @@ class WhereTheToolbarIsTest {
         handles(0)
         assertEquals(900f, pages()[1].right)
     }
+
+    /** Whole, and not only a part of it that is left at the edge, wherever the bar is. */
+    private fun undoAndRedoAreSeen() {
+        openANote()
+        for (place in listOf("At the bottom", "On the left", "On the right", "At the top", "Floating")) {
+            moveTo(place)
+            for (name in listOf("Undo", "Redo")) {
+                val button = compose.onNodeWithContentDescription(name)
+                val seen = button.getBoundsInRoot(); val whole = button.getUnclippedBoundsInRoot()
+                assertTrue(seen.width >= 40.dp && seen.width == whole.width && seen.height == whole.height, "$name, $place: $seen of $whole")
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    fun undoAndRedoOnTheSmallestPhone() = undoAndRedoAreSeen()
+
+    @Test
+    @Config(qualifiers = "w640dp-h320dp-mdpi")
+    fun undoAndRedoOnASmallPhoneOnItsSide() = undoAndRedoAreSeen()
+
+    @Test
+    @Config(qualifiers = "w480dp-h480dp-mdpi")
+    fun undoAndRedoInTheSmallestWindowOnAComputer() = undoAndRedoAreSeen()
+
+    @Test
+    @Config(qualifiers = "w820dp-h1180dp-mdpi")
+    fun undoAndRedoOnAnUprightIPad() = undoAndRedoAreSeen()
+
+    @Test
+    @Config(qualifiers = "w1400dp-h900dp-mdpi")
+    fun undoAndRedoOnAWideScreen() = undoAndRedoAreSeen()
 }

@@ -176,6 +176,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core"))
+            // The meeting place for writing together, on this device.
+            implementation(project(":relay"))
             implementation(libs.compose.multiplatform.runtime)
             implementation(libs.compose.multiplatform.foundation)
             implementation(libs.compose.multiplatform.ui)
@@ -209,8 +211,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.play.services)
             implementation(libs.appauth)
             implementation(project(":watchLink"))
-            // The meeting place for writing together, on this device.
-            implementation(project(":server"))
             implementation(libs.play.services.wearable)
             implementation(libs.play.services.code.scanner)
             // Only to lay a note's marks over the original pages of an annotated PDF it was made from. Its
@@ -257,8 +257,6 @@ kotlin {
                 implementation(if (forWindows) compose.desktop.windows_x64 else compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.okhttp)
-                // The meeting place for writing together, for whoever wants this computer to be it.
-                implementation(project(":server"))
                 implementation(libs.sqldelight.sqlite.driver)
                 implementation(libs.kotlinx.serialization.json)
                 // Windows keeps what lets the app into the person's cloud.
@@ -323,6 +321,9 @@ compose.desktop {
                 perUserInstall = true
                 // By this Windows knows that a newer version replaces the older one. Never change it.
                 upgradeUuid = "8cb4c323-125d-4f3b-a804-fa50863d8764"
+                iconFile.set(project.file("windows/NoteApp.ico"))
+                // A double click on a note opens it.
+                fileAssociation("application/x-inknote", "inknote", "NoteApp note", project.file("windows/NoteApp.ico"))
             }
         }
         buildTypes.release.proguard.isEnabled = false

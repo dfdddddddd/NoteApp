@@ -95,7 +95,7 @@ val androidModule: Module get() = module {
 
     single<HostPlace> {
         val context = androidContext()
-        DeviceHost(get<AppTeardownScope>().scope) { DeviceHost.addressesOf(context) }
+        DeviceHost(get<AppTeardownScope>().scope) { com.example.noteapp.together.hostAddressesOf(context) }
     }
     single<DeviceFinder> { NetworkFinder(androidContext(), get<AppTeardownScope>().scope) }
     single<com.example.noteapp.together.KeptSecret> {

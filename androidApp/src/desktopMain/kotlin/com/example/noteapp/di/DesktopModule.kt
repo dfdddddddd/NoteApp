@@ -33,7 +33,10 @@ import com.example.noteapp.sync.JavaNasLine
 import com.example.noteapp.sync.KeptAccounts
 import com.example.noteapp.sync.NasProvider
 import com.example.noteapp.together.KeptSecret
+import com.example.noteapp.together.DeviceHost
+import com.example.noteapp.together.HostPlace
 import com.example.noteapp.together.MeetingPlace
+import com.example.noteapp.together.hostAddressesOfThisComputer
 import com.example.noteapp.together.OwnServer
 import com.example.noteapp.together.SecretInSealedFile
 import com.example.noteapp.sync.NoSeal
@@ -123,6 +126,8 @@ fun desktopModule(kept: Path, cache: Path): Module = module {
     single { SecretKeeper { name -> SecretInSealedFile((kept / name).toFile(), if (isWindows) WindowsSeal else NoSeal) } }
 
     single<MeetingPlace> { OwnServer(get()) }
+    // Apart from that one: it is on for a note, asks for no password, and ends with the note.
+    single<HostPlace> { DeviceHost(get<AppTeardownScope>().scope, takesPortBack = !isWindows) { hostAddressesOfThisComputer() } }
 
     single<SqlDriver> {
         FileSystem.SYSTEM.createDirectories(kept)

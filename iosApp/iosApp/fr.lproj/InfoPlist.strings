@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Pour scanner des pages et mettre des photos dans les notes.";
+"NSMicrophoneUsageDescription" = "Pour enregistrer du son dans une note.";
+"NSFaceIDUsageDescription" = "Pour ouvrir vos notes verrouillées.";
+"NSLocalNetworkUsageDescription" = "Pour synchroniser avec votre propre NAS, et pour écrire une note à plusieurs, sur cet appareil ou sur votre propre serveur.";

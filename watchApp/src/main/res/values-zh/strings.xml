@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">笔记</string>
+    <string name="untitled">未命名笔记</string>
+    <string name="nothing_here">这里还没有笔记。在手机或平板上打开笔记菜单，选择在手表上显示。</string>
+    <string name="on_its_way">此页面仍在从手机传来。</string>
+    <string name="no_pages">此笔记没有页面。</string>
+    <string name="page_of">第 %1$d 页，共 %2$d 页</string>
+</resources>

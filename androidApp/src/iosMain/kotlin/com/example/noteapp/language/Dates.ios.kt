@@ -23,7 +23,7 @@ internal actual fun speak(tag: String?) {
 
 actual fun presentLanguage(): String = NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"
 
-/** What there are words for: an iPad set to French shows English, and its dates should be English too. */
+/** What there are words for: an iPad set to Dutch shows English, and its dates should be English too. */
 private val spoken: NSLocale
     get() = NSLocale(presentLanguage().takeIf { it.substringBefore('-') in AppLanguage.OFFERED } ?: "en")
 

@@ -100,6 +100,8 @@ import com.example.noteapp.ui.components.MenuDivider
 import com.example.noteapp.ui.components.MenuHeading
 import com.example.noteapp.ui.components.MenuRow
 import com.example.noteapp.ui.components.PillButton
+import com.example.noteapp.ui.help.GUIDE_MENU_TAG
+import com.example.noteapp.ui.help.LocalOpenGuide
 import com.example.noteapp.ui.history.LocalOpenHistory
 import com.example.noteapp.ui.lock.LocalNoteLock
 import com.example.noteapp.ui.together.JOIN_NOTE_TAG
@@ -742,6 +744,10 @@ private fun LibraryMenu(
             MenuHeading(stringResource(Res.string.library_previews))
             for ((size, label) in listOf(PreviewSize.OFF to stringResource(Res.string.off), PreviewSize.SMALL to stringResource(Res.string.size_small), PreviewSize.LARGE to stringResource(Res.string.size_large))) {
                 MenuRow(label, { open = false; viewModel.setPreviewSize(size) }, trailing = tick(settings.previews.size == size))
+            }
+            LocalOpenGuide.current?.let { openGuide ->
+                MenuDivider()
+                MenuRow(stringResource(Res.string.guide_title), { open = false; openGuide() }, Modifier.testTag(GUIDE_MENU_TAG), icon = Res.drawable.ic_help)
             }
             state.currentFolder?.let { folder ->
                 MenuDivider()

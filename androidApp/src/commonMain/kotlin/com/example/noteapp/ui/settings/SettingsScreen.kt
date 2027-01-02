@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,12 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +83,7 @@ import com.example.noteapp.ui.components.LabelledSlider
 import com.example.noteapp.ui.components.MenuRow
 import com.example.noteapp.ui.components.PaperColourChoice
 import com.example.noteapp.ui.components.RowLine
+import com.example.noteapp.ui.components.SearchField
 import com.example.noteapp.ui.components.SettingRow
 import com.example.noteapp.ui.components.SwitchRow
 import com.example.noteapp.ui.library.previewSize
@@ -106,6 +103,8 @@ const val SETTINGS_SEARCH_TAG: String = "settings-search"
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    /** Opened at once, for who came here from the help. */
+    startAt: SettingsSection? = null,
     onOpenStats: () -> Unit = {},
     onOpenMathSamples: () -> Unit = {},
     onOpenPerformance: () -> Unit = {},
@@ -113,9 +112,9 @@ fun SettingsScreen(
     sync: () -> SyncService = { inject() },
 ) {
     val settings by viewModel.state.collectAsState()
-    var section by rememberSaveable { mutableStateOf(SettingsSection.LOOK) }
+    var section by rememberSaveable { mutableStateOf(startAt ?: SettingsSection.LOOK) }
     // Only a phone has to choose between the list and a section.
-    var inside by rememberSaveable { mutableStateOf(false) }
+    var inside by rememberSaveable { mutableStateOf(startAt != null) }
     var query by rememberSaveable { mutableStateOf("") }
     val open: (SettingsSection) -> Unit = { section = it; inside = true }
 
@@ -149,28 +148,7 @@ private fun Sections(
 ) {
     Column(modifier.imePadding().padding(horizontal = 12.dp)) {
         PageTitle(stringResource(Res.string.action_settings), onBack)
-        BasicTextField(
-            value = query,
-            onValueChange = onQuery,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.fillMaxWidth().testTag(SETTINGS_SEARCH_TAG).semantics { contentDescription = appText(Res.string.settings_search) },
-            decorationBox = { field ->
-                Row(
-                    Modifier.clip(CircleShape).background(appColors.card).heightIn(min = 44.dp).padding(start = 14.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AppIcon(Res.drawable.ic_search, null)
-                    Box(Modifier.weight(1f)) {
-                        if (query.isEmpty()) Text(stringResource(Res.string.settings_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        field()
-                    }
-                    if (query.isNotEmpty()) IconAction(Res.drawable.ic_close, stringResource(Res.string.settings_search_clear), { onQuery("") }, Modifier.size(40.dp))
-                }
-            },
-        )
+        SearchField(query, onQuery, stringResource(Res.string.settings_search), stringResource(Res.string.settings_search_clear), SETTINGS_SEARCH_TAG)
         Column(Modifier.padding(top = 10.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (query.isBlank()) {
                 for (section in shownSections()) SectionLine(section, section == current) { onOpen(section) }
