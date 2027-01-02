@@ -14,7 +14,6 @@ import platform.CoreImage.CIContext
 import platform.CoreImage.CIFilter
 import platform.CoreImage.filterWithName
 import platform.CoreImage.kCIFormatRGBA8
-import platform.CoreImage.render
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create

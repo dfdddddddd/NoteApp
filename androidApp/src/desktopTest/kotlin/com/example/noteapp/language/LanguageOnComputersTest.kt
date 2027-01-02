@@ -48,8 +48,15 @@ class LanguageOnComputersTest {
         assertEquals(listOf("2:07 PM", "Thu", "Mar 5", "Mar 5, 2026", "Thursday, March 5", "Mar 5, 2:07 PM"), all())
         Locale.setDefault(Locale.forLanguageTag("cs"))
         assertEquals(listOf("14:07", "čt", "5. 3.", "5. 3. 2026", "čtvrtek 5. března", "5. 3., 14:07"), all())
-        // English words with French dates among them would be nobody's language.
-        Locale.setDefault(Locale.FRANCE)
+        for ((tag, day) in listOf(
+            "de" to "Donnerstag, 5. März", "es" to "jueves, 5 de marzo", "pl" to "czwartek, 5 marca", "it" to "giovedì 5 marzo",
+            "fr" to "jeudi 5 mars", "zh" to "3月5日星期四", "ja" to "3月5日木曜日", "uk" to "четвер, 5 березня",
+        )) {
+            Locale.setDefault(Locale.forLanguageTag(tag))
+            assertEquals(day, dateText(at, DateStyle.WEEKDAY_AND_DAY))
+        }
+        // English words with Dutch dates among them would be nobody's language.
+        Locale.setDefault(Locale.forLanguageTag("nl"))
         assertEquals("Mar 5", dateText(at, DateStyle.SHORT_DAY))
     }
 

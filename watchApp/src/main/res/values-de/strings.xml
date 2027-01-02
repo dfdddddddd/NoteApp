@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">Notizen</string>
+    <string name="untitled">Notiz ohne Titel</string>
+    <string name="nothing_here">Hier sind noch keine Notizen. Öffne auf dem Telefon oder Tablet das Menü einer Notiz und wähle „Auf der Uhr zeigen“.</string>
+    <string name="on_its_way">Diese Seite ist noch unterwegs vom Telefon.</string>
+    <string name="no_pages">Diese Notiz hat keine Seiten.</string>
+    <string name="page_of">Seite %1$d von %2$d</string>
+</resources>

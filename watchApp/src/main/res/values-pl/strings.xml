@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">Notatki</string>
+    <string name="untitled">Notatka bez tytułu</string>
+    <string name="nothing_here">Nie ma tu jeszcze notatek. Na telefonie lub tablecie otwórz menu notatki i wybierz pokazanie na zegarku.</string>
+    <string name="on_its_way">Ta strona jest jeszcze w drodze z telefonu.</string>
+    <string name="no_pages">Ta notatka nie ma stron.</string>
+    <string name="page_of">Strona %1$d z %2$d</string>
+</resources>

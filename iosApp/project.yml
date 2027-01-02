@@ -61,7 +61,7 @@ targets:
         CFBundleDisplayName: NoteApp
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleLocalizations: [en, cs]
+        CFBundleLocalizations: [en, cs, de, es, pl, it, fr, zh-Hans, ja, uk]
         UILaunchScreen: {}
         # 120 pictures a second on an iPhone too; Compose does not start without it.
         CADisableMinimumFrameDurationOnPhone: true

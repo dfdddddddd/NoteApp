@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what the system reads. See values/strings.xml. -->
+<resources>
+    <string name="open_note_file">Abrir con NoteApp</string>
+</resources>

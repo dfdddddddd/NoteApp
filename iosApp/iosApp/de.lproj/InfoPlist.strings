@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Um Seiten zu scannen und Fotos in Notizen einzufügen.";
+"NSMicrophoneUsageDescription" = "Um Ton in eine Notiz aufzunehmen.";
+"NSFaceIDUsageDescription" = "Um deine gesperrten Notizen zu öffnen.";
+"NSLocalNetworkUsageDescription" = "Um mit deinem eigenen NAS zu synchronisieren und mit anderen gemeinsam in einer Notiz zu schreiben, auf diesem Gerät oder deinem eigenen Server.";

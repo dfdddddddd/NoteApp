@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Do skanowania stron i wstawiania zdjęć do notatek.";
+"NSMicrophoneUsageDescription" = "Do nagrywania dźwięku w notatce.";
+"NSFaceIDUsageDescription" = "Do otwierania zablokowanych notatek.";
+"NSLocalNetworkUsageDescription" = "Do synchronizacji z własnym serwerem NAS i do wspólnego pisania w notatce, na tym urządzeniu lub na własnym serwerze.";

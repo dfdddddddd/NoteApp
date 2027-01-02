@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">Нотатки</string>
+    <string name="untitled">Нотатка без назви</string>
+    <string name="nothing_here">Тут ще немає нотаток. На телефоні чи планшеті відкрийте меню нотатки й виберіть показ на годиннику.</string>
+    <string name="on_its_way">Ця сторінка ще в дорозі з телефона.</string>
+    <string name="no_pages">У цій нотатці немає сторінок.</string>
+    <string name="page_of">Сторінка %1$d з %2$d</string>
+</resources>

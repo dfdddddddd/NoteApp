@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">ノート</string>
+    <string name="untitled">無題のノート</string>
+    <string name="nothing_here">まだノートがありません。スマートフォンかタブレットでノートのメニューを開き、ウォッチに表示するを選んでください。</string>
+    <string name="on_its_way">このページはスマートフォンから送られている途中です。</string>
+    <string name="no_pages">このノートにはページがありません。</string>
+    <string name="page_of">%2$dページ中%1$dページ</string>
+</resources>

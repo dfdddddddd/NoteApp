@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes">Notes</string>
+    <string name="untitled">Note sans titre</string>
+    <string name="nothing_here">Pas encore de notes ici. Sur le téléphone ou la tablette, ouvrez le menu d’une note et choisissez de l’afficher sur la montre.</string>
+    <string name="on_its_way">Cette page est encore en route depuis le téléphone.</string>
+    <string name="no_pages">Cette note n’a pas de pages.</string>
+    <string name="page_of">Page %1$d sur %2$d</string>
+</resources>
