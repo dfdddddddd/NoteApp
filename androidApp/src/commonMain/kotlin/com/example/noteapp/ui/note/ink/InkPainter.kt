@@ -54,11 +54,13 @@ fun DrawScope.drawInkLayer(
     simplifyDistantInk: Boolean = true,
     /** Which cover tapes are lifted, on every page and not only on the one that is written on. */
     tapes: CoverTapes? = session?.tapes,
+    /** What the highlighters among them lie on, which makes them look as if they were under it. Null lays them over it. */
+    ground: HighlightGround? = null,
 ) {
     withTransform({
         translate(viewport.offsetXPx, viewport.offsetYPx)
         scale(viewport.scale, viewport.scale, pivot = Offset.Zero)
-    }) { drawInkInPoints(strokes, session, cache, viewport.scale, visiblePage, dragged, simplifyDistantInk, tapes) }
+    }) { drawInkInPoints(strokes, session, cache, viewport.scale, visiblePage, dragged, simplifyDistantInk, tapes, ground) }
 }
 
 /** [drawInkLayer] for a canvas that is in page points already, at [scale] pixels to the point. */
@@ -71,6 +73,30 @@ fun DrawScope.drawInkInPoints(
     dragged: Set<ObjectId> = emptySet(),
     simplifyDistantInk: Boolean = true,
     tapes: CoverTapes? = session?.tapes,
+    ground: HighlightGround? = null,
+) {
+    if (ground != null) {
+        // What was sent to the back is under all of this, and the other ink over it.
+        val (stacked, above) = strokes.partition { it.isStacked }
+        val (highlights, ink) = above.partition { it.drawsBeneathInk }
+        drawEach(stacked, session, cache, scale, visiblePage, dragged, simplifyDistantInk, tapes, null)
+        onEachGround(ground) { mix -> drawEach(highlights, session, cache, scale, visiblePage, dragged, simplifyDistantInk, tapes, mix) }
+        drawEach(ink, session, cache, scale, visiblePage, dragged, simplifyDistantInk, tapes, null)
+    } else {
+        drawEach(strokes, session, cache, scale, visiblePage, dragged, simplifyDistantInk, tapes, null)
+    }
+}
+
+private fun DrawScope.drawEach(
+    strokes: List<LoadedStroke>,
+    session: InkSession?,
+    cache: InkPathCache,
+    scale: Float,
+    visiblePage: RectPt,
+    dragged: Set<ObjectId>,
+    simplifyDistantInk: Boolean,
+    tapes: CoverTapes?,
+    mix: HighlightMix?,
 ) {
     for (stroke in strokes) {
         if (stroke.id in dragged) continue
@@ -84,13 +110,13 @@ fun DrawScope.drawInkInPoints(
             // Partially erased: draw what will survive, so the result is visible immediately.
             for (fragment in preview) {
                 for (band in InkPathCache.buildBandsInProgress(fragment, stroke.brush, scale)) {
-                    drawBand(band, stroke.brush, scale)
+                    drawBand(band, stroke.brush, scale, mix)
                 }
             }
             continue
         }
 
-        drawStroke(stroke, cache, scale, simplifyDistantInk, lifted = tapes?.isLifted(stroke.id) == true)
+        drawStroke(stroke, cache, scale, simplifyDistantInk, lifted = tapes?.isLifted(stroke.id) == true, mix)
     }
 }
 
@@ -156,6 +182,7 @@ internal fun DrawScope.drawStroke(
     scale: Float,
     simplify: Boolean,
     lifted: Boolean,
+    mix: HighlightMix? = null,
 ) {
     if (lifted) {
         val band = cache.bandsFor(stroke).firstOrNull() ?: return
@@ -173,44 +200,51 @@ internal fun DrawScope.drawStroke(
         LevelOfDetail.Detail.DOT -> {
             val (x, y) = LevelOfDetail.dotCentre(stroke.bounds)
             drawCircle(
-                color = Color(stroke.brush.color.packed),
+                color = mix?.colourOf(stroke.brush, stroke.brush.opacity) ?: Color(stroke.brush.color.packed),
                 radius = (LevelOfDetail.DOT_EXTENT_PX / 2f) / scale,
                 center = Offset(x, y),
-                alpha = stroke.brush.opacity.coerceIn(0f, 1f),
+                alpha = if (mix != null) 1f else stroke.brush.opacity.coerceIn(0f, 1f),
+                blendMode = mix?.blend ?: DrawScope.DefaultBlendMode,
             )
         }
 
         else -> for (band in cache.bandsFor(stroke, detail, scale)) {
-            drawBand(band, stroke.brush, scale)
+            drawBand(band, stroke.brush, scale, mix)
         }
     }
 }
+
+private fun HighlightMix.colourOf(brush: BrushSpec, alpha: Float): Color = Color(colour(brush, alpha).packed)
 
 /** Of the UI thread; an export draws on another and gets its own. */
 private val pencils = PerThread { PencilPaint() }
 private val liftedTapes = PerThread { LiftedTapePaint() }
 
-internal fun DrawScope.drawBand(band: InkBand, brush: BrushSpec, scale: Float) {
+internal fun DrawScope.drawBand(band: InkBand, brush: BrushSpec, scale: Float, mix: HighlightMix? = null) {
     // The brush's own opacity, the colour's alpha and the band's pressure-driven opacity all
     // multiply together.
-    val alpha = (brush.opacity * band.alpha).coerceIn(0f, 1f)
+    val laidOn = (brush.opacity * band.alpha).coerceIn(0f, 1f)
+    val color = mix?.colourOf(brush, laidOn) ?: Color(brush.color.packed)
+    val alpha = if (mix != null) 1f else laidOn
+    val blend = mix?.blend ?: DrawScope.DefaultBlendMode
     val hairline = band.strokeWidthPoints
     val grain = band.grain
     if (grain != null) {
-        val opacity = (brush.color.alpha * alpha).roundToInt()
+        val opacity = (brush.color.alpha * laidOn).roundToInt()
         drawIntoCanvas { pencils.get().fillPath(it.nativeCanvas, band.path, brush.color.packed, opacity, grain) }
         return
     }
     if (hairline == null) {
-        drawPath(path = band.path, color = Color(brush.color.packed), alpha = alpha)
+        drawPath(path = band.path, color = color, alpha = alpha, blendMode = blend)
         return
     }
     // Held to at least one device pixel: a hairline that rounded to zero would vanish, which looks
     // like the ink having been lost rather than having been drawn thinly.
     drawPath(
         path = band.path,
-        color = Color(brush.color.packed),
+        color = color,
         alpha = alpha,
+        blendMode = blend,
         // With the round ends the whole shape has.
         style = Stroke(width = maxOf(hairline, 1f / scale), cap = StrokeCap.Round),
     )

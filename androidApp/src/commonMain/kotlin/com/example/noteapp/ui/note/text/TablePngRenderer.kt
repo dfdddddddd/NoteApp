@@ -17,6 +17,8 @@ import com.example.noteapp.graphics.PictureFormat
 import com.example.noteapp.graphics.encoded
 import com.example.noteapp.graphics.toBitmap
 import com.example.noteapp.ui.note.ink.InkPathCache
+import com.example.noteapp.ui.note.ink.HighlightGround
+import com.example.noteapp.ui.note.ink.HighlightMix
 import com.example.noteapp.ui.note.ink.drawInkLayer
 import kotlin.math.roundToInt
 
@@ -175,6 +177,7 @@ object TablePngRenderer {
                     visiblePage = table.bounds.inflate(marginPoints),
                     // Full detail: a picture is looked at closely, unlike a note scrolled past.
                     simplifyDistantInk = false,
+                    ground = HighlightGround(HighlightMix.on(background ?: ArgbColor.WHITE, mayBeNothing = true)),
                 )
             }
         }

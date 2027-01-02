@@ -25,6 +25,7 @@ import com.example.noteapp.platform.SharedMap
 import com.example.noteapp.platform.SharedSet
 import com.example.noteapp.platform.ioDispatcher
 import com.example.noteapp.ui.note.canvas.ScreenPictures
+import com.example.noteapp.ui.note.ink.isLight
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
@@ -123,11 +124,19 @@ class ImageLayer(
         return (width / sample).toLong() * (height / sample) * BYTES_PER_PIXEL
     }
 
+    private val lightness = SharedMap<String, Boolean>()
+
+    /** Whether the picture is light, as paper is; null for one that is mostly see-through, or that is not here yet. */
+    fun isLight(asset: String): Boolean? = lightness[asset]
+
+    /** The picture as it is held for the canvas, or null. Asks for none. */
+    fun bitmapHeld(asset: String): Bitmap? = if (fileSizes[asset] != null) pictures.held(asset, wantedEdge(asset, FOR_TEXT_EDGE)) else null
+
     private fun decodeAsset(asset: String, edge: Int): Bitmap? {
         if (isMissing(asset)) { missing += asset; return null }
         val bytes = read(asset)
         sizeOf(bytes)?.let { fileSizes[asset] = it }
-        return decode(bytes, edge)
+        return decode(bytes, edge)?.also { picture -> picture.isLight()?.let { lightness[asset] = it } }
     }
 
     /** True once the picture is decoded or known to be unreadable: drawing it now is final. */
@@ -186,6 +195,9 @@ class ImageLayer(
     companion object {
         /** The longer side of a decoded picture, in pixels. */
         const val MAX_EDGE_PIXELS: Int = 2048
+
+        /** How big a picture has to be to find the lines of text in it. */
+        private const val FOR_TEXT_EDGE = 1024f
         private val EDGES = listOf(128, 256, 512, 1024, MAX_EDGE_PIXELS)
         private const val BYTES_PER_PIXEL = 4
         const val DEFAULT_CACHE_BYTES: Int = 64 * 1024 * 1024

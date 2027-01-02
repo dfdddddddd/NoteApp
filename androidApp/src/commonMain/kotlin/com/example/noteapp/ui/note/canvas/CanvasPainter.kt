@@ -32,6 +32,7 @@ import com.example.noteapp.ui.note.ink.drawHoverCursor
 import com.example.noteapp.ui.note.ink.drawInkInPoints
 import com.example.noteapp.ui.note.ink.drawInkLayer
 import com.example.noteapp.ui.note.ink.drawLiveStroke
+import com.example.noteapp.ui.note.ink.highlightGroundOf
 import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.FontGlyphMetrics
 import com.example.noteapp.ui.note.text.PlacedTextFrame
@@ -153,7 +154,19 @@ fun DrawScope.drawCanvas(
                 )
             }
 
-            val all = controller.cache.inkOnTop(page.id)
+            controller.pageShown(page.id)
+            val highlights = controller.cache.highlightsOn(page.id)
+            if (highlights.isNotEmpty()) drawInkLayer(
+                strokes = if (hidden.isEmpty()) highlights else highlights.filter { it.id !in hidden },
+                session = session,
+                cache = controller.pathCache,
+                viewport = pageViewport,
+                visiblePage = visiblePage,
+                dragged = draggedInk,
+                simplifyDistantInk = simplifyDistantInk,
+                ground = highlightGroundOf(page.id, colors.paper, text?.highlightable),
+            )
+            val all = controller.cache.inkOverHighlights(page.id)
             val plan = plans[page.id]
             if (plan != null) drawIntoCanvas { canvas ->
                 pictures!!.draw(canvas.nativeCanvas, plan, pageViewport) { strokes ->
@@ -476,4 +489,6 @@ class TextLayerState(
      * one order so a picture can be brought in front of a sticky note, and the other way round.
      */
     val floatingOrder: (com.example.noteapp.core.common.ObjectId) -> List<com.example.noteapp.core.common.ObjectId> = { emptyList() },
-)
+) {
+    val highlightable = com.example.noteapp.ui.note.ink.HighlightedThings(cache, images, pdf, floatingOrder)
+}

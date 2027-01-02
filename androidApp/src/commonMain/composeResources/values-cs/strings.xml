@@ -1830,6 +1830,9 @@
     <string name="maths_ai_nothing">Ani AI v tom matematiku nenašla.</string>
 
     <!-- pens and presets -->
+    <string name="highlighter_straight">Vždy rovně</string>
+    <string name="highlighter_fits_text">Tloušťka podle textu</string>
+    <string name="highlighter_fits_text_hint">Kde žádný text není, platí velikost nahoře.</string>
     <string name="pen_picture_ballpoint_click_pen">Klikací</string>
     <string name="pen_picture_ballpoint_grip">S gripem</string>
     <string name="pen_picture_ballpoint_with_a_clip">S klipem</string>

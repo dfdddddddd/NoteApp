@@ -22,6 +22,7 @@ import com.example.noteapp.ui.note.ink.ComposePaintTarget
 import com.example.noteapp.ui.note.ink.InkPathCache
 import com.example.noteapp.ui.note.ink.drawInkInPoints
 import com.example.noteapp.ui.note.ink.drawInkLayer
+import com.example.noteapp.ui.note.ink.highlightGroundOf
 import com.example.noteapp.ui.note.pdf.drawPdfLayer
 import com.example.noteapp.ui.note.text.NoteTextController
 import com.example.noteapp.ui.note.text.drawTextLayer
@@ -108,6 +109,7 @@ class PageThumbnailRenderer(
                 viewport = viewport,
                 visiblePage = visible,
                 simplifyDistantInk = true,
+                ground = highlightGroundOf(page.id, colors.paper, controller?.highlightable),
             )
         }
         return Thumbnail(bitmap, complete).also { held[page.id] = key to it }

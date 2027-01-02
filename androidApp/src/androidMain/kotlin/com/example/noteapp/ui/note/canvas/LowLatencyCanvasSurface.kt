@@ -22,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
@@ -51,8 +52,10 @@ import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.ui.note.ink.AndroidInkPainter
 import com.example.noteapp.ui.note.ink.AndroidInkPathCache
 import com.example.noteapp.ui.note.ink.CanvasPaintTarget
+import com.example.noteapp.ui.note.ink.HighlightMix
 import com.example.noteapp.ui.note.ink.InkController
 import com.example.noteapp.ui.note.ink.InkPaints
+import com.example.noteapp.ui.note.ink.highlightGroundOf
 import com.example.noteapp.ui.note.text.NoteTextBinding
 import com.example.noteapp.ui.note.text.drawTextFrame
 import com.example.noteapp.ui.theme.LocalIsDarkTheme
@@ -803,7 +806,7 @@ internal class LowLatencyCanvasRenderer(
             val dragged = if (page.id == selection.pageId && !selection.pendingTransform.isIdentity) selection.movingStrokes else emptySet()
 
             val hidden = controller.hiddenStrokes
-            fun drawInk(strokes: List<LoadedStroke>) {
+            fun drawInk(strokes: List<LoadedStroke>, mix: HighlightMix? = null) {
                 for (stroke in strokes) {
                     // Written later in the recording than the point being listened to.
                     if (stroke.id in hidden) continue
@@ -817,12 +820,12 @@ internal class LowLatencyCanvasRenderer(
                         // release.
                         for (fragment in preview) {
                             for (band in AndroidInkPathCache.buildBandsInProgress(fragment, stroke.brush, pageViewport.scale)) {
-                                pagePaints.fill(canvas, band, stroke.brush, pageViewport.scale)
+                                pagePaints.fill(canvas, band, stroke.brush, pageViewport.scale, mix)
                             }
                         }
                         continue
                     }
-                    drawStroke(canvas, stroke, pageViewport.scale)
+                    drawStroke(canvas, stroke, pageViewport.scale, mix)
                 }
             }
 
@@ -837,10 +840,38 @@ internal class LowLatencyCanvasRenderer(
             if (typed == null) {
                 if (!controller.cache.stackedInk(page.id).isEmpty) drawInk(controller.cache.strokesInDrawOrder(page.id).filter { it.isStacked })
             } else {
-                drawTextLayerOn(canvas, page, typed, pageVisible, pageViewport.scale, ::drawInk)
+                drawTextLayerOn(canvas, page, typed, pageVisible, pageViewport.scale) { drawInk(it) }
             }
 
-            val all = controller.cache.inkOnTop(page.id)
+            controller.pageShown(page.id)
+            // What the page draws of the stroke under the pen, and not the front buffer.
+            val liveBrush = session.liveBrush?.takeIf { page.id == activePageId && session.liveStrokeIsRedrawn }
+            fun drawLive(brush: BrushSpec, mix: HighlightMix? = null) {
+                val points = session.liveStroke ?: return
+                for (band in AndroidInkPathCache.buildBandsInProgress(points, brush, pageViewport.scale)) pagePaints.fill(canvas, band, brush, pageViewport.scale, mix)
+            }
+            val highlights = controller.cache.highlightsOn(page.id)
+            val liveHighlight = liveBrush?.takeIf { it.drawsBeneathInk }
+            if (highlights.isNotEmpty() || liveHighlight != null) {
+                val ground = highlightGroundOf(page.id, colors.paper, typed?.highlightable)
+                fun drawOn(mix: HighlightMix) {
+                    drawInk(highlights, mix)
+                    liveHighlight?.let { drawLive(it, mix) }
+                }
+                val elsewhere = ground.elsewhere?.asAndroidPath()
+                canvas.save()
+                if (elsewhere != null) canvas.clipOutPath(elsewhere)
+                drawOn(ground.mix)
+                canvas.restore()
+                if (elsewhere != null) {
+                    canvas.save()
+                    canvas.clipPath(elsewhere)
+                    drawOn(ground.mix.opposite)
+                    canvas.restore()
+                }
+            }
+
+            val all = controller.cache.inkOverHighlights(page.id)
             val plan = plans[page.id]
             if (plan != null) {
                 // The pictures are placed in the screen's pixels, their strokes in the page's points.
@@ -856,15 +887,7 @@ internal class LowLatencyCanvasRenderer(
             }
             drawInk(if (plan == null) all else controller.drawnApart(all))
 
-            if (page.id == activePageId && session.liveStrokeIsRedrawn) {
-                val points = session.liveStroke
-                val brush = session.liveBrush
-                if (points != null && brush != null) {
-                    for (band in AndroidInkPathCache.buildBandsInProgress(points, brush, pageViewport.scale)) {
-                        pagePaints.fill(canvas, band, brush, pageViewport.scale)
-                    }
-                }
-            }
+            if (liveHighlight == null) liveBrush?.let { drawLive(it) }
 
             canvas.restore()
             canvas.restore()
@@ -996,8 +1019,8 @@ internal class LowLatencyCanvasRenderer(
         canvas.clipRect(screen.left, screen.top, screen.right, screen.bottom)
     }
 
-    private fun drawStroke(canvas: Canvas, stroke: LoadedStroke, scale: Float) =
-        painter.draw(canvas, stroke, scale, simplify, lifted = controller.session.tapes.isLifted(stroke.id))
+    private fun drawStroke(canvas: Canvas, stroke: LoadedStroke, scale: Float, mix: HighlightMix? = null) =
+        painter.draw(canvas, stroke, scale, simplify, lifted = controller.session.tapes.isLifted(stroke.id), mix = mix)
 
     /**
      * Selection and ruler chrome.

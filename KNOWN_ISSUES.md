@@ -1065,6 +1065,19 @@ single stroke crossing itself *where its pressure changed enough to split it int
 since each band is its own fill. Fixing either needs the highlighter layer composited through an
 offscreen buffer.
 
+### A freehand highlighter covers the text until the pen is lifted, on Android's fast ink
+
+There the line under the pen is drawn on a layer in front of the page, which cannot be mixed with what is behind it. When
+the pen is lifted it sinks under the letters. One that is set to go straight or to fit the text is drawn with the page and
+looks right from the start, as every highlighter does on the iPad and on computers.
+
+### The highlighter cannot always tell how high the text is
+
+In a PDF or a picture it looks for lines of marks that stand out from what is around them. It reads no letters. A photo
+with hard shadows, text over a photo, or two columns whose lines are not level with each other can give a wrong height or
+none. With none it has the size it was set to. A page that was only just opened may not have been looked through yet when
+the first stroke begins; the height is looked for again while the pen moves and when it is lifted.
+
 ### The document model does not merge concurrent text editing
 
 Last-writer-wins registers converge for everything the app has — strokes, pages, backgrounds,

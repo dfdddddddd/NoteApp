@@ -7,8 +7,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -136,6 +140,7 @@ class PenBarTest {
         waitFor { pens.favourites.size == 6 }
         node(PEN_NAME_TAG).performScrollTo().performTextInput("Headings")
         slide("Pressure", 0.8f)
+        swipeUp()
         node(penPictureTag(4)).performScrollTo().performClick()
         compose.waitForIdle()
         val made = pens.favourites[1]
@@ -150,10 +155,62 @@ class PenBarTest {
         assertEquals(PenKind.BRUSH, inHand.pen)
     }
 
+    // ----------------------------------------------------------------- the sheet of a pen
+
+    /** What swiping the sheet up does. */
+    private fun swipeUp() {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).performSemanticsAction(SemanticsActions.Expand)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theSheetOpensSmallWithSavingAndNoColours() {
+        open()
+        tap(penTag("default0"))
+        compose.onNodeWithText("Save as new preset").assertIsDisplayed()
+        node(PEN_NAME_TAG).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Size").assertIsDisplayed()
+        compose.onNodeWithText("Colour").assertIsNotDisplayed()
+        swipeUp()
+        compose.onNodeWithText("Colour").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1024dp-h1366dp-mdpi")
+    fun theColoursAreNotShownAtFirstOnATallScreenEither() {
+        open()
+        tap(penTag("default0"))
+        compose.onNodeWithText("Save as new preset").assertIsDisplayed()
+        compose.onNodeWithText("Colour").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun aHighlighterIsSetToGoStraightAndToFitTheText() {
+        open()
+        tap(penTag("default0"))
+        node(ALWAYS_STRAIGHT_TAG).assertDoesNotExist()
+        node(FITS_TEXT_TAG).assertDoesNotExist()
+        tap(penKindTag(PenKind.HIGHLIGHTER))
+        node(ALWAYS_STRAIGHT_TAG).assertIsDisplayed().assertIsOff()
+        node(FITS_TEXT_TAG).assertIsDisplayed().assertIsOff()
+        tap(ALWAYS_STRAIGHT_TAG)
+        assertTrue(inHand.straight)
+        assertFalse(inHand.fitsText)
+        tap(FITS_TEXT_TAG)
+        node(ALWAYS_STRAIGHT_TAG).assertIsOn()
+        node(FITS_TEXT_TAG).assertIsOn()
+        assertEquals(Tool.Pen(inHand), editor.inkController!!.tool)
+        // A new preset takes both along.
+        compose.onNodeWithText("Save as new preset").performClick()
+        waitFor { pens.favourites.size == 6 }
+        assertTrue(pens.penInHand.brush.straight && pens.penInHand.brush.fitsText)
+    }
+
     @Test
     fun aDeletedPresetIsBroughtBackFromTheNotice() {
         open()
         tap(penTag("default1")); tap(penTag("default1"))
+        swipeUp()
         compose.onNodeWithText("Delete").performScrollTo().performClick()
         waitFor { pens.find("default1") == null }
         compose.onNodeWithText("Undo").performClick()

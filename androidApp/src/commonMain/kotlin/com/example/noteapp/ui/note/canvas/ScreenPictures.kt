@@ -139,6 +139,12 @@ internal class ScreenPictures(
         return best
     }
 
+    /** What is held of [id] at [edge] or more, or the best there is going to be of it. Asks for nothing. */
+    fun held(id: String, edge: Int): Bitmap? = lock.hold {
+        val best = bestHeld(id, edge)
+        if (isEnough(id, best, edge)) best?.let { held[it] } else null
+    }
+
     /** True when loading will not make [id] any better at [edge]: it is held, or cannot be read. */
     fun isReady(id: String, edge: Int): Boolean = lock.hold {
         id in failed || isEnough(id, bestHeld(id, edge), edge)

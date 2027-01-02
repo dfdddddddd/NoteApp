@@ -567,6 +567,9 @@ class NoteEditorViewModel(
                         committer = committer,
                         pictures = com.example.noteapp.ui.note.ink.InkPictures(),
                     ).apply {
+                        highlightedText = textController?.let {
+                            com.example.noteapp.ui.note.ink.HighlightedText(it.frames, it.images, it.pdf, cache, viewModelScope)
+                        }
                         palette = pens
                         tool = Tool.Pen(pens.penInHand.brushOn(_state.value.unchosenInk))
                         stylusSettings = preferences.stylus

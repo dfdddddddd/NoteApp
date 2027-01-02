@@ -118,6 +118,11 @@ class PageInkCache(
         var placed: StackedInk = StackedInk.NONE
         var placedAt: Long = -1L
 
+        /** What of [orderedCache] is beneath the ink, and the rest of it, as it was when it was [splitOf]. */
+        var highlights: List<LoadedStroke> = emptyList()
+        var overHighlights: List<LoadedStroke> = emptyList()
+        var splitOf: List<LoadedStroke>? = null
+
         /** How many in [orderedCache] are beneath the ink, and how many over it. */
         var beneath = 0
         var tapes = 0
@@ -176,6 +181,24 @@ class PageInkCache(
         entry.beneath = beneath.size
         entry.tapes = tapes.size
         ordered
+    }
+
+    /** The highlighters of [inkOnTop], which are mixed with what they lie on, and so are drawn apart from the rest. */
+    fun highlightsOn(pageId: ObjectId): List<LoadedStroke> = lock.withNoteLock { split(pageId).highlights }
+
+    /** [inkOnTop] without [highlightsOn]. */
+    fun inkOverHighlights(pageId: ObjectId): List<LoadedStroke> = lock.withNoteLock { split(pageId).overHighlights }
+
+    private fun split(pageId: ObjectId): PageEntry {
+        val all = inkOnTop(pageId)
+        val entry = pages.getValue(pageId)
+        // The same lists for as long as nothing changes: whoever keeps pictures of them goes by that.
+        if (entry.splitOf !== all) {
+            entry.splitOf = all
+            entry.highlights = if (entry.beneath == 0) emptyList() else all.subList(0, entry.beneath)
+            entry.overHighlights = if (entry.beneath == 0) all else all.subList(entry.beneath, all.size)
+        }
+        return entry
     }
 
     /** The ink that was sent to the back. Asked for in every frame, so a page without any costs nothing. */

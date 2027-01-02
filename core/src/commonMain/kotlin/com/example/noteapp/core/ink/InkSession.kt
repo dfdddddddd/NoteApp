@@ -25,6 +25,13 @@ private fun StrokePoints.endsOnly(): StrokePoints {
     )
 }
 
+/** A highlighter that is held straight, this far from level or upright, is made level or upright. As a slope: 3 degrees. */
+private const val NEARLY_LEVEL = 0.052f
+
+/** As far as a highlighter has to be drawn to be held straight or to look for text, and to look again. In points. */
+private const val GUIDED_FROM = 2f
+private const val LOOKED_EVERY = 3f
+
 /**
  * One pen or eraser gesture, from touch to lift.
  *
@@ -82,7 +89,12 @@ class InkSession(
 
             /** The brush it is laid with: only what has an inside is filled. */
             val brush: BrushSpec
-                get() = builder.brush.let { if (it.filled && shape?.outline?.closed != true) it.copy(filled = false) else it }
+                get() = builder.brush.asDrawn.let { if (it.filled && shape?.outline?.closed != true) it.copy(filled = false) else it }
+
+            /** The text a highlighter runs along, and where the pen was when it was last looked for. */
+            var textLine: TextLine? = null
+            var lookedAtX: Float = Float.NaN
+            var lookedAtY: Float = Float.NaN
         }
 
         class Erasing(
@@ -191,6 +203,58 @@ class InkSession(
      */
     var ruler: RulerState = RulerState()
 
+    /**
+     * The line of text that a highlighter drawn from one place on a page to another runs along, or null where there is
+     * none: page, x and y of the one place, x and y of the other. Asked again and again while the pen moves, so whoever
+     * answers must not take long. The session knows strokes; what else is on a page is for the editor to say.
+     */
+    var textLineUnder: (ObjectId, Float, Float, Float, Float) -> TextLine? = { _, _, _, _, _ -> null }
+
+    /**
+     * What a highlighter makes of the way the pen went: a straight line, or one over the middle of the text and as thick
+     * as that is high. Null for everything else, and for one that has settled into a shape.
+     */
+    private fun guided(drawing: Gesture.Drawing, samples: StrokePoints?): Pair<StrokePoints, BrushSpec>? {
+        val held = drawing.builder.brush
+        if (!held.isGuided || drawing.snapped != null || samples == null || samples.size < 2) return null
+        val last = samples.size - 1
+        val x0 = samples.x[0]; val y0 = samples.y[0]; val x1 = samples.x[last]; val y1 = samples.y[last]
+        val extent = samples.bounds()
+        if (hypot(extent.width, extent.height) < GUIDED_FROM) return null
+
+        if (held.fitsText && !(hypot(x1 - drawing.lookedAtX, y1 - drawing.lookedAtY) < LOOKED_EVERY && isActive)) {
+            drawing.textLine = textLineUnder(drawing.pageId, x0, y0, x1, y1)
+            drawing.lookedAtX = x1
+            drawing.lookedAtY = y1
+        }
+        val line = drawing.textLine
+        val brush = if (line == null) drawing.brush else drawing.brush.copy(sizePoints = line.height)
+
+        if (held.straight && hypot(x1 - x0, y1 - y0) >= GUIDED_FROM) {
+            val points = samples.endsOnly()
+            if (line != null) {
+                for (i in 0..1) line.raised(points.x[i], points.y[i], line.offset(points.x[i], points.y[i])).let { (x, y) -> points.x[i] = x; points.y[i] = y }
+            } else if (drawing.guide == null) {
+                val dx = kotlin.math.abs(x1 - x0)
+                val dy = kotlin.math.abs(y1 - y0)
+                if (dy <= dx * NEARLY_LEVEL) points.y[1] = y0 else if (dx <= dy * NEARLY_LEVEL) points.x[1] = x0
+            }
+            return points to brush
+        }
+        if (line == null) return samples to brush
+        val by = (0..last).sumOf { line.offset(samples.x[it], samples.y[it]).toDouble() }.toFloat() / samples.size
+        val moved = (0..last).map { line.raised(samples.x[it], samples.y[it], by) }
+        return StrokePoints(
+            x = FloatArray(samples.size) { moved[it].first },
+            y = FloatArray(samples.size) { moved[it].second },
+            pressure = samples.pressure,
+            tilt = samples.tilt,
+            orientation = samples.orientation,
+            timeOffsetsMillis = samples.timeOffsetsMillis,
+            startTimeMillis = samples.startTimeMillis,
+        ) to brush
+    }
+
     /** Called when a held stroke settles into a shape, so the UI can acknowledge it. */
     var onSnapped: (SnapShape) -> Unit = {}
 
@@ -206,7 +270,7 @@ class InkSession(
 
     /** Whether the live stroke changes all over with every sample, instead of growing at its end. */
     val liveStrokeIsRedrawn: Boolean
-        get() = isAdjustingShape || (gesture as? Gesture.Drawing)?.let { it.rectangle || (it.snapped != null && it.builder.brush.isTape) } == true
+        get() = isAdjustingShape || (gesture as? Gesture.Drawing)?.let { it.rectangle || it.builder.brush.isGuided || (it.snapped != null && it.builder.brush.isTape) } == true
 
     /** True while the stroke in flight is being held against the ruler's edge. */
     val isOnRuler: Boolean get() = (gesture as? Gesture.Drawing)?.guide != null
@@ -220,7 +284,8 @@ class InkSession(
      */
     val liveStroke: StrokePoints?
         get() = (gesture as? Gesture.Drawing)?.let { drawing ->
-            if (drawing.rectangle) boxOf(drawing)?.first else drawing.shapePoints ?: drawing.builder.snapshot()
+            if (drawing.rectangle) boxOf(drawing)?.first
+            else drawing.shapePoints ?: drawing.builder.snapshot().let { guided(drawing, it)?.first ?: it }
         }
 
     /** Tells one live stroke from the next. The same object for as long as the pen is down. */
@@ -228,7 +293,7 @@ class InkSession(
         get() = (gesture as? Gesture.Drawing)?.builder
 
     val liveBrush: BrushSpec?
-        get() = (gesture as? Gesture.Drawing)?.let { if (it.rectangle) boxOf(it)?.second else it.brush }
+        get() = (gesture as? Gesture.Drawing)?.let { if (it.rectangle) boxOf(it)?.second else guided(it, it.builder.snapshot())?.second ?: it.brush }
 
     /** The tape over the box the pen has opened so far, or null while it is no bigger than a tap. */
     private fun boxOf(drawing: Gesture.Drawing): Pair<StrokePoints, BrushSpec>? = with(drawing.builder) {
@@ -360,7 +425,7 @@ class InkSession(
             if (shapeSnapHoldMillis <= 0L) continue
             // A stroke already held to the ruler is a straight line by construction; recognising
             // it again would only risk turning it into something else.
-            if (current.guide != null) continue
+            if (current.guide != null || (current.builder.brush.isGuided && current.builder.brush.straight)) continue
             if (sample.timeMillis - current.stillSinceMillis < shapeSnapHoldMillis) continue
 
             val snapshot = current.builder.snapshot() ?: continue
@@ -402,11 +467,8 @@ class InkSession(
                     )
                     ?: return null
                 if (consumedAsGesture(current, points)) return null
-                val committed = committer.commitStroke(
-                    pageId = current.pageId,
-                    points = points,
-                    brush = current.brush,
-                )
+                val (laid, brush) = guided(current, points) ?: (points to current.brush)
+                val committed = committer.commitStroke(pageId = current.pageId, points = laid, brush = brush)
                 liftTapesUnder(current, points)
                 rememberTap(current.pageId, points, committed)
                 committed

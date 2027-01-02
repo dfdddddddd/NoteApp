@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +72,8 @@ fun presetMarkTag(id: String): String = "preset-mark-$id"
 fun penPictureTag(index: Int): String = "pen-picture-$index"
 fun penKindTag(kind: PenKind): String = "pen-kind-$kind"
 const val PEN_NAME_TAG: String = "pen-name"
+const val ALWAYS_STRAIGHT_TAG: String = "always-straight"
+const val FITS_TEXT_TAG: String = "fits-text"
 
 /** What can be done to a pen from its sheet. Everything is kept at once. */
 class PenSheetActions(
@@ -84,6 +90,8 @@ class PenSheetActions(
 /**
  * Pen settings: which pen, how wide, how opaque, and how it responds to the hand.
  *
+ * It opens small, with what a new preset takes, and the colours are only there once it is swiped up.
+ *
  * Another *kind* of pen comes with what it was set to when this pen last was one, or with the kind's own
  * values: a pencil with a ballpoint's pressure response is neither of them.
  */
@@ -96,32 +104,79 @@ fun PenSettingsSheet(
     canDelete: Boolean,
     actions: PenSheetActions,
     onDismiss: () -> Unit,
-) = ToolSheet(pen.title(brush), onDismiss, trailing = { PenSample(brush) }) {
+) {
     val isNormal = pen.id == ToolPalette.NORMAL_ID
-    if (isNormal) Hint(stringResource(Res.string.pen_normal_hint))
-    KindChoice(brush, actions.onKind)
+    val halfTheWindow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } / 2
+    ToolSheet(pen.title(brush), onDismiss, trailing = { PenSample(brush) }, opensSmall = true) {
+        // At least as high as the sheet is when it opens, so that no colour shows there on any screen.
+        Column(Modifier.fillMaxWidth().heightIn(min = halfTheWindow)) {
+            SaveAndName(pen, isNormal, actions)
+            KindChoice(brush, actions.onKind)
+            SizeSlider(stringResource(Res.string.size), brush.sizePoints) { actions.onBrush(brush.copy(sizePoints = it)) }
+            if (brush.pen == PenKind.HIGHLIGHTER) HighlighterChoices(brush, actions.onBrush)
+            if (isNormal) Hint(stringResource(Res.string.pen_normal_hint))
+            HandChoices(brush, actions.onBrush)
+            if (!isNormal) {
+                SheetHeading(stringResource(Res.string.pen_picture))
+                PictureChoice(pen, brush, actions.onPicture)
+            }
+        }
+        SheetHeading(stringResource(Res.string.colour))
+        ColorPicker(color = brush.color, recentColors = recentColors, onColorChange = actions.onColor)
+        MenuDivider()
+        MenuRow(stringResource(Res.string.pen_reset), actions.onReset, icon = Res.drawable.ic_action_undo)
+        if (canDelete && !isNormal) MenuRow(stringResource(Res.string.action_delete), actions.onDelete, icon = Res.drawable.ic_delete, danger = true)
+    }
+}
+
+/** Keeps the pen as a preset of its own, beside the name of the one in hand where there is room. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SaveAndName(pen: PenPreset, isNormal: Boolean, actions: PenSheetActions) =
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (!isNormal) NameField(pen, Modifier.widthIn(min = 200.dp).weight(1f), actions.onName)
+        Button(actions.onSaveAsNew, Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Icon(painterResource(Res.drawable.ic_add), null, Modifier.size(18.dp))
+            Text(stringResource(Res.string.pen_save_new), Modifier.padding(start = 8.dp))
+        }
+    }
+
+/** How opaque the ink is, how it answers the hand, and whether its line is broken. */
+@Composable
+private fun HandChoices(brush: BrushSpec, onBrush: (BrushSpec) -> Unit) {
     val percent = { value: Float -> if (value <= 0f) appText(Res.string.off) else "${(value * 100).roundToInt()}%" }
-    SizeSlider(stringResource(Res.string.size), brush.sizePoints) { actions.onBrush(brush.copy(sizePoints = it)) }
-    LabelledSlider(stringResource(Res.string.opacity), percent(brush.opacity), brush.opacity.coerceIn(0.05f, 1f), { actions.onBrush(brush.copy(opacity = it)) }, 0.05f..1f)
-    LabelledSlider(stringResource(Res.string.pen_pressure), percent(brush.pressureResponse), brush.pressureResponse, { actions.onBrush(brush.copy(pressureResponse = it)) }, 0f..1f)
-    LabelledSlider(stringResource(Res.string.pen_tilt), percent(brush.tiltResponse), brush.tiltResponse, { actions.onBrush(brush.copy(tiltResponse = it)) }, 0f..1f)
-    LabelledSlider(stringResource(Res.string.pen_smoothing), percent(brush.smoothing), brush.smoothing, { actions.onBrush(brush.copy(smoothing = it)) }, 0f..1f)
+    LabelledSlider(stringResource(Res.string.opacity), percent(brush.opacity), brush.opacity.coerceIn(0.05f, 1f), { onBrush(brush.copy(opacity = it)) }, 0.05f..1f)
+    LabelledSlider(stringResource(Res.string.pen_pressure), percent(brush.pressureResponse), brush.pressureResponse, { onBrush(brush.copy(pressureResponse = it)) }, 0f..1f)
+    LabelledSlider(stringResource(Res.string.pen_tilt), percent(brush.tiltResponse), brush.tiltResponse, { onBrush(brush.copy(tiltResponse = it)) }, 0f..1f)
+    LabelledSlider(stringResource(Res.string.pen_smoothing), percent(brush.smoothing), brush.smoothing, { onBrush(brush.copy(smoothing = it)) }, 0f..1f)
     Hint(stringResource(Res.string.pen_smoothing_hint))
-    LineStyleChoice(brush.line) { actions.onBrush(brush.copy(line = it)) }
-    Button(actions.onSaveAsNew, Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Icon(painterResource(Res.drawable.ic_add), null, Modifier.size(18.dp))
-        Text(stringResource(Res.string.pen_save_new), Modifier.padding(start = 8.dp))
+    LineStyleChoice(brush.line) { onBrush(brush.copy(line = it)) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HighlighterChoices(brush: BrushSpec, onBrush: (BrushSpec) -> Unit) {
+    FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SwitchPill(stringResource(Res.string.highlighter_straight), brush.straight, ALWAYS_STRAIGHT_TAG) { onBrush(brush.copy(straight = it)) }
+        SwitchPill(stringResource(Res.string.highlighter_fits_text), brush.fitsText, FITS_TEXT_TAG) { onBrush(brush.copy(fitsText = it)) }
     }
-    if (!isNormal) {
-        NameField(pen, actions.onName)
-        SheetHeading(stringResource(Res.string.pen_picture))
-        PictureChoice(pen, brush, actions.onPicture)
-    }
-    SheetHeading(stringResource(Res.string.colour))
-    ColorPicker(color = brush.color, recentColors = recentColors, onColorChange = actions.onColor)
-    MenuDivider()
-    MenuRow(stringResource(Res.string.pen_reset), actions.onReset, icon = Res.drawable.ic_action_undo)
-    if (canDelete && !isNormal) MenuRow(stringResource(Res.string.action_delete), actions.onDelete, icon = Res.drawable.ic_delete, danger = true)
+    if (brush.fitsText) Hint(stringResource(Res.string.highlighter_fits_text_hint))
+}
+
+@Composable
+private fun SwitchPill(label: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) = Row(
+    Modifier
+        .clip(CircleShape)
+        .background(if (on) appColors.selected else appColors.field)
+        .toggleable(on, role = Role.Switch, onValueChange = onChange)
+        .testTag(tag)
+        .heightIn(min = 44.dp)
+        .padding(horizontal = 14.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    val color = if (on) appColors.onSelected else MaterialTheme.colorScheme.onSurface
+    if (on) Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(18.dp), tint = color)
+    Text(label, style = MaterialTheme.typography.labelLarge, color = color)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -166,7 +221,7 @@ private fun PictureChoice(pen: PenPreset, brush: BrushSpec, onPicture: (Int) -> 
 }
 
 @Composable
-private fun NameField(pen: PenPreset, onName: (String) -> Unit) {
+private fun NameField(pen: PenPreset, modifier: Modifier, onName: (String) -> Unit) {
     var text by remember(pen.id) { mutableStateOf(pen.name.orEmpty()) }
     OutlinedTextField(
         value = text,
@@ -174,7 +229,7 @@ private fun NameField(pen: PenPreset, onName: (String) -> Unit) {
         label = { Text(stringResource(Res.string.pen_name)) },
         placeholder = { Text(stringResource(Res.string.pen_name_hint)) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag(PEN_NAME_TAG),
+        modifier = modifier.testTag(PEN_NAME_TAG),
     )
 }
 

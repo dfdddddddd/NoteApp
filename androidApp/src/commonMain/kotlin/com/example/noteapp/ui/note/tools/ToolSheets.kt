@@ -67,8 +67,9 @@ internal fun ToolSheet(
     title: String,
     onDismiss: () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
+    opensSmall: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
-) = AppSheet(onDismiss) {
+) = AppSheet(onDismiss, opensSmall) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
         SheetTitle(title, trailing = trailing)
         content()

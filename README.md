@@ -57,8 +57,11 @@ The name is a placeholder. It lives in exactly two places —
 **Writing**
 
 * Seven pens that genuinely differ: ballpoint, fountain, calligraphy (a real chisel nib), pencil
-  (opacity varies with pressure), brush, marker, and a highlighter that composites beneath the ink
-  so it never darkens writing.
+  (opacity varies with pressure), brush, marker, and a highlighter that lies under the writing:
+  ink, typed text, and the letters of an imported PDF or a picture stay as dark, or on a dark page as light, as they were.
+* **A highlighter that helps**: in its settings, *Always straight* makes every stroke a straight line in any direction, and
+  *As thick as the text* fits it to the line it runs along, typed, printed in a PDF or a picture, or written by hand. Nothing
+  is sent anywhere for that.
 * A **pencil with grain**: rough at the edges, denser the harder you press, the same on the screen and in
   a PDF.
 * **Dashes, dots, or both in turn, evenly spaced**, with any pen: choose the line style in the pen's settings, and how long
