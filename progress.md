@@ -764,8 +764,9 @@ _Last updated 2 January 2027. Branch `claude/project-thread-tqpxjp`. The plan: [
   when it was repeated alone: `TextObjectMenuTest.aTextBoxHasNoCopyOrMore`, over something another test had left running, and
   `RememberedDevicesTest.lettersPairTooAndRunOut`, which waited too long for a code to run out. Neither touches what was changed here. Before the
   newest `main` was brought in, one full run failed the first way, in `AudioBarTest`, and one was all green.
-- In a simulated iPad, with a stand-in for the reader: 13 of 13 steps, from the lasso to the typed text, undo, the search and the languages. That was before the
-  newest `main` and the change for slow downloads, which the stand-in does not use.
+- Merged on trial with pull requests 34 and 35, which mends the first way: all 4071 tests pass.
+- In a simulated iPad, with a stand-in for the reader: 13 of 13 steps, from the lasso to the typed text, undo, the search and the languages. Twice, the second
+  time on the final state.
 - On the Intel Mac, without a network: the app says so at once. That a slow download is waited for was seen to be needed there, and not seen again since.
 - The whole app was put together with the real library for a real iPad, as a trial version. The one to install was not made.
 
