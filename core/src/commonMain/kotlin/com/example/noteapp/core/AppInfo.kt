@@ -24,7 +24,7 @@ object AppInfo {
      * itself the first milestone while running the third one's code is how a bug report becomes
      * unanswerable.
      */
-    const val VERSION: String = "0.14.0-m14"
+    const val VERSION: String = "0.15.0-m14"
 
     /** Native document extension, without the dot. */
     const val NOTE_EXTENSION: String = "inknote"
