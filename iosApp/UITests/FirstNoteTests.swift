@@ -53,8 +53,9 @@ final class FirstNoteTests: XCTestCase {
         picture("1 library")
         make.tap()
         try thing("Create").tap()
-        // In the bar above the paper: the tools below can be wider than the screen, and then not all are seen.
-        _ = try thing("Note menu")
+        // To be seen on every width, without pushing the tools along.
+        _ = try thing("Undo")
+        _ = try thing("Redo")
         sleep(2)
         let empty = try ink(picture("2 empty note"))
 

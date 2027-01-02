@@ -61,7 +61,7 @@ const val FINGER_TOGGLE_TAG: String = "toolbar-finger-drawing"
  * that is adjusted occasionally - size, pressure response, eraser mode - is one level down, behind
  * a long press or a second tap on the active pen.
  *
- * What there is no room for is reached by pushing the bar along.
+ * What there is no room for is reached by pushing the bar along. Undo and redo are outside of that, and always seen.
  */
 @Composable
 fun InkToolbar(
@@ -131,6 +131,8 @@ fun InkToolbar(
             Res.drawable.ic_tool_finger, if (fingerDraws) stringResource(Res.string.tool_finger_on) else stringResource(Res.string.tool_finger_off),
             { onToggleFingerDrawing(!fingerDraws) }, Modifier.testTag(FINGER_TOGGLE_TAG), active = fingerDraws,
         )
+    }
+    val undoAndRedo: @Composable () -> Unit = {
         Separator(isUpright)
         if (showUndo) IconAction(Res.drawable.ic_action_undo, stringResource(Res.string.action_undo), onUndo, enabled = state.canUndo)
         // The undo arrow turned through half a circle, as asked for - and as it should
@@ -151,17 +153,19 @@ fun InkToolbar(
                 Column(Modifier.width(TOOLBAR_THICKNESS), horizontalAlignment = Alignment.CenterHorizontally) {
                     handle()
                     Column(
-                        Modifier.weight(1f, fill = false).fadingEnds(scroll, isUpright = true).verticalScroll(scroll).padding(bottom = 6.dp).testTag(TOOLS_TAG),
+                        Modifier.weight(1f, fill = false).fadingEnds(scroll, isUpright = true).verticalScroll(scroll).testTag(TOOLS_TAG),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) { tools() }
+                    Column(Modifier.padding(bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) { undoAndRedo() }
                 }
             } else {
                 Row(Modifier.height(TOOLBAR_THICKNESS), verticalAlignment = Alignment.CenterVertically) {
                     handle()
                     Row(
-                        Modifier.weight(1f, fill = false).fadingEnds(scroll, isUpright = false).horizontalScroll(scroll).padding(end = 6.dp).testTag(TOOLS_TAG),
+                        Modifier.weight(1f, fill = false).fadingEnds(scroll, isUpright = false).horizontalScroll(scroll).testTag(TOOLS_TAG),
                         verticalAlignment = Alignment.CenterVertically,
                     ) { tools() }
+                    Row(Modifier.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) { undoAndRedo() }
                 }
             }
         }
@@ -173,10 +177,13 @@ fun InkToolbar(
         // gesture pill swallows the taps. Horizontal too, for a landscape tablet whose bar is
         // down one side.
         Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)), Alignment.Center) {
-            Row(
-                Modifier.height(TOOLBAR_THICKNESS).fadingEnds(scroll, isUpright = false).horizontalScroll(scroll).padding(horizontal = 6.dp).testTag(TOOLS_TAG),
-                verticalAlignment = Alignment.CenterVertically,
-            ) { tools() }
+            Row(Modifier.height(TOOLBAR_THICKNESS).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f, fill = false).fadingEnds(scroll, isUpright = false).horizontalScroll(scroll).testTag(TOOLS_TAG),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { tools() }
+                undoAndRedo()
+            }
         }
     }
 }

@@ -746,6 +746,7 @@ _Last updated 2 January 2027. Branch `claude/project-thread-txl2ob`._
 - An installer for Windows, made by GitHub.
 - A tour the first time the app opens, which can be skipped, and *Help* in the library: folders, pictures and a search.
 - Eight more languages for the whole app, the watch, the tour and the help.
+- *Undo* and *Redo* keep their place at the end of the toolbar, and only the other tools are pushed along. On an upright iPad they were past its end.
 - Groundwork for a paid server on the internet: passes, limits and instructions. In the app there is only a button, *Coming soon*.
 
 **Tested**
