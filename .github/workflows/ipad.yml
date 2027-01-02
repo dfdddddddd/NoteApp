@@ -57,7 +57,7 @@ jobs:
           curl -fsSLo "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           gem install cocoapods -v 1.16.2 --no-document
-          cd iosApp && "$RUNNER_TEMP/xcodegen/bin/xcodegen" && pod install
+          cd iosApp && "$RUNNER_TEMP/xcodegen/bin/xcodegen" && (pod install || (sleep 30 && pod install))
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       # Kept also when the build fails, so that the next one does not begin from nothing.

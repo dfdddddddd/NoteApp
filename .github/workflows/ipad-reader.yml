@@ -32,7 +32,7 @@ jobs:
       - name: The library and the project
         timeout-minutes: 8
         run: |
-          cd iosApp/Reader && xcodegen && pod install --verbose 2>&1 | tail -150
+          cd iosApp/Reader && xcodegen && (pod install || (sleep 30 && pod install))
           cat Podfile.lock
           for framework in Pods/MLKit*/Frameworks/*.framework; do
             echo "$framework $(du -sh "$framework" | cut -f1) $(lipo -archs "$framework/$(basename "$framework" .framework)")"
@@ -78,7 +78,7 @@ jobs:
       - name: The Xcode project
         run: |
           brew install --quiet xcodegen && gem install cocoapods -v 1.16.2 --no-document
-          cd iosApp && xcodegen && pod install
+          cd iosApp && xcodegen && (pod install || (sleep 30 && pod install))
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: actions/cache@v4
