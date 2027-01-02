@@ -110,11 +110,10 @@ fun desktopModule(kept: Path, cache: Path): Module = module {
     single {
         val accounts = KeptAccounts((kept / "accounts.json").toFile(), if (isWindows) WindowsSeal else NoSeal)
         val doors = SignInDoors { server, _, state -> BrowserAnswer(server.host, state, ::signInPage, ::openInBrowser) }
-        CloudProviders(
-            listOf(SignInServer.GOOGLE, SignInServer.MICROSOFT).map {
-                BrowserProvider(it, get<Registrations>(), accounts, get(), get(), get<CoreConfig>().privateRoot, doors, JavaCrypto::randomBytes)
-            } + NasProvider(::JavaNasLine, get<SecretKeeper>().named("nas"), get(), get<CoreConfig>().privateRoot / "nas-trial"),
-        )
+        fun providers(purpose: String) = listOf(SignInServer.GOOGLE, SignInServer.MICROSOFT).map {
+            BrowserProvider(it, get<Registrations>(), accounts, get(), get(), get<CoreConfig>().privateRoot, doors, JavaCrypto::randomBytes, purpose)
+        } + NasProvider(::JavaNasLine, get<SecretKeeper>().named("nas$purpose"), get(), get<CoreConfig>().privateRoot / "nas$purpose-trial")
+        CloudProviders(providers(""), backup = providers(CloudProviders.FOR_BACKUP))
     }
 
     single { DeviceConnection() }

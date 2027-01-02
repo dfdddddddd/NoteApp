@@ -35,6 +35,10 @@ import com.example.noteapp.together.TogetherService
 import com.example.noteapp.di.androidModule
 import com.example.noteapp.sync.CloudProvider
 import com.example.noteapp.sync.CloudProviders
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
@@ -50,6 +54,8 @@ class LibraryFixture(
     val directory: java.io.File = java.nio.file.Files.createTempDirectory("library").toFile(),
     /** The way to those who write along. There is nobody by default. */
     meetings: LiveConnector = LiveConnector { _, _ -> throw LiveRefused(LiveTrouble.NOT_REACHED) },
+    /** Second places for the notes, apart from those they are synced with. */
+    backups: List<CloudProvider> = emptyList(),
 ) {
     /** Stands in for a language model. */
     var asked: (AssistantPlan, String) -> Assistant = { _, _ -> error("nobody is there") }
@@ -60,7 +66,7 @@ class LibraryFixture(
         modules(
             coreModule(CoreConfig(FileSystem.SYSTEM, directory.toOkioPath(), clock, JavaDeflate, ::JvmNoteLock, crypto = JavaCrypto)),
             androidModule,
-            module { single { CloudProviders(clouds) } },
+            module { single { CloudProviders(clouds, backups) } },
             // The system's store of keys is not there in a test, and two libraries of one test share its folders.
             module { single<KeptSecret> { object : KeptSecret { var kept: String? = null; override fun get() = kept; override fun put(text: String?) { kept = text } } } },
             module { single { TogetherBook(FileSystem.SYSTEM, directory.toOkioPath() / "private-together.json", get()) } },
@@ -70,6 +76,7 @@ class LibraryFixture(
             module { single<SqlDriver> { AndroidSqliteDriver(LibraryDatabase.Schema, RuntimeEnvironment.getApplication(), null) } },
         )
     }.koin
+    private val work = koin.get<AppTeardownScope>().scope
     val repository: LibraryRepository get() = koin.get()
     val settings: SettingsStore get() = koin.get()
     val store: NoteStore get() = koin.get()
@@ -130,6 +137,8 @@ class LibraryFixture(
         models.clear()
         idle()
         koin.close()
+        // What is still being read for the search ends here, and not in the middle of the next test.
+        runBlocking { withTimeoutOrNull(10_000) { work.coroutineContext[Job]?.cancelAndJoin() } }
         directory.deleteRecursively()
     }
 }

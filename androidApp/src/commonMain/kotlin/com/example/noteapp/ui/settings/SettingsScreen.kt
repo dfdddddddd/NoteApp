@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.noteapp.backup.BackupService
 import com.example.noteapp.core.AppInfo
 import com.example.noteapp.core.doc.BackgroundPattern
 import com.example.noteapp.core.doc.CanvasMode
@@ -111,6 +112,7 @@ fun SettingsScreen(
     onOpenPerformance: () -> Unit = {},
     models: () -> RecognitionModelState = { inject() },
     sync: () -> SyncService = { inject() },
+    backup: () -> BackupService = { inject() },
 ) {
     val settings by viewModel.state.collectAsState()
     var section by rememberSaveable { mutableStateOf(SettingsSection.LOOK) }
@@ -124,12 +126,12 @@ fun SettingsScreen(
             if (maxWidth >= TWO_PARTS_FROM) {
                 Row(Modifier.fillMaxSize()) {
                     Sections(section, query, { query = it }, open, onBack, Modifier.width(272.dp).fillMaxHeight())
-                    SectionPage(section, settings, viewModel::update, onOpenStats, onOpenMathSamples, onOpenPerformance, models, sync, onBack = null, Modifier.weight(1f))
+                    SectionPage(section, settings, viewModel::update, onOpenStats, onOpenMathSamples, onOpenPerformance, models, sync, backup, onBack = null, Modifier.weight(1f))
                 }
             } else {
                 BackHandler(enabled = inside) { inside = false }
                 if (inside) {
-                    SectionPage(section, settings, viewModel::update, onOpenStats, onOpenMathSamples, onOpenPerformance, models, sync, onBack = { inside = false }, Modifier.fillMaxSize())
+                    SectionPage(section, settings, viewModel::update, onOpenStats, onOpenMathSamples, onOpenPerformance, models, sync, backup, onBack = { inside = false }, Modifier.fillMaxSize())
                 } else {
                     Sections(null, query, { query = it }, open, onBack, Modifier.fillMaxSize())
                 }
@@ -235,6 +237,7 @@ private fun SectionPage(
     onOpenPerformance: () -> Unit,
     models: () -> RecognitionModelState,
     sync: () -> SyncService,
+    backup: () -> BackupService,
     onBack: (() -> Unit)?,
     modifier: Modifier,
 ) {
@@ -243,7 +246,7 @@ private fun SectionPage(
         Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 760.dp).padding(bottom = 32.dp)) {
                 PageTitle(stringResource(section.label), onBack)
-                SectionContent(section, settings, update, onOpenStats, onOpenMathSamples, onOpenPerformance, models, sync)
+                SectionContent(section, settings, update, onOpenStats, onOpenMathSamples, onOpenPerformance, models, sync, backup)
             }
         }
     }
@@ -272,6 +275,7 @@ internal fun ColumnScope.SectionContent(
     onOpenPerformance: () -> Unit,
     models: () -> RecognitionModelState,
     sync: () -> SyncService,
+    backup: () -> BackupService,
 ) {
     when (section) {
         SettingsSection.LOOK -> CardGroup {
@@ -426,6 +430,8 @@ internal fun ColumnScope.SectionContent(
 
         SettingsSection.SYNC -> CardGroup {
             SyncSection(remember { sync() }, settings.sync.network) { chosen -> update { it.copy(sync = it.sync.copy(network = chosen)) } }
+            RowLine()
+            BackupSection(remember { backup() })
             RowLine()
             com.example.noteapp.ui.together.TogetherSettings()
         }

@@ -1,7 +1,10 @@
 package com.example.noteapp.di
 
 import com.example.noteapp.assistant.AssistantService
+import com.example.noteapp.backup.BackupService
 import com.example.noteapp.core.autosave.AutosavePolicy
+import com.example.noteapp.core.backup.BackupEngine
+import com.example.noteapp.core.backup.BackupMemory
 import com.example.noteapp.core.common.Clock
 import com.example.noteapp.core.di.CoreConfig
 import com.example.noteapp.core.format.NoteHistory
@@ -221,6 +224,33 @@ val appModule: Module get() = module {
                 SyncEngine(store = get(), storage = storage, memory = get(), notes = notes, library = library, fileSystem = fileSystem, clock = get(), onNote = { id, outcome, _ -> if (outcome?.fetched == true || outcome?.locked == true) search.noteLeft(id) })
             },
             connection = connection::now,
+            scope = get<AppTeardownScope>().scope,
+        )
+    }
+
+    single {
+        val config: CoreConfig = get()
+        val settings: SettingsStore = get()
+        val connection: DeviceConnection = get()
+        val quiet: PenQuiet = get()
+        val memory = BackupMemory(config.fileSystem, config.privateRoot / "backup-memory.json")
+        BackupService(
+            providers = get<CloudProviders>().backup,
+            settings = settings,
+            memory = memory,
+            engineFor = { storage ->
+                BackupEngine(
+                    store = get(), sessions = get(), repository = get(), storage = storage, memory = memory, fileSystem = config.fileSystem,
+                    scratch = get<AppPlaces>().cache / "backup", clock = get(), actor = { settings.actorId() }, quiet = { quiet.await(PEN_RESTS_MILLIS) },
+                )
+            },
+            syncPlace = { get<SyncService>().status.value.let { now -> now.user?.let { now.service to it } } },
+            connection = connection::now,
+            onBroughtBack = { note ->
+                get<LibrarySearch>().noteLeft(note)
+                get<NoteCopies>().noteLeft(note)
+                get<SyncService>().request()
+            },
             scope = get<AppTeardownScope>().scope,
         )
     }

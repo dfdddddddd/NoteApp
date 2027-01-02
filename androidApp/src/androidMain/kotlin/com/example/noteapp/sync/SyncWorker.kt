@@ -12,11 +12,14 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.example.noteapp.backup.BackupService
+import com.example.noteapp.backup.BackupStatus
 import com.example.noteapp.core.settings.SyncNetwork
 import com.example.noteapp.di.inject
 import com.example.noteapp.language.AppText
 import com.example.noteapp.storage.StorageStartup
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.joinAll
 
 /** One run after the app was left, when Android finds the time and there is a connection for it. */
 class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
@@ -24,8 +27,12 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         // Not until the person has said where the library goes; there is then nothing to sync either.
         if (StorageStartup.state.value !is StorageStartup.State.Ready || !StorageStartup.isStillMine(applicationContext)) return Result.success()
         val service: SyncService = inject()
-        service.request()?.join() ?: return Result.success()
-        val unfinished = service.status.value.let { it.waiting == SyncWaiting.CONNECTION || it.waiting == SyncWaiting.SERVICE }
+        val backup: BackupService = inject()
+        // Side by side: that one of them hangs is no reason for the other not to run.
+        val runs = listOfNotNull(service.request(), backup.request(all = true))
+        if (runs.isEmpty()) return Result.success()
+        runs.joinAll()
+        val unfinished = listOf(service.status.value.waiting, backup.status.value.waiting).any { it == SyncWaiting.CONNECTION || it == SyncWaiting.SERVICE }
         return if (unfinished && runAttemptCount < MOST_TRIES) Result.retry() else Result.success()
     }
 
@@ -33,10 +40,10 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         private const val MOST_TRIES = 5
 
         /** The app was left: finish what there is to send, and big files once there is Wi-Fi. */
-        fun afterLeaving(context: Context, status: SyncStatus, network: SyncNetwork) {
-            if (!status.isOn || status.user == null) return
+        fun afterLeaving(context: Context, status: SyncStatus, network: SyncNetwork, backup: BackupStatus = BackupStatus()) {
+            if ((!status.isOn || status.user == null) && (!backup.isOn || backup.user == null)) return
             if (network != SyncNetwork.WIFI_ONLY) enqueue(context, "sync", NetworkType.CONNECTED)
-            if (network == SyncNetwork.WIFI_ONLY || status.waitingFiles > 0) enqueue(context, "sync-wifi", NetworkType.UNMETERED)
+            if (network == SyncNetwork.WIFI_ONLY || status.waitingFiles > 0 || backup.waitingFiles > 0) enqueue(context, "sync-wifi", NetworkType.UNMETERED)
         }
 
         private fun enqueue(context: Context, name: String, network: NetworkType) {
@@ -79,4 +86,5 @@ actual class DeviceConnection(context: Context) {
     }
 }
 
-actual fun syncAfterLeaving(status: SyncStatus, network: SyncNetwork) = SyncWorker.afterLeaving(AppText.context, status, network)
+actual fun syncAfterLeaving(status: SyncStatus, backup: BackupStatus, network: SyncNetwork) =
+    SyncWorker.afterLeaving(AppText.context, status, network, backup)

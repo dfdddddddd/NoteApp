@@ -151,8 +151,39 @@ Whoever builds the app can put both into `config/app-config.properties` (`google
   and gets what is in it once the password has been typed there.
 * Locking a note that was synced before replaces its files in the cloud, but **the old ones may stay in
   the cloud's bin** for some weeks. Empty the bin if that matters.
-* Sync is **not a backup**: what you delete for good is deleted everywhere.
+* Sync is **not a backup**: what you delete for good is deleted everywhere. For that there is [a second place](#a-backup-in-a-second-place).
 * **Stop syncing on this device** leaves every note where it is, here and in the cloud.
+
+## A backup in a second place
+
+*Settings, Sync, Backup in a second place* keeps a copy of every note somewhere else: another service, another account of the
+same one, or a NAS. It needs the same setup as sync above, has a sign-in of its own, and works with sync on or off.
+
+**It is a copy in one direction, not a second sync.** Sync makes all devices the same, so what is deleted or spoiled on one is
+deleted or spoiled on all. The backup only receives. What you delete stays there until you remove it there yourself.
+
+* **When:** shortly after the app is opened, every five minutes while it is on screen, and once more after it is left. A note you
+  are writing in is copied at most every quarter of an hour. **Back up now** copies everything at once. **Sync over** counts for it too.
+* **What is kept of each note:** the newest three copies, the last of each day for two weeks, and about one a month for a year.
+* **Last complete copy** moves only when everything was copied, so an old date there means that something is missing. The line above it says what.
+* **Get notes back** lists what is there, also from your other devices and on a new one. A note you no longer have comes back with
+  its folder. One that you still have is never changed: the copy becomes a second note beside it.
+* If the backup has a fault, sync goes on, and the other way round.
+* It cannot be the place that is synced with. On a NAS take another folder, and better another NAS: one broken disk would take both.
+* **Not in it:** the earlier versions in a note's history, tags and the colours of covers.
+* Notes there are **not encrypted** by the app, except locked ones. Of those, title, folder, dates and size can be seen. A note you lock is copied
+  again at once and its readable copies are deleted, but the service's own bin may keep them for some weeks.
+* A locked note comes back locked, with the password it had then.
+* Pictures, PDFs and recordings of 1 MB or more are stored once. One that you take out of a note stays in the backup until the note's copies are removed.
+* On a NAS its files begin with `b~`.
+
+To try, with real places, before you rely on it:
+
+1. Sign in, press *Back up now*, and wait for *Last complete copy: just now*.
+2. Delete a note you do not need for good, and sync. Get it back from the backup.
+3. Write in a note, back up, and get its older copy back. Both notes are there.
+4. Do the same with a locked note, and with one that has a PDF or a recording.
+5. Switch the NAS off, or sign the app out at the service. Sync goes on, and the settings say what is wrong with the backup.
 
 ## When it does not work
 
@@ -242,7 +273,7 @@ others to try passwords. When the NAS cannot be reached, you go on writing; the 
 
 ### What is on the NAS
 
-One folder with many small files, whose names begin with `n~`, `a~`, `l~` and `i~`. They are not notes to open, and should
+One folder with many small files, whose names begin with `n~`, `a~`, `l~` and `i~`, or with `b~` for a backup. They are not notes to open, and should
 not be renamed or removed. Files called `arriving~…` are on their way and clear themselves up. Other files in the folder are left alone.
 
 * If the folder is emptied, or the NAS gets a new disk, no note is removed from any device. They are all sent again.

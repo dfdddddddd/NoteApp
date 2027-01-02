@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import com.example.noteapp.core.settings.SettingsStore
 import com.example.noteapp.core.storage.Place
+import com.example.noteapp.di.AppTeardownScope
 import com.example.noteapp.storage.StorageStartup.State
 import java.io.File
 import kotlin.test.assertEquals
@@ -13,6 +14,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +35,15 @@ import org.robolectric.shadows.ShadowEnvironment
 class StorageStartupTest {
     private val app: Application = RuntimeEnvironment.getApplication()
 
+    /** As the system ends an app, with all that is still going on in it: otherwise that goes on in the next test. */
+    private fun end() {
+        val work = GlobalContext.getOrNull()?.get<AppTeardownScope>()?.scope ?: return
+        stopKoin()
+        runBlocking { withTimeoutOrNull(10_000) { work.coroutineContext[Job]?.cancelAndJoin() } }
+    }
+
     @After fun tearDown() {
-        if (GlobalContext.getOrNull() != null) stopKoin()
+        end()
         StorageStartup.forgetForTest()
     }
 
@@ -72,7 +84,7 @@ class StorageStartupTest {
 
         // A start with nobody to ask about: it says who uses the notes, for the next app to see.
         File(root, "used-by.json").delete()
-        stopKoin()
+        end()
         StorageStartup.forgetForTest()
         StorageStartup.begin(app)
         assertEquals(State.Ready, StorageStartup.state.value)

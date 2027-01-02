@@ -6,6 +6,7 @@ import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.example.noteapp.backup.BackupStatus
 import com.example.noteapp.core.settings.CloudService
 import com.example.noteapp.core.settings.SyncNetwork
 import com.example.noteapp.core.sync.cloud.CloudUser
@@ -45,6 +46,17 @@ class SyncWorkerTest {
         SyncWorker.afterLeaving(context, on, SyncNetwork.WIFI_FOR_BIG_FILES)
         assertEquals(NetworkType.CONNECTED to null, waitsFor("sync") to waitsFor("sync-wifi"))
         SyncWorker.afterLeaving(context, on.copy(waitingFiles = 1), SyncNetwork.WIFI_FOR_BIG_FILES)
+        assertEquals(NetworkType.CONNECTED to NetworkType.UNMETERED, waitsFor("sync") to waitsFor("sync-wifi"))
+    }
+
+    @Test
+    fun aBackupAloneIsFinishedToo() {
+        val backup = BackupStatus(service = CloudService.ONEDRIVE, user = CloudUser("me", "me"))
+        SyncWorker.afterLeaving(context, SyncStatus(), SyncNetwork.WIFI_FOR_BIG_FILES, backup.copy(user = null))
+        assertEquals(null to null, waitsFor("sync") to waitsFor("sync-wifi"))
+        SyncWorker.afterLeaving(context, SyncStatus(), SyncNetwork.WIFI_FOR_BIG_FILES, backup)
+        assertEquals(NetworkType.CONNECTED to null, waitsFor("sync") to waitsFor("sync-wifi"))
+        SyncWorker.afterLeaving(context, SyncStatus(), SyncNetwork.WIFI_FOR_BIG_FILES, backup.copy(waitingFiles = 1))
         assertEquals(NetworkType.CONNECTED to NetworkType.UNMETERED, waitsFor("sync") to waitsFor("sync-wifi"))
     }
 

@@ -33,8 +33,10 @@ class GoogleDriveProvider(
     private val client: HttpClient,
     private val fileSystem: FileSystem,
     private val privateRoot: Path,
+    /** Something to tell this sign-in from another one to the same service: see [CloudProviders.backup]. */
+    private val purpose: String = "",
 ) : CloudProvider, CloudAccess {
-    private val signedIn = SignedIn(context, "google")
+    private val signedIn = SignedIn(context, "google$purpose")
     override val service = CloudService.GOOGLE_DRIVE
     override val user: StateFlow<CloudUser?> = signedIn.user
 
@@ -91,7 +93,7 @@ class GoogleDriveProvider(
         signedIn.set(null)
     }
 
-    override fun storage(): SyncStorage = DriveStorage(client, this, fileSystem, privateRoot / "drive-index.json")
+    override fun storage(): SyncStorage = DriveStorage(client, this, fileSystem, privateRoot / "drive$purpose-index.json")
 
     private inline fun <T> explained(block: () -> T): T = try {
         block()

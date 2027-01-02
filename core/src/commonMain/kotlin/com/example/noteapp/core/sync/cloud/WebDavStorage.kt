@@ -1,5 +1,6 @@
 package com.example.noteapp.core.sync.cloud
 
+import com.example.noteapp.core.backup.BackupPaths
 import com.example.noteapp.core.sync.AssetPath
 import com.example.noteapp.core.sync.IconPath
 import com.example.noteapp.core.sync.SegmentName
@@ -174,7 +175,7 @@ class WebDavStorage(
         now!!.fromHttpToGmtDate().timestamp - modified!!.fromHttpToGmtDate().timestamp >= SETTLED_MILLIS
     }.getOrDefault(false)
 
-    private fun isOurs(path: String) = SegmentName.parse(path) != null || AssetPath.parse(path) != null || IconPath.parse(path) != null
+    private fun isOurs(path: String) = SegmentName.parse(path) != null || AssetPath.parse(path) != null || IconPath.parse(path) != null || BackupPaths.isOurs(path)
 
     override suspend fun read(path: String, into: Path) {
         ask(HttpMethod.Get, addressOf(path), {}) { response ->

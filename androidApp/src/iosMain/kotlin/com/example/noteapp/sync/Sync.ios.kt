@@ -4,6 +4,8 @@
 package com.example.noteapp.sync
 
 import androidx.compose.runtime.Composable
+import com.example.noteapp.backup.BackupService
+import com.example.noteapp.backup.BackupStatus
 import com.example.noteapp.core.settings.CloudService
 import com.example.noteapp.core.settings.SyncNetwork
 import com.example.noteapp.core.sync.cloud.CloudUser
@@ -152,14 +154,18 @@ actual class DeviceConnection {
 }
 
 /** iOS lets an app that was left go on for half a minute. What is not sent by then is sent the next time. */
-actual fun syncAfterLeaving(status: SyncStatus, network: SyncNetwork) {
+actual fun syncAfterLeaving(status: SyncStatus, backup: BackupStatus, network: SyncNetwork) {
     val app = UIApplication.sharedApplication
     var task = UIBackgroundTaskInvalid
     fun end() { if (task != UIBackgroundTaskInvalid) { app.endBackgroundTask(task); task = UIBackgroundTaskInvalid } }
     task = app.beginBackgroundTaskWithExpirationHandler(::end)
     CoroutineScope(Dispatchers.Main).launch {
         // Notes that were open are written down first, by whoever closes them.
-        withTimeoutOrNull(LONGEST_AFTERWARDS_MILLIS) { inject<SyncService>().now() }
+        withTimeoutOrNull(LONGEST_AFTERWARDS_MILLIS) {
+            val copying = inject<BackupService>().request(all = true)
+            inject<SyncService>().now()
+            copying?.join()
+        }
         end()
     }
 }

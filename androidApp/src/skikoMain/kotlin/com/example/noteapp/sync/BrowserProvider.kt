@@ -111,6 +111,8 @@ class BrowserProvider(
     private val doors: SignInDoors,
     /** From the system's generator for secrets. */
     private val secretBytes: (Int) -> ByteArray,
+    /** Something to tell this sign-in from another one to the same service: see [CloudProviders.backup]. */
+    private val purpose: String = "",
     private val nowMillis: () -> Long = ::nowMillis,
 ) : CloudProvider, CloudAccess {
     private class Access(val token: String, val untilMillis: Long)
@@ -121,7 +123,7 @@ class BrowserProvider(
     override val service: CloudService = server.service
     override val isAvailable: Boolean get() = registrations.of(service) != null
 
-    private val key = service.name
+    private val key = service.name + purpose
     private val one = Mutex()
     @Volatile private var account: SignedIn? = accounts.account(key)
     @Volatile private var access: Access? = null
@@ -190,8 +192,8 @@ class BrowserProvider(
     override fun storage(): SyncStorage = storage(this)
 
     private fun storage(access: CloudAccess): SyncStorage = when (service) {
-        CloudService.ONEDRIVE -> OneDriveStorage(client, access, fileSystem, privateRoot / "onedrive-index.json")
-        else -> DriveStorage(client, access, fileSystem, privateRoot / "drive-index.json")
+        CloudService.ONEDRIVE -> OneDriveStorage(client, access, fileSystem, privateRoot / "onedrive$purpose-index.json")
+        else -> DriveStorage(client, access, fileSystem, privateRoot / "drive$purpose-index.json")
     }
 
     private suspend fun userOf(storage: SyncStorage): CloudUser = when (storage) {

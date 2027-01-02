@@ -113,7 +113,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float, priva
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val folder = TemporaryFolder()
-    private val library = LibraryFixture()
+    private val library = LibraryFixture(backups = listOf(com.example.noteapp.sync.FakeCloudProvider(com.example.noteapp.sync.MapStorage(), signedInAs = null)))
     private val lock = LockViewModel(library.koin.get(), random = kotlin.random.Random(3))
     private var shown by mutableStateOf<Pair<Int, @Composable () -> Unit>?>(null)
     private var count = 0
@@ -322,7 +322,7 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float, priva
 
     @Test
     fun settings() {
-        show { SettingsScreen(SettingsViewModel(library.settings), {}, models = { library.koin.get() }, sync = { library.koin.get() }) }
+        show { SettingsScreen(SettingsViewModel(library.settings), {}, models = { library.koin.get() }, sync = { library.koin.get() }, backup = { library.koin.get() }) }
         check("settings")
         for (section in SettingsSection.entries) {
             tap(settingsSectionTag(section)); check("settings: ${section.name}")
