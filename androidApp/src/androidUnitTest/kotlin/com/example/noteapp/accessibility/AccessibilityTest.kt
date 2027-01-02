@@ -230,11 +230,15 @@ abstract class EveryScreen(private val theme: ThemeMode, fontScale: Float) {
         val black = ArgbColor(0xFF000000.toInt()); val recent = listOf(black, ArgbColor(0xFFCC2222.toInt()))
         show("note menu") { NoteMenu(true, true, 1, 3, false, false, true, false, true, true, {}) {} }
         show("insert menu") { InsertMenu(true, true, true, true, true, {}) {} }
-        show("pen") { PenSettingsSheet(BrushSpec.DEFAULT_BALLPOINT, {}, {}) }
+        val pens = com.example.noteapp.core.tools.ToolPalette()
+        show("pen") { PenSettingsSheet(pens.favourites[1], pens.favourites[1].brush, recent, true, com.example.noteapp.ui.note.tools.PenSheetActions(), {}) }
+        show("presets") { com.example.noteapp.ui.note.tools.AllPresetsSheet(pens.withOnBar("default2", false), { it.brush }, com.example.noteapp.ui.note.tools.PresetActions(), {}) }
+        show("size") { com.example.noteapp.ui.note.tools.SizeSheet(1, 1.6f, {}, {}) }
         show("colour") { ColorPickerSheet(black, recent, {}, {}) }
         show("eraser") { EraserSettingsSheet(EraserSettings(), {}, {}, {}) }
         show("shapes") { ShapeSettingsSheet(AppSettings(), {}, {}) }
         show("tape") { TapeSettingsSheet(TapeSettings(), recent, {}, {}, {}) }
+        show("freehand tape") { TapeSettingsSheet(TapeSettings(shape = com.example.noteapp.core.tools.TapeShape.FREEHAND), recent, {}, {}, {}) }
         show("lasso") { LassoSettingsSheet(SelectionCoverage.entries.first(), {}, {}) }
         show("page setup") { PageSettingsSheet(PageSize.of(PaperFormat.A4), BackgroundSpec.BLANK, {}, {}, {}, {}, {}) }
         show("canvas") { CanvasModeSheet(CanvasMode.PAGED, ScrollAxis.entries.first(), PageNavigation.CONTINUOUS_VERTICAL, 595f, 2, {}, {}, {}, {}, {}) }

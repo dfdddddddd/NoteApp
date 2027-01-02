@@ -14,6 +14,7 @@ import com.example.noteapp.core.doc.resolveColors
 import com.example.noteapp.core.tools.EraserMode
 import com.example.noteapp.core.tools.EraserSettings
 import com.example.noteapp.core.tools.TapeSettings
+import com.example.noteapp.core.tools.TapeShape
 import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.core.ink.Viewport
 import org.junit.Test
@@ -361,6 +362,33 @@ class LowLatencyRendererTest {
         screen.pen(MotionEvent.ACTION_UP, 200f, 230f)
         assertFalse(screen.isInk(200, 230), "it is still covered, or the tap left a dot")
         assertTrue(screen.isInk(100, 230) && screen.isInk(200, 200), "there is no border")
+    }
+
+    @Test
+    fun aHeldCircleOfTapeIsFilledAndLeavesABorderWhenItIsLifted() {
+        val f = CanvasInputFixture()
+        val screen = Screen(f)
+        val black = ArgbColor(0xFF000000.toInt())
+        f.controller.tool = Tool.Tape(TapeSettings(color = black, widthPoints = 12f, shape = TapeShape.FREEHAND))
+        screen.compose()
+        fun at(step: Int) = 300f + 100f * kotlin.math.cos(step / 60f * 2 * Math.PI).toFloat() to 300f + 100f * kotlin.math.sin(step / 60f * 2 * Math.PI).toFloat()
+        screen.pen(MotionEvent.ACTION_DOWN, 400f, 300f)
+        for (step in 1..60) at(step).let { (x, y) -> screen.pen(MotionEvent.ACTION_MOVE, x, y) }
+        assertFalse(screen.isInk(300, 300))
+        repeat(20) { screen.touch(MotionEvent.ACTION_MOVE, 400f to 300f, afterMillis = 100) }
+        assertNotNull(f.controller.session.snappedShape, "the fixture did not snap")
+        assertTrue(screen.isInk(300, 300), "it is not filled while the pen is down")
+        screen.touch(MotionEvent.ACTION_UP, 400f to 300f, afterMillis = 8)
+        assertTrue(screen.isInk(300, 300) && screen.isInk(300, 230) && screen.isInk(400, 300))
+
+        // Tapped in its middle, where there is none of its line.
+        f.controller.tool = Tool.Pen(BrushSpec(PenKind.BALLPOINT, black, sizePoints = 6f))
+        screen.compose()
+        screen.pen(MotionEvent.ACTION_DOWN, 300f, 300f)
+        screen.pen(MotionEvent.ACTION_UP, 300f, 300f)
+        assertFalse(screen.isInk(300, 300), "it is still covered, or the tap left a dot")
+        assertFalse(screen.isInk(398, 300), "the border is as thick as the tape")
+        assertTrue((400..410).any { screen.isInk(it, 300) }, "there is no border")
     }
 
     @Test

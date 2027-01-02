@@ -339,6 +339,7 @@ Properties added inside compound values since the first version, all with a defa
 |---|---|---|
 | brush | `line` | dashes, dots or both in turn (`kind`), how long a dash is and the gap between marks (`dashPoints`, `gapPoints`) |
 | brush | `kind: "TAPE"` | a cover tape. A stroke of exactly two samples is a rectangle with that line through its middle and `sizePoints` as its thickness |
+| brush | `filled` | of a cover tape whose samples go round a closed shape: everything inside the shape is covered too. An app from before this keeps the mark but draws only the line, so what is inside can be seen there |
 | page size | `spaceLeftPoints`, `spaceRightPoints` | paper added beside the page. Coordinates are still measured from the page's own corner, so what is in the space at the left has negative x |
 
 ### 4.4 Structural fields

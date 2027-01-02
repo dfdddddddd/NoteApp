@@ -26,6 +26,9 @@ object PaperColors {
     /** Typed text nobody coloured, on dark paper. */
     val TEXT_ON_DARK: ArgbColor = ArgbColor.parse("#E3E2E6")
 
+    /** A blue that can be read on white paper and on the same paper in the dark theme. */
+    val INK_ON_BOTH: ArgbColor = ArgbColor.parse("#1976D2")
+
     /** The colour for text nobody coloured, on [paper]. */
     fun inkOn(paper: ArgbColor): ArgbColor = if (paper.isLightPaper) ArgbColor.BLACK else TEXT_ON_DARK
 }

@@ -24,6 +24,11 @@ import com.example.noteapp.core.tools.TapeSettings
 import com.example.noteapp.core.tools.TapeShape
 import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.core.tools.ToolPalette
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -142,11 +147,197 @@ class CoverTapesTest {
     }
 
     @Test
-    fun aTapeIsNotAPenToChooseNorStraightened() {
+    fun aTapeIsNotAPenToChooseNorStraightenedLater() {
         assertFalse(PenKind.TAPE in PenKind.writing)
         assertEquals(PenKind.entries.size - 1, PenKind.writing.size)
         val id = box(90f, 100f, 210f, 120f)!!
         assertEquals(0, committer.straightenStrokes(page, listOf(id)))
+    }
+
+    // ----------------------------------------------------------------- snapped to shapes
+
+    private val freehand = TapeSettings(shape = TapeShape.FREEHAND, widthPoints = 20f)
+
+    /** Lays [way] and holds the pen still at its end, then moves it on to [then], if anywhere. */
+    private fun held(settings: TapeSettings, way: List<Pair<Float, Float>>, vararg then: Pair<Float, Float>): LoadedStroke {
+        session.shapeSnapHoldMillis = 400L
+        fun sample(at: Pair<Float, Float>, after: Long = 8) = InkSample(at.first, at.second, pressure = 0.5f, timeMillis = time.also { time += after })
+        assertTrue(session.begin(page, PointerIntent.Draw(settings.brush), sample(way.first())))
+        for (at in way.drop(1)) session.extend(sample(at))
+        repeat(8) { session.extend(sample(way.last(), after = 100)) }
+        for (at in then) session.extend(sample(at))
+        val id = assertNotNull(session.end())
+        return strokes.single { it.id == id }
+    }
+
+    private fun strip(toX: Float, toY: Float) = (0..40).map { 100f + (toX - 100f) * it / 40 to 100f + (toY - 100f) * it / 40 + 2f * sin(it / 40f * PI.toFloat()) }
+
+    private val circle = (0..60).map { 300f + 80f * cos(it / 60f * 2f * PI.toFloat()) + it % 3 - 1f to 300f + 80f * sin(it / 60f * 2f * PI.toFloat()) }
+
+    private val rectangle = listOf(100f to 100f, 300f to 100f, 300f to 200f, 100f to 200f, 100f to 101f)
+        .zipWithNext().flatMap { (from, to) -> (0 until 15).map { from.first + (to.first - from.first) * it / 15 to from.second + (to.second - from.second) * it / 15 } }
+
+    @Test
+    fun aHeldStripBecomesStraightWithSquareEnds() {
+        // At an angle that is none of the even ones a line is drawn to.
+        val stroke = held(freehand, strip(300f, 183f))
+        assertEquals(2, stroke.points.size)
+        assertFalse(stroke.brush.filled, "a strip has nothing to fill")
+        assertEquals(20f, stroke.brush.sizePoints)
+        // Its square ends reach half its width past where it was begun and ended, corners and all.
+        val length = hypot(200f, 83f)
+        fun at(along: Float, across: Float) = 100f + (200f * along - 83f * across) / length to 100f + (83f * along + 200f * across) / length
+        for (along in listOf(-7f, length / 2, length + 7f)) for (across in listOf(-7f, 0f, 7f)) {
+            val (x, y) = at(along, across)
+            assertTrue(CoverTapes.covers(stroke, x, y), "$along, $across")
+        }
+        for ((along, across) in listOf(-14f to 0f, length + 14f to 0f, length / 2 to 14f, length / 2 to -14f)) {
+            val (x, y) = at(along, across)
+            assertFalse(CoverTapes.covers(stroke, x, y), "$along, $across")
+        }
+    }
+
+    @Test
+    fun aSlantedStripIsErasedAndCircledLikeAnyOther() {
+        for (mode in EraserMode.entries) {
+            val stroke = held(freehand, strip(300f, 183f))
+            if (mode == EraserMode.CIRCLE) erase(mode, 190f to 130f, 210f to 130f, 210f to 150f, 190f to 150f, 190f to 131f) else erase(mode, 250f to 160f)
+            assertFalse(stroke.id in ids(), "$mode")
+        }
+    }
+
+    @Test
+    fun aHeldClosedShapeCoversAllThatIsInIt() {
+        for ((way, middle) in listOf(circle to (300f to 300f), rectangle to (200f to 150f))) {
+            val stroke = held(freehand, way)
+            assertTrue(stroke.brush.filled)
+            assertTrue(CoverTapes.covers(stroke, middle.first, middle.second))
+            assertEquals(stroke.id, tapes.at(strokes, middle.first, middle.second)?.id)
+            assertTrue(tapes.isHidden(strokes, middle.first, middle.second))
+            // Half the width of the tape past the line it follows, and no further.
+            val right = stroke.points.x.max()
+            assertTrue(CoverTapes.covers(stroke, right + 8f, middle.second))
+            assertFalse(CoverTapes.covers(stroke, right + 12f, middle.second))
+            assertFalse(CoverTapes.covers(stroke, stroke.points.x.min() - 8f, stroke.points.y.min() - 8f))
+        }
+    }
+
+    @Test
+    fun onlyTheOutlineIsOnlyTheOutline() {
+        val stroke = held(freehand.copy(filled = false), circle)
+        assertFalse(stroke.brush.filled)
+        assertFalse(CoverTapes.covers(stroke, 300f, 300f))
+        assertTrue(CoverTapes.covers(stroke, 380f, 300f))
+    }
+
+    @Test
+    fun whatIsNotAClosedShapeIsNotFilled() {
+        // Never held, and a box, which has an inside of its own.
+        gesture(PointerIntent.Draw(freehand.brush), *circle.toTypedArray())
+        box(100f, 100f, 200f, 200f)
+        assertEquals(listOf(false, false), strokes.map { it.brush.filled })
+        val arrow = listOf(100f to 500f, 300f to 500f, 270f to 480f, 300f to 500f, 270f to 520f)
+            .zipWithNext().flatMap { (from, to) -> (0..12).map { from.first + (to.first - from.first) * it / 12 to from.second + (to.second - from.second) * it / 12 } }
+        assertFalse(held(freehand, arrow).brush.filled)
+    }
+
+    @Test
+    fun aTapeDoesNotSnapWhenHoldingIsSwitchedOff() {
+        session.shapeSnapHoldMillis = 0L
+        session.begin(page, PointerIntent.Draw(freehand.brush), InkSample(100f, 100f, timeMillis = 1))
+        circle.forEachIndexed { index, (x, y) -> session.extend(InkSample(x, y, timeMillis = 9L + index * 8)) }
+        repeat(8) { session.extend(InkSample(circle.last().first, circle.last().second, timeMillis = 1_000L + it * 100)) }
+        assertNull(session.snappedShape)
+        session.cancel()
+    }
+
+    @Test
+    fun theFilledShapeIsShownBeforeThePenIsLifted() {
+        session.shapeSnapHoldMillis = 400L
+        session.begin(page, PointerIntent.Draw(freehand.brush), InkSample(circle[0].first, circle[0].second, timeMillis = 1))
+        circle.drop(1).forEachIndexed { index, (x, y) -> session.extend(InkSample(x, y, timeMillis = 9L + index * 8)) }
+        assertFalse(session.liveBrush!!.filled)
+        repeat(8) { session.extend(InkSample(circle.last().first, circle.last().second, timeMillis = 1_000L + it * 100)) }
+        assertTrue(session.liveBrush!!.filled)
+        // The page draws it: laid over a stroke that grows at its end, it would be drawn twice.
+        assertTrue(session.liveStrokeIsRedrawn)
+    }
+
+    @Test
+    fun aHeldShapeIsResizedByMovingOn() {
+        session.shapeAdjust = true
+        val stroke = held(freehand, circle, 400f to 300f, 460f to 300f)
+        assertTrue(stroke.brush.filled)
+        assertTrue(CoverTapes.covers(stroke, 430f, 300f))
+        assertEquals(2, held(freehand, strip(300f, 183f), 320f to 260f, 300f to 300f).points.size)
+    }
+
+    @Test
+    fun aFilledShapeIsErasedFromItsMiddle() {
+        for (mode in EraserMode.entries) {
+            val word = line(280f, 300f, 320f)
+            val stroke = held(freehand, circle)
+            if (mode == EraserMode.CIRCLE) erase(mode, 290f to 320f, 310f to 320f, 310f to 335f, 290f to 335f, 290f to 321f) else erase(mode, 300f to 300f)
+            assertFalse(stroke.id in ids(), "$mode left the tape")
+            assertTrue(word in ids(), "$mode took what was hidden")
+            committer.eraseWholeStrokes(page, ids().toList())
+        }
+    }
+
+    @Test
+    fun anOutlineIsNotErasedFromItsMiddle() {
+        val stroke = held(freehand.copy(filled = false), circle)
+        for (mode in listOf(EraserMode.WHOLE_STROKE, EraserMode.PARTIAL)) erase(mode, 300f to 300f)
+        erase(EraserMode.CIRCLE, 290f to 290f, 310f to 290f, 310f to 310f, 290f to 310f, 290f to 291f)
+        assertEquals(setOf(stroke.id), ids())
+    }
+
+    @Test
+    fun aFilledShapeIsPickedByATapInItsMiddle() {
+        val stroke = held(freehand, circle)
+        assertEquals(stroke.id, LassoSelection.strokeAt(strokes, 300f, 300f)?.id)
+        assertNull(LassoSelection.strokeAt(strokes, 300f, 420f))
+    }
+
+    @Test
+    fun aFilledShapeStaysOneWhenItIsMovedTurnedAndResized() {
+        val id = held(freehand, rectangle).id
+        committer.transformStrokes(page, listOf(id), StrokeTransform.translate(100f, 100f).then(StrokeTransform.rotateAbout(300f, 250f, 90f)).then(StrokeTransform.scaleAbout(300f, 250f, 2f)))
+        val moved = strokes.single()
+        assertTrue(moved.brush.filled)
+        assertTrue(CoverTapes.covers(moved, 300f, 250f) && CoverTapes.covers(moved, 300f, 430f))
+        assertFalse(CoverTapes.covers(moved, 480f, 250f))
+    }
+
+    @Test
+    fun aFilledShapeIsFilledWhenTheNoteIsOpenedAgain() {
+        held(freehand, circle)
+        note.close()
+        val again = store.open(NoteId("note000000000009"), ACTOR_A)
+        val stroke = PageInkCache(again).strokesInDrawOrder(page).single()
+        assertTrue(stroke.brush.filled && CoverTapes.covers(stroke, 300f, 300f))
+    }
+
+    @Test
+    fun theOutlineOfAFilledShapeHasNoHoles() {
+        for (way in listOf(circle, circle.reversed(), rectangle, rectangle.reversed())) {
+            val stroke = held(freehand, way)
+            val outline = StrokeOutlineBuilder.filled(StrokeSmoother.toRenderStroke(stroke.points, stroke.brush))
+            for (x in 90..390 step 7) for (y in 90..390 step 7) {
+                // Away from the very edge, where a curve drawn in short straight pieces decides.
+                val near = StrokeGeometry.distanceToCentreLine(stroke.points, x.toFloat(), y.toFloat())
+                if (abs(near - stroke.halfWidth) < 0.5f) continue
+                assertEquals(CoverTapes.covers(stroke, x.toFloat(), y.toFloat()), outline.windingNumberAt(x.toFloat(), y.toFloat()) != 0, "$x, $y")
+            }
+            committer.eraseWholeStrokes(page, ids().toList())
+        }
+    }
+
+    @Test
+    fun aFilledShapeIsNeverDrawnAsAThinLine() {
+        val stroke = held(freehand, circle)
+        assertEquals(LevelOfDetail.Detail.FULL, LevelOfDetail.detailFor(stroke, 0.05f))
+        assertEquals(LevelOfDetail.Detail.FULL, LevelOfDetail.detailInProgress(stroke.points, stroke.brush, 0.05f))
     }
 
     // ----------------------------------------------------------------- lifting

@@ -387,7 +387,12 @@ class EditorScreenTest {
         waitFor { library.settings.current.tools.tape.shape == com.example.noteapp.core.tools.TapeShape.FREEHAND }
         assertEquals(editor.state.value.palette.tape, (editor.state.value.tool as com.example.noteapp.core.tools.Tool.Tape).settings)
 
-        compose.onNodeWithText("Show everything under tapes").performClick()
+        // What a closed shape does is asked only of a freehand tape.
+        compose.onNodeWithText("Only the outline").performScrollTo().performClick()
+        waitFor { !library.settings.current.tools.tape.filled }
+        compose.onNodeWithText("Filled").performScrollTo().performClick()
+        waitFor { library.settings.current.tools.tape.filled }
+        compose.onNodeWithText("Show everything under tapes").performScrollTo().performClick()
         waitFor { editor.inkController!!.session.tapes.lifted == tapes.toSet() }
         compose.onNodeWithContentDescription("Cover tape").performClick()
         compose.onNodeWithText("Cover everything again").performClick()

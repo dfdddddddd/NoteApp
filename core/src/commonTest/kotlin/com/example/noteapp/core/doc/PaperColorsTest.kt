@@ -5,6 +5,7 @@ import com.example.noteapp.core.template.addPageFromTemplate
 import com.example.noteapp.core.template.applyTemplate
 import com.example.noteapp.core.testDocument
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -86,5 +87,21 @@ class PaperColorsTest {
         val own = BuiltInTemplates.MEETING_NOTES.copy(background = BackgroundSpec.BLANK.withPaperColor(ArgbColor.BLACK))
         document.applyTemplate(page, own)
         assertEquals(ArgbColor.BLACK, document.state.background(page).paperColor, "a template with a colour brings it")
+    }
+
+    @Test
+    fun aPenWithoutAColourCanBeSeenOnEveryPaperInBothThemes() {
+        fun brightness(color: ArgbColor) = listOf(color.red to 0.2126, color.green to 0.7152, color.blue to 0.0722).sumOf { (part, share) ->
+            val value = part / 255.0
+            share * if (value <= 0.03928) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
+        }
+        fun contrast(a: ArgbColor, b: ArgbColor) = listOf(brightness(a), brightness(b)).sorted().let { (dark, light) -> (light + 0.05) / (dark + 0.05) }
+        for (paper in PaperColors.PRESETS) {
+            val sheet = BackgroundSpec().withPaperColor(paper.color)
+            val (light, dark) = listOf(false, true).map { sheet.resolveColors(darkTheme = it) }
+            assertTrue(contrast(light.unchosenInk, light.paper) >= 4.5, paper.name)
+            // What is written in the dark theme is looked at in the light one too, and printed as there.
+            for (seen in listOf(light, dark)) assertTrue(contrast(dark.unchosenInk, seen.paper) >= 4.5, "${paper.name}: ${contrast(dark.unchosenInk, seen.paper)}")
+        }
     }
 }

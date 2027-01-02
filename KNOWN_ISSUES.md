@@ -799,8 +799,9 @@ are all normal objects, and milestone 8's recognition will read *those*.) Other 
 ### Coloured paper
 
 - **Black ink hardly shows on dark paper.** Ink keeps the colour it was written in, on white paper in
-  the dark theme too. The colour choice says so when the paper is dark, but the pen is not changed.
-  A new note in the dark theme starts with a black pen on dark paper, so its first line cannot be seen.
+  the dark theme too. The colour choice says so when the paper is dark, but a colour someone picked is not changed.
+- **The first pen, until it is given a colour, goes by the paper**: black on light paper, light on dark paper, and blue on
+  white paper that the dark theme only shows dark, because there the ink has to be seen on white too.
 - **Text given a colour by hand keeps it**, so it can be hard to read after the paper is changed.
 - The colours were chosen on a computer screen and have not been seen on a tablet.
 
@@ -1401,7 +1402,9 @@ None of these has been used on a device yet.
   and thumbnails show it covered.
 * **The eraser takes a covered tape and leaves a lifted one**, whose place shows writing to correct. *Erase cover
   tape only* takes both.
-* **A tape does not snap to shapes**, also not a freehand one. [Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#4-cover-tape-snaps-to-shapes).
+* **A closed shape of freehand tape is filled only when it was held still** and became a clean shape. Drawn without
+  holding, it covers just what its line covers.
+* **An earlier version of the app shows a filled tape as its outline**, so what it hides can be seen there. The mark is not lost.
 * **A tape is not a lock.** The words under it are still found by a search, and an earlier version of the
   app, which does not know tape, draws it as an ordinary line.
 * **Erasing part of a dashed line** starts the pattern afresh in each piece that is left.

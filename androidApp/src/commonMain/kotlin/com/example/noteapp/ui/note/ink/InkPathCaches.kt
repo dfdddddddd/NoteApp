@@ -192,6 +192,8 @@ abstract class InkBandCache<B>(
             val render = StrokeSmoother.toRenderStroke(points, brush)
             if (brush.isTape && CoverTapes.isRectangle(points)) {
                 emit(StrokeOutlineBuilder.rectangle(render), 1f, null)
+            } else if (brush.isFilledTape) {
+                emit(StrokeOutlineBuilder.filled(render), 1f, null)
             } else {
                 forEachRenderBandOutline(render = render, brush = brush, emit = emit)
             }
@@ -236,7 +238,11 @@ abstract class InkBandCache<B>(
             val width = brush.sizePoints - 2 * TAPE_BORDER_POINTS
             if (!brush.isTape || width <= 0f) return null
             val render = StrokeSmoother.toRenderStroke(points, brush.copy(sizePoints = width))
-            return if (CoverTapes.isRectangle(points)) StrokeOutlineBuilder.rectangle(render) else StrokeOutlineBuilder.build(render)
+            return when {
+                CoverTapes.isRectangle(points) -> StrokeOutlineBuilder.rectangle(render)
+                brush.filled -> StrokeOutlineBuilder.filled(render)
+                else -> StrokeOutlineBuilder.build(render)
+            }
         }
 
         const val TAPE_BORDER_POINTS: Float = 1.2f

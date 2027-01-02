@@ -260,6 +260,8 @@ class InkCommitter(
 
     internal fun touches(stroke: LoadedStroke, eraser: EraserPath): Boolean {
         if (stroke.brush.isTape && CoverTapes.isRectangle(stroke.points)) return CoverTapes.isMetBy(stroke, eraser)
+        // One that goes in and out again crosses the line, so it is enough to look where it has been.
+        if (stroke.brush.isFilledTape && (0 until eraser.size).any { CoverTapes.isInside(stroke.points, eraser.x[it], eraser.y[it]) }) return true
         val reach = eraser.radiusPoints + stroke.halfWidth
         return stroke.points.anyAlong(reach / 2f) { x, y -> eraser.distanceSquaredTo(x, y) <= reach * reach }
     }

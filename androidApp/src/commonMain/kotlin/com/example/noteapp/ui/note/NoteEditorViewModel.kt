@@ -22,6 +22,7 @@ import com.example.noteapp.core.doc.CanvasMode
 import com.example.noteapp.core.doc.ObjectTypes
 import com.example.noteapp.core.doc.PageNavigation
 import com.example.noteapp.core.doc.PageSize
+import com.example.noteapp.core.doc.PenKind
 import com.example.noteapp.core.doc.RectPt
 import com.example.noteapp.core.doc.ScrollAxis
 import com.example.noteapp.core.doc.TextConflict
@@ -126,6 +127,7 @@ import com.example.noteapp.core.tools.EraserMode
 import com.example.noteapp.core.tools.EraserSettings
 import com.example.noteapp.core.tools.KeyCommand
 import com.example.noteapp.core.tools.StylusButtonAction
+import com.example.noteapp.core.tools.PenPreset
 import com.example.noteapp.core.tools.TapeSettings
 import com.example.noteapp.core.tools.Tool
 import com.example.noteapp.core.tools.ToolPalette
@@ -338,7 +340,12 @@ class NoteEditorViewModel(
         val loading: Boolean = true,
         val message: String? = null,
         val tool: Tool = Tool.Pen(BrushSpec.DEFAULT_BALLPOINT),
+        /** The pens of the whole app, with the one that is in hand here. */
         val palette: ToolPalette = ToolPalette(),
+        /** What a pen nobody gave a colour writes in on the paper in view. See [com.example.noteapp.core.doc.ResolvedBackgroundColors.unchosenInk]. */
+        val unchosenInk: ArgbColor = ArgbColor.BLACK,
+        /** A preset that was just deleted, for as long as that can be taken back. */
+        val deletedPen: DeletedPen? = null,
         val invertPaperInDarkTheme: Boolean = true,
         /** Preference only; the surface falls back on its own if the device cannot honour it. */
         val lowLatencyInk: Boolean = false,
@@ -351,14 +358,20 @@ class NoteEditorViewModel(
         /** Set while an export runs; the screen shows progress and holds editing still. */
         val exportProgress: ExportProgress? = null,
     ) {
-        val activeBrush: BrushSpec get() = (tool as? Tool.Pen)?.brush ?: palette.activePen
+        val activeBrush: BrushSpec get() = (tool as? Tool.Pen)?.brush ?: brushOf(palette.penInHand)
         val isErasing: Boolean get() = tool is Tool.Eraser
         val isSelecting: Boolean get() = tool is Tool.Lasso || tool is Tool.RectangleSelect
         val isTyping: Boolean get() = tool is Tool.Text
         val isTaping: Boolean get() = tool is Tool.Tape
         val eraser: EraserSettings get() = (tool as? Tool.Eraser)?.settings ?: palette.eraser
         val hasSelection: Boolean get() = selectionCount > 0 || selectedObjects > 0
+
+        /** [pen] as it writes on the paper in view. */
+        fun brushOf(pen: PenPreset): BrushSpec = pen.brushOn(unchosenInk)
     }
+
+    /** What it takes to bring a preset back: itself, and its place on the bar if it had one. */
+    data class DeletedPen(val pen: PenPreset, val place: Int?)
 
     /**
      * The low-latency surface could not be created on this device, so drawing has moved to the
@@ -489,6 +502,8 @@ class NoteEditorViewModel(
                 return@launch
             }
             val preferences = settings.current
+            // From here on this note knows its own pen in hand, whatever is taken up in another.
+            val pens = preferences.tools.withTakenUp(preferences.tools.penInHand.id)
             val acquired = MutableStateFlow(false)
             var prepared: PageInkCache? = null
             val result = try {
@@ -552,8 +567,8 @@ class NoteEditorViewModel(
                         committer = committer,
                         pictures = com.example.noteapp.ui.note.ink.InkPictures(),
                     ).apply {
-                        palette = preferences.tools
-                        tool = Tool.Pen(preferences.tools.activePen)
+                        palette = pens
+                        tool = Tool.Pen(pens.penInHand.brushOn(_state.value.unchosenInk))
                         stylusSettings = preferences.stylus
                         fingerAction = preferences.fingerAction
                         stylusSeen = preferences.stylusSeen
@@ -565,8 +580,9 @@ class NoteEditorViewModel(
                     _state.value = UiState(
                         noteId = noteId,
                         loading = false,
-                        tool = Tool.Pen(preferences.tools.activePen),
-                        palette = preferences.tools,
+                        tool = Tool.Pen(pens.penInHand.brushOn(_state.value.unchosenInk)),
+                        unchosenInk = _state.value.unchosenInk,
+                        palette = pens,
                         invertPaperInDarkTheme = preferences.invertPaperInDarkTheme,
                         lowLatencyInk = preferences.lowLatencyInk,
                         // The ruler comes back where it was left, which is what a physical one
@@ -586,6 +602,8 @@ class NoteEditorViewModel(
                             inkController?.stylusSettings = now.stylus
                             inkController?.fingerAction = now.fingerAction
                             _state.update { it.copy(settings = now, invertPaperInDarkTheme = now.invertPaperInDarkTheme, lowLatencyInk = now.lowLatencyInk) }
+                            // As they are by now, which may be later than [now]: a slider here may have moved on.
+                            showPens { mine -> settings.current.tools.copy(inHand = mine) }
                         }
                     }
                     refreshPages()
@@ -612,22 +630,33 @@ class NoteEditorViewModel(
 
     // ----------------------------------------------------------------- tools
 
-    fun selectFavourite(index: Int) {
-        val palette = _state.value.palette
-        val brush = palette.favourites.getOrNull(index)?.brush ?: return
-        val updated = palette.copy(activeFavouriteIndex = index)
-        applyPalette(updated)
-        setTool(Tool.Pen(brush))
+    /** Takes up a preset, or the normal pen. */
+    fun selectPen(id: String) {
+        changePens { it.withTakenUp(id) }
+        selectPen()
     }
 
-    /** Edits the pen in the active favourite slot, so changes stick rather than being one-shot. */
-    fun updateActiveBrush(brush: BrushSpec) {
-        applyPalette(_state.value.palette.withActiveBrush(brush))
-        setTool(Tool.Pen(brush))
+    /** Sets the pen in hand, from its own sheet: a preset too is kept as it is set there. */
+    fun updateActiveBrush(brush: BrushSpec) = editPen { pen ->
+        // The colour it shows may be one the paper gave it, and then nobody has chosen that.
+        pen.withBrush(if (brush.color == _state.value.brushOf(pen).color) brush.copy(color = pen.brush.color) else brush)
     }
+
+    fun setPenColor(color: ArgbColor) = editPen { it.withBrush(it.brush.copy(color = color)).copy(followsPaper = false) }
+
+    /** Another kind of pen in the same place, as it was set when it was last one there. */
+    fun changePenKind(kind: PenKind) = editPen { it.ofKind(kind) }
+
+    fun resetPen() = editPen { it.asUsual() }
+
+    fun namePen(name: String) = editPen { it.copy(name = name.trim().take(PenPreset.MAX_NAME_LENGTH).ifEmpty { null }) }
+
+    fun setPenPicture(picture: Int) = editPen { it.copy(picture = picture) }
+
+    private fun editPen(change: (PenPreset) -> PenPreset) = changePens { it.edited(it.penInHand.id, change) }
 
     /**
-     * The colour picker moved.
+     * The colour picker moved. A preset stays as it is: the normal pen takes the colour, and is in hand.
      *
      * Deliberately does **not** touch the recent colours. Hunting for a colour drags through
      * dozens of them, and recording each one filled the recents with everything the finger passed
@@ -635,42 +664,71 @@ class NoteEditorViewModel(
      * with - see [rememberUsedColor].
      */
     fun chooseColor(color: ArgbColor) {
-        val brush = _state.value.activeBrush.copy(color = color)
-        applyPalette(_state.value.palette.withActiveBrush(brush))
-        setTool(Tool.Pen(brush))
+        changePens { it.withColor(color) }
+        selectPen()
     }
 
-    fun addFavourite(brush: BrushSpec) {
-        applyPalette(_state.value.palette.withFavouriteAdded(brush))
+    /** One of the three size buttons. As with a colour, a preset stays as it is. */
+    fun pickSize(index: Int) {
+        changePens { it.withSizePicked(index) }
+        selectPen()
     }
 
-    fun removeFavourite(id: String) {
-        applyPalette(_state.value.palette.withFavouriteRemoved(id))
+    /** Sets what one of the three size buttons of a kind of pen stands for. The pen in hand [follows] where it wrote in that size. */
+    fun setSize(kind: PenKind, index: Int, points: Float, follows: Boolean) = changePens { pens ->
+        pens.withSize(kind, index, points).let { if (follows && it.activePen.pen == kind) it.withSizePicked(index) else it }
     }
+
+    fun savePenAsNew() = addPen { it.withSavedAsNew() }
+
+    fun addNewPen() = addPen { it.withNewPreset() }
+
+    private fun addPen(add: (ToolPalette) -> ToolPalette) {
+        changePens(add)
+        selectPen()
+        val pens = _state.value.palette
+        if (!pens.isOnBar(pens.penInHand.id)) _state.update { now -> now.copy(message = appText(Res.string.pen_bar_full, ToolPalette.MAX_FAVOURITES)) }
+    }
+
+    fun putPenOnBar(id: String, on: Boolean) = changePens { it.withOnBar(id, on) }
+
+    fun movePen(id: String, by: Int) = changePens { it.withMoved(id, by) }
+
+    fun deletePen(id: String) {
+        val before = _state.value.palette
+        val pen = before.presets.firstOrNull { it.id == id } ?: return
+        changePens { it.withDeleted(id) }
+        if (_state.value.palette.find(id) == null) _state.update { now -> now.copy(deletedPen = DeletedPen(pen, before.placeOf(id))) }
+    }
+
+    fun restoreDeletedPen() {
+        val gone = _state.value.deletedPen ?: return
+        changePens { it.withRestored(gone.pen, gone.place).withTakenUp(gone.pen.id) }
+        forgetDeletedPen()
+    }
+
+    fun forgetDeletedPen() = _state.update { now -> now.copy(deletedPen = null) }
 
     /** Back to the pen the user last had, for the `P` key and the stylus "last pen" action. */
-    fun selectPen() {
-        setTool(Tool.Pen(_state.value.palette.activePen))
+    fun selectPen() = setTool(Tool.Pen(_state.value.run { brushOf(palette.penInHand) }))
+
+    /** Told what the paper in view looks like, which decides what a pen without a colour of its own writes in. */
+    fun setUnchosenInk(color: ArgbColor) {
+        if (_state.value.unchosenInk == color) return
+        _state.update { now -> now.copy(unchosenInk = color) }
+        if (_state.value.tool is Tool.Pen) selectPen()
     }
 
     fun selectEraser(mode: EraserMode? = null) {
-        val base = _state.value.palette.eraser
-        val settings = if (mode == null) base else base.copy(mode = mode)
-        applyPalette(_state.value.palette.copy(eraser = settings))
-        setTool(Tool.Eraser(settings))
+        if (mode != null) changePens { it.copy(eraser = it.eraser.copy(mode = mode)) }
+        setTool(Tool.Eraser(_state.value.palette.eraser))
     }
 
-    fun updateEraser(settings: EraserSettings) {
-        applyPalette(_state.value.palette.copy(eraser = settings))
-        if (_state.value.isErasing) setTool(Tool.Eraser(settings))
-    }
+    fun updateEraser(settings: EraserSettings) = changePens { it.copy(eraser = settings) }
 
     fun selectTape() = setTool(Tool.Tape(_state.value.palette.tape))
 
-    fun updateTape(settings: TapeSettings) {
-        applyPalette(_state.value.palette.copy(tape = settings))
-        if (_state.value.isTaping) setTool(Tool.Tape(settings))
-    }
+    fun updateTape(settings: TapeSettings) = changePens { it.copy(tape = settings) }
 
     /** Shows what every tape in the note hides, or hides it all again. */
     fun showUnderTapes(shown: Boolean) {
@@ -683,7 +741,7 @@ class NoteEditorViewModel(
     /** Switches between the last pen and the eraser, the stylus double-click default. */
     fun togglePenEraser() {
         if (_state.value.isErasing) {
-            setTool(Tool.Pen(_state.value.palette.activePen))
+            selectPen()
         } else {
             selectEraser()
         }
@@ -941,9 +999,7 @@ class NoteEditorViewModel(
     }
 
     private fun persistRuler(ruler: RulerState) {
-        viewModelScope.launch {
-            withContext(ioDispatcher) { settings.update { it.copy(ruler = ruler) } }
-        }
+        keep { it.copy(ruler = ruler) }
         _state.update { now -> now.copy(settings = now.settings.copy(ruler = ruler)) }
     }
 
@@ -961,9 +1017,7 @@ class NoteEditorViewModel(
         val action = com.example.noteapp.core.tools.fingerActionFor(draws)
         inkController?.fingerAction = action
         _state.update { now -> now.copy(settings = now.settings.copy(fingerAction = action)) }
-        viewModelScope.launch {
-            withContext(ioDispatcher) { settings.update { it.copy(fingerAction = action) } }
-        }
+        keep { it.copy(fingerAction = action) }
     }
 
     fun setShapeSnapEnabled(enabled: Boolean) = updateSettings { it.copy(shapeSnapEnabled = enabled) }
@@ -971,17 +1025,13 @@ class NoteEditorViewModel(
     /** A setting changed from a tool's own sheet: at once in this note, and kept. */
     fun updateSettings(change: (AppSettings) -> AppSettings) {
         _state.update { now -> now.copy(settings = change(now.settings)) }
-        viewModelScope.launch {
-            withContext(ioDispatcher) { settings.update(change) }
-        }
+        keep(change)
     }
 
     /** Whether the lasso has to go round a thing or only touch it, from the lasso's own sheet. */
     fun setSelectionCoverage(coverage: SelectionCoverage) {
         _state.update { now -> now.copy(settings = now.settings.copy(selectionCoverage = coverage)) }
-        viewModelScope.launch {
-            withContext(ioDispatcher) { settings.update { it.copy(selectionCoverage = coverage) } }
-        }
+        keep { it.copy(selectionCoverage = coverage) }
     }
 
     // ----------------------------------------------------------------- canvas mode
@@ -1006,21 +1056,44 @@ class NoteEditorViewModel(
         _state.update { now -> now.copy(tool = tool) }
     }
 
-    private fun applyPalette(palette: ToolPalette) {
-        inkController?.palette = palette
-        _state.update { now -> now.copy(palette = palette) }
-        // Tool choices are preferences, so they outlive the note; the write is off the main thread.
-        viewModelScope.launch {
-            withContext(ioDispatcher) { settings.update { it.copy(tools = palette) } }
+    /**
+     * Changes the pens, the eraser or the tape for the whole app. [change] is given them as they are now, with
+     * the pen that is in hand here, and touches only what is to be different: a note that came with a copy of
+     * its own once put back what had been set in another.
+     */
+    private fun changePens(change: (ToolPalette) -> ToolPalette) {
+        val hand = _state.value.palette.penInHand.id
+        val changed = keep { it.copy(tools = change(it.tools.copy(inHand = hand))) }.tools
+        showPens { mine -> changed.copy(inHand = if (changed.inHand == hand) mine else changed.inHand) }
+    }
+
+    /** Has this note use [pens], which are given the pen in hand here, and its tool be what they say. */
+    private fun showPens(pens: (inHand: String) -> ToolPalette) {
+        _state.update { now -> now.copy(palette = pens(now.palette.penInHand.id)) }
+        val now = _state.value
+        inkController?.palette = now.palette
+        when (now.tool) {
+            is Tool.Pen -> selectPen()
+            is Tool.Eraser -> setTool(Tool.Eraser(now.palette.eraser))
+            is Tool.Tape -> selectTape()
+            else -> Unit
         }
+    }
+
+    /**
+     * Changes the settings at once and writes them off the main thread. They outlive the note, so the writing
+     * does not stop with it.
+     */
+    private fun keep(change: (AppSettings) -> AppSettings): AppSettings {
+        val now = settings.change(change)
+        teardownScope.launch(ioDispatcher) { settings.save() }
+        return now
     }
 
     private fun rememberStylusSeen() {
         // Under AUTO this is the moment a finger stops drawing: the toggle has to show it.
         _state.update { now -> now.copy(settings = now.settings.copy(stylusSeen = true)) }
-        viewModelScope.launch {
-            withContext(ioDispatcher) { settings.update { it.copy(stylusSeen = true) } }
-        }
+        keep { it.copy(stylusSeen = true) }
     }
 
     /**
@@ -1036,7 +1109,7 @@ class NoteEditorViewModel(
             StylusButtonAction.UNDO -> undo()
             StylusButtonAction.REDO -> redo()
             StylusButtonAction.TOGGLE_PEN_ERASER -> togglePenEraser()
-            StylusButtonAction.LAST_PEN -> setTool(Tool.Pen(_state.value.palette.activePen))
+            StylusButtonAction.LAST_PEN -> selectPen()
             // Once more, and it is the pen again.
             StylusButtonAction.LASSO -> if (_state.value.tool == Tool.Lasso) selectPen() else selectLasso()
             else -> Unit
@@ -1635,9 +1708,8 @@ class NoteEditorViewModel(
      */
     private fun rememberUsedColor() {
         val pen = _state.value.tool as? Tool.Pen ?: return
-        val palette = _state.value.palette
-        if (palette.recentColors.firstOrNull()?.packed == pen.brush.color.packed) return
-        applyPalette(palette.withRecentColor(pen.brush.color))
+        if (_state.value.palette.recentColors.firstOrNull()?.packed == pen.brush.color.packed) return
+        changePens { it.withRecentColor(pen.brush.color) }
     }
 
     // ----------------------------------------------------------------- typed text

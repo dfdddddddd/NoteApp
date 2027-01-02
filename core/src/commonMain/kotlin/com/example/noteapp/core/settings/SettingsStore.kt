@@ -9,6 +9,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.updateAndGet
 import com.example.noteapp.core.common.withNoteLock
 import okio.FileSystem
 import okio.IOException
@@ -29,10 +30,12 @@ class SettingsStore(
     private val fileSystem: FileSystem,
     private val path: Path,
     private val random: Random = Random.Default,
-    /** Two settings changed one right after the other are changed on two threads; each has to see the other's. */
+    /** Settings are written from several threads, and one file is written at a time. */
     private val lock: NoteLock = NoOpNoteLock,
 ) {
     private val state = MutableStateFlow(AppSettings())
+    /** What was written last. Before anything is read these are nobody's settings, and not to be written. Only with [lock]. */
+    private var written: AppSettings = state.value
 
     val settings: StateFlow<AppSettings> = state.asStateFlow()
 
@@ -63,17 +66,26 @@ class SettingsStore(
             loaded
         }
         state.value = ensured
+        written = ensured
         return ensured
     }
 
-    fun update(transform: (AppSettings) -> AppSettings): AppSettings = lock.withNoteLock {
-        val updated = transform(state.value)
-        if (updated != state.value) {
-            // Shown first: whoever pressed the switch need not wait for the storage.
-            state.value = updated
-            write(updated)
-        }
-        updated
+    /** Changes the settings and writes them. */
+    fun update(transform: (AppSettings) -> AppSettings): AppSettings = change(transform).also { save() }
+
+    /**
+     * Changes the settings for the whole app at once, and leaves the writing to a [save] on another thread.
+     * [transform] is given them as they are now, and may be asked again when another change came between.
+     */
+    fun change(transform: (AppSettings) -> AppSettings): AppSettings = state.updateAndGet(transform)
+
+    /**
+     * Writes the settings as they are by now, if they are not written yet. So however many of these run at
+     * once, and in whatever order, the last one leaves what was set last.
+     */
+    fun save() = lock.withNoteLock {
+        val now = state.value
+        if (now != written && write(now)) written = now
     }
 
     /** The identity this install writes operations under. Available after [load]. */
@@ -82,14 +94,16 @@ class SettingsStore(
     }.actorId!!
 
     /** With no room left the choice holds until the app is closed, and is written with the next one. That is no reason to end the app. */
-    private fun write(settings: AppSettings) = try {
+    private fun write(settings: AppSettings): Boolean = try {
         path.parent?.let { fileSystem.createDirectories(it) }
         val temporary = checkNotNull(path.parent) / "${path.name}.tmp"
         fileSystem.write(temporary) {
             writeUtf8(NoteJsonPretty.encodeToString(AppSettings.serializer(), settings))
         }
         fileSystem.atomicMove(temporary, path)
+        true
     } catch (_: IOException) {
+        false
     }
 
     companion object {

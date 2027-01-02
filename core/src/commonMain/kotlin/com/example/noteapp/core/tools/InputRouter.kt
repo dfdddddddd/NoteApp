@@ -119,7 +119,7 @@ object InputRouter {
 
         StylusButtonAction.HIGHLIGHTER ->
             PointerIntent.Draw(
-                palette.favourites
+                palette.presets
                     .map { it.brush }
                     .firstOrNull { it.drawsBeneathInk }
                     ?: BrushSpec.DEFAULT_HIGHLIGHTER,

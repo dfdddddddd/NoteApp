@@ -77,8 +77,7 @@ object LevelOfDetail {
 
     fun detailFor(stroke: LoadedStroke, scale: Float): Detail =
         detailFor(stroke.bounds, stroke.halfWidth * 2f, scale).let { detail ->
-            // The centre line stroked whole would close the gaps of a dashed one.
-            if (detail == Detail.HAIRLINE && LineDasher.isVisibleAt(stroke.brush, scale)) Detail.FULL else detail
+            if (detail == Detail.HAIRLINE && isMoreThanItsLine(stroke.brush, scale)) Detail.FULL else detail
         }
 
     /**
@@ -89,8 +88,11 @@ object LevelOfDetail {
      */
     fun detailInProgress(points: StrokePoints, brush: BrushSpec, scale: Float): Detail {
         val isThin = StrokeSplitter.maxHalfWidth(points, brush.sizePoints) * 2f * scale < HAIRLINE_WIDTH_PX
-        return if (isThin && !LineDasher.isVisibleAt(brush, scale)) Detail.HAIRLINE else Detail.FULL
+        return if (isThin && !isMoreThanItsLine(brush, scale)) Detail.HAIRLINE else Detail.FULL
     }
+
+    /** The centre line stroked whole would close the gaps of a dashed line, and leave a filled tape empty. */
+    private fun isMoreThanItsLine(brush: BrushSpec, scale: Float) = brush.isFilledTape || LineDasher.isVisibleAt(brush, scale)
 
     /** Simplification tolerance in points for the given zoom. */
     fun toleranceFor(scale: Float): Float =

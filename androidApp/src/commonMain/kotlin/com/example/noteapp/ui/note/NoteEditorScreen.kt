@@ -351,6 +351,11 @@ fun NoteEditorScreen(
             viewModel.dismissMessage()
         }
     }
+    LaunchedEffect(state.deletedPen) {
+        if (state.deletedPen == null) return@LaunchedEffect
+        val answer = snackbarHostState.showSnackbar(appText(Res.string.pen_deleted), appText(Res.string.action_undo), duration = androidx.compose.material3.SnackbarDuration.Long)
+        if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) viewModel.restoreDeletedPen() else viewModel.forgetDeletedPen()
+    }
     LaunchedEffect(state.recoveredTransactions) {
         if (state.recoveredTransactions > 0) {
             snackbarHostState.showSnackbar(
@@ -387,6 +392,11 @@ fun NoteEditorScreen(
     // Pushed back so that something outside this screen can act on the current page: the toolbar
     // is one bar for the window now, and "clear this page" is asked from there.
     LaunchedEffect(currentPage?.id) { viewModel.setCurrentPage(currentPage?.id) }
+
+    // So is what a pen without a colour of its own has to write in to be seen on that page.
+    val isDarkPaper = com.example.noteapp.ui.theme.LocalIsDarkTheme.current
+    val unchosenInk = currentPage?.background?.resolveColors(darkTheme = isDarkPaper, invertPaperPreference = state.invertPaperInDarkTheme)?.unchosenInk
+    LaunchedEffect(unchosenInk) { unchosenInk?.let(viewModel::setUnchosenInk) }
 
     // A recording goes on the page being looked at, in the middle of what can be seen of it: from
     // there it is moved, resized and locked like a picture.

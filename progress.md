@@ -601,6 +601,44 @@ _Last updated 1 January 2027. Branch `claude/project-thread-w2mzly`._
 **Planned, not begun:** [docs/milestones/M9c-pens-zoom-colours-plan.md](docs/milestones/M9c-pens-zoom-colours-plan.md). Eight things asked for after using the app on an iPad. All are in the code
 that iPad and Android share. Pen settings that get lost and the colour of recordings come first, as they are faults.
 
+## Pens: settings, presets, sizes, pictures and tape
+
+_Last updated 1 January 2027. Branch `claude/project-thread-t6bob0`. Parts 1, 4, 5, 7 and 8 of the [plan](docs/milestones/M9c-pens-zoom-colours-plan.md)._
+
+This comes after the section above, and the first pen being black on dark paper, named under the iPad, is mended here.
+
+**Done**
+
+- **Pen settings stay as they were set.** There is one set of pens for the whole app, so another open note no longer puts old ones back. Each pen remembers the settings of every kind it has been. Saves are made in order. *Back to usual settings* is in the pen's sheet.
+- **The first pen can be seen.** Until it is given a colour it goes by the paper: black on light, light on dark, blue on white paper in the dark theme. A colour someone picked is never changed.
+- **Presets.** A button shows all of them, any number, and up to 20 are on the bar. Each has a name and a picture. They are saved from the pen in hand, put in another order, and deleted with a way back.
+- **A normal pen and three size buttons.** The normal pen stands first on the bar. A tap on a size button changes the size, holding it sets what the button stands for.
+- **35 pictures**, five for each kind of pen, drawn in the preset's colour with the tip up.
+- **Cover tape snaps to shapes.** With a freehand tape, hold still at the end as with a pen. A strip becomes straight with square ends, a closed shape becomes a clean one and covers everything in it, or only its outline if that is chosen in the tape's sheet. A filled tape is tapped, picked and erased anywhere inside.
+
+**Tested, by automatic tests on a computer**
+
+- The core's tests: all 2605 passed. The Android app's tests: 1275 ran and 2 failed, both because of very large text (names in the list of all presets were cut, and a check looked at a button scrolled out of sight). Both are mended, and those tests and the ones beside them passed when run again.
+- The tests of pen settings were run against the old code first, where 4 of 5 failed. That quick changes of a slider are saved in the right order is tested on the settings alone, because the fault itself could not be made to happen in a test.
+- Snapping of tape: strips at an angle, circles, rectangles, arrows, lifting, each of the three ways of erasing, moving, turning, resizing, and opening the note again. Filled and lifted tape is also looked at pixel by pixel in the low-latency ink of Android.
+- The tests of the Windows and Linux app: all 70 passed, two of them only once there was a screen for them to open a window on.
+- The iPad version and the shrunk Android version compile. Neither was run.
+
+**Still to test, on a real iPad and a real Android tablet**
+
+- All of it. No pen or finger has touched this yet, and it was not tried in the simulated iPad either.
+- How the pictures look at their real size, and whether the bar is easy to hit with 20 pens on it.
+- Holding still at the end of a tape with the Pencil and the S Pen, above all with a narrow tape.
+- A large filled tape in a long note, for speed.
+- Two devices with different versions of the app.
+
+**Not working, or not there**
+
+- An earlier version of the app shows a filled tape only as its outline, so what is under it can be seen there. It does not lose the mark.
+- A closed shape drawn without holding still is not filled.
+- Presets are kept on each device and do not go to another one.
+- Not begun: the zoom lock, the colour of recordings, a colour for the app's text.
+
 ## The iPad, tried in a simulator
 
 _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._

@@ -181,6 +181,8 @@ data class BrushSpec(
     val smoothing: Float = 0.3f,
     /** Dashes or dots, or null for an ordinary line. */
     val line: LinePattern? = null,
+    /** Of a cover tape that goes round a closed shape: whether all that is in the shape is covered too. */
+    val filled: Boolean = false,
 ) {
     /** This brush making marks [factor] times as big: its width, and what its line is broken into. */
     fun scaledBy(factor: Float): BrushSpec =
@@ -192,6 +194,9 @@ data class BrushSpec(
     val textured: Boolean get() = pen.textured
 
     val isTape: Boolean get() = pen.coversInk
+
+    /** Whether this covers what is inside its line and not only what is under it. */
+    val isFilledTape: Boolean get() = isTape && filled
 
     /** Effective opacity, combining the pen's own and the colour's alpha. */
     val effectiveOpacity: Float get() = (opacity.coerceIn(0f, 1f)) * (color.alpha / 255f)
