@@ -34,6 +34,8 @@ data class Viewport(
      * unclamped multiply would be easy to write and hard to notice.
      */
     val limits: ZoomLimits = ZoomLimits.PAGES,
+    /** The zoom stays as it is, whatever asks for another. What only moves the paper still does. */
+    val zoomLocked: Boolean = false,
 ) {
     init {
         require(scale > 0f) { "scale must be positive, was $scale" }
@@ -69,7 +71,10 @@ data class Viewport(
     fun withLimits(limits: ZoomLimits): Viewport =
         copy(scale = limits.clamp(scale), limits = limits)
 
-    fun withScale(newScale: Float): Viewport = copy(scale = limits.clamp(newScale))
+    fun withScale(newScale: Float): Viewport = copy(scale = allowed(newScale))
+
+    /** The nearest to [wanted] that this may be zoomed to. */
+    fun allowed(wanted: Float): Float = if (zoomLocked) scale else limits.clamp(wanted)
 
     fun translatedBy(dxPx: Float, dyPx: Float): Viewport =
         copy(offsetXPx = offsetXPx + dxPx, offsetYPx = offsetYPx + dyPx)
@@ -81,7 +86,7 @@ data class Viewport(
      * like scrubbing a slider.
      */
     fun zoomedAbout(focusXPx: Float, focusYPx: Float, factor: Float): Viewport {
-        val target = limits.clamp(scale * factor)
+        val target = allowed(scale * factor)
         val applied = target / scale
         return copy(
             scale = target,

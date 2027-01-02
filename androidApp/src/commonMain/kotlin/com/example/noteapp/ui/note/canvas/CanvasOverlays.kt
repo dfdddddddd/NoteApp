@@ -57,6 +57,7 @@ import com.example.noteapp.language.appText
 import com.example.noteapp.resources.*
 import com.example.noteapp.resources.Res
 import com.example.noteapp.ui.components.AppIcon
+import com.example.noteapp.ui.components.IconAction
 import com.example.noteapp.ui.note.PageSurface
 import com.example.noteapp.ui.theme.appColors
 import org.jetbrains.compose.resources.painterResource
@@ -186,7 +187,7 @@ fun ZoomControls(
                         )
                     }
                 },
-                enabled = viewport.scale > viewport.limits.min,
+                enabled = !viewport.zoomLocked && viewport.scale > viewport.limits.min,
             ) {
                 // A minus against the plus beside it. A downward chevron reads as "collapse".
             Icon(
@@ -205,9 +206,15 @@ fun ZoomControls(
                         )
                     }
                 },
+                enabled = !viewport.zoomLocked,
             ) {
                 Text("${viewport.percent}%", style = MaterialTheme.typography.labelMedium)
             }
+            IconAction(
+                if (viewport.zoomLocked) Res.drawable.ic_lock else Res.drawable.ic_lock_open,
+                stringResource(Res.string.zoom_lock),
+                { viewportState.lockZoom(!viewport.zoomLocked) }, active = viewport.zoomLocked,
+            )
             IconButton(
                 onClick = {
                     viewportState.apply(layout) {
@@ -219,7 +226,7 @@ fun ZoomControls(
                         )
                     }
                 },
-                enabled = viewport.scale < viewport.limits.max,
+                enabled = !viewport.zoomLocked && viewport.scale < viewport.limits.max,
             ) {
                 AppIcon(Res.drawable.ic_add, stringResource(Res.string.zoom_in), tint = androidx.compose.material3.LocalContentColor.current)
             }
@@ -233,6 +240,7 @@ fun ZoomControls(
                         )
                     }
                 },
+                enabled = !viewport.zoomLocked,
             ) {
                 Text(stringResource(Res.string.zoom_fit), style = MaterialTheme.typography.labelMedium)
             }

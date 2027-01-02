@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
                 themeMode = current.themeMode,
                 dynamicColor = current.dynamicColor,
                 density = current.uiDensity,
+                textColor = current.textColor,
             ) {
                 AppRoot(
                     pendingImport = pendingImport.value,

@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-State in January 2027, with milestones 1 to 14 built except for parts of 9c and all of 11b. Grouped by whether something is a gap, a
+State in January 2027, with milestones 1 to 14 built except for 11b. Grouped by whether something is a gap, a
 deliberate deferral, or simply not measured.
 
 **What has been used on real devices:** the app on an Android tablet, an iPad and a Windows computer, the watch app, Google Drive
@@ -82,7 +82,6 @@ What remains open:
 
 | Missing | Arrives in |
 |---|---|
-| A zoom lock, a recording's colour that leaves its player alone, a colour for the app's text | 9c |
 | Reading handwriting on the iPad | 11b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
 
@@ -1264,8 +1263,6 @@ Fuller list, with reasons, in [the record](docs/milestones/M8-recognition-search
 * **A stroke's own `startTimeMillis` is not a wall clock** (it is the touch screen's, restarting at
   boot) despite an older comment saying it would place strokes in a recording. Audio sync uses a mark
   on the stroke instead, so recordings made before milestone 8 have nothing to sync.
-* **The colour given to a recording also colours its player**, with the buttons in it.
-  [Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#2-the-colour-of-a-recording-colours-only-the-recording) to stop.
 * **A recording on a page is not in exports** - a PDF or picture of the page leaves it out, since it
   could not be played there. It is drawn on the page and in the page previews.
 

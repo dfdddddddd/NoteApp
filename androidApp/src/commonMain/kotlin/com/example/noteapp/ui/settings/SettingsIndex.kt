@@ -36,6 +36,7 @@ val SETTING_ENTRIES: List<SettingEntry> = listOf(
     SettingEntry(SettingsSection.LOOK, Res.string.settings_language, Res.string.words_language),
     SettingEntry(SettingsSection.LOOK, Res.string.settings_theme, Res.string.words_theme),
     SettingEntry(SettingsSection.LOOK, Res.string.settings_dynamic_colour, Res.string.words_wallpaper),
+    SettingEntry(SettingsSection.LOOK, Res.string.settings_text_colour, Res.string.words_text_colour),
     SettingEntry(SettingsSection.LOOK, Res.string.settings_density, Res.string.words_compact),
     SettingEntry(SettingsSection.LOOK, Res.string.settings_invert_paper, Res.string.words_darken),
     SettingEntry(SettingsSection.LOOK, Res.string.settings_fullscreen, Res.string.words_fullscreen),

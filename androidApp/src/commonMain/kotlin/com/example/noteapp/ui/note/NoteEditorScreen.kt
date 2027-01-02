@@ -260,14 +260,7 @@ fun NoteEditorScreen(
     LaunchedEffect(state.noteId, restoreView) {
         val anchor = restoreView ?: return@LaunchedEffect
         snapshotFlow { viewportState.isReady }.first { it }
-        viewportState.apply(state.layout) { current ->
-            Viewport(scale = anchor.scale, limits = current.limits).centredOn(
-                anchor.centreX,
-                anchor.centreY,
-                viewportState.widthPx,
-                viewportState.heightPx,
-            )
-        }
+        viewportState.restore(anchor, state.layout)
     }
 
     // And reports where it is being looked at, so the session can remember it. Debounced: a pan
@@ -827,7 +820,8 @@ fun NoteEditorScreen(
                     numbers = previews.pageNumbers,
                     onSelect = { index ->
                         viewportState.apply(state.layout) {
-                            CanvasNavigation.fitPage(
+                            CanvasNavigation.goToPage(
+                                it,
                                 state.layout,
                                 index,
                                 viewportState.widthPx,
@@ -881,7 +875,7 @@ fun NoteEditorScreen(
                     revision = state.documentRevision to state.textCaretRevision,
                     wordsOn = viewModel.finder::wordsOn,
                     onGoTo = { index ->
-                        viewportState.apply(state.layout) { CanvasNavigation.fitPage(state.layout, index, viewportState.widthPx, viewportState.heightPx) }
+                        viewportState.apply(state.layout) { CanvasNavigation.goToPage(it, state.layout, index, viewportState.widthPx, viewportState.heightPx) }
                     },
                 )
 

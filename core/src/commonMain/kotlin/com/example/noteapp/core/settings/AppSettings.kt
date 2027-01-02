@@ -1,5 +1,6 @@
 package com.example.noteapp.core.settings
 
+import com.example.noteapp.core.doc.ArgbColor
 import com.example.noteapp.core.common.ActorId
 import com.example.noteapp.core.doc.BackgroundSpec
 import com.example.noteapp.core.doc.CanvasMode
@@ -48,6 +49,8 @@ data class AppSettings(
     // --- appearance (section 12) ---
     val themeMode: ThemeMode = ThemeMode.FOLLOW_SYSTEM,
     val dynamicColor: Boolean = true,
+    /** What the app's own words are written in, as it was picked. Null for the theme's own. */
+    val textColor: ArgbColor? = null,
     val uiDensity: UiDensity = UiDensity.COMFORTABLE,
     /** Invert paper and ruling in dark themes while leaving ink colours alone. */
     val invertPaperInDarkTheme: Boolean = true,

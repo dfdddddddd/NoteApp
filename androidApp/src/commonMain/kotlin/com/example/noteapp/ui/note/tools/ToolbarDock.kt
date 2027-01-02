@@ -140,7 +140,9 @@ fun ToolbarDock(
         val takenY = if (bar == null) 0 else if (settings.position == ToolbarPosition.TOP || settings.position == ToolbarPosition.BOTTOM) TOOLBAR_THICKNESS.roundToPx() else 0
         // It keeps the room it had until it is let go: the page is not to be laid out at every step of the finger.
         val pagePlaceable = page.measure(Constraints.fixed((width - takenX).coerceAtLeast(0), (height - takenY).coerceAtLeast(0)))
-        val spareX = (width - barPlaceable.width).coerceAtLeast(0); val spareY = (height - barPlaceable.height).coerceAtLeast(0)
+        // A standing one that is let go stays above the zoom bar, which it would cover the middle of.
+        val kept = if (isLoose && isUpright && finger == null) ZOOM_BAR_ROOM.roundToPx() else 0
+        val spareX = (width - barPlaceable.width).coerceAtLeast(0); val spareY = (height - barPlaceable.height - kept).coerceAtLeast(0)
         layout(width, height) {
             pagePlaceable.place(if (settings.position == ToolbarPosition.LEFT) takenX else 0, if (settings.position == ToolbarPosition.TOP) takenY else 0)
             val at = finger ?: Offset(settings.x * width, settings.y * height)
@@ -175,3 +177,6 @@ private val SNAP = 52.dp
 private val LOOSE_LENGTH = 268.dp
 private val LOOSE_LENGTH_LARGE = 520.dp
 private val LARGE = 560.dp
+
+/** The zoom bar at the bottom of the page, with its margins. */
+private val ZOOM_BAR_ROOM = 76.dp

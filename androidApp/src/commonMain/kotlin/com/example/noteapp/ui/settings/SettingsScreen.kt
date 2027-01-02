@@ -296,6 +296,8 @@ internal fun ColumnScope.SectionContent(
                 )
             }
             RowLine()
+            TextColourRow(settings.textColor) { colour -> update { it.copy(textColor = colour) } }
+            RowLine()
             SwitchRow(
                 stringResource(Res.string.settings_density), settings.uiDensity == UiDensity.COMPACT,
                 { compact -> update { it.copy(uiDensity = if (compact) UiDensity.COMPACT else UiDensity.COMFORTABLE) } },

@@ -123,6 +123,30 @@ object CanvasNavigation {
     }
 
     /**
+     * Goes to a page: [fitPage], or with the zoom locked the top of the page at the size it has, and as far to
+     * the side as the last page was looked at.
+     */
+    fun goToPage(viewport: Viewport, layout: CanvasLayout, pageIndex: Int, viewWidthPx: Float, viewHeightPx: Float): Viewport {
+        val page = layout.pageAt(pageIndex)
+        if (!viewport.zoomLocked || page == null) return fitPage(layout, pageIndex, viewWidthPx, viewHeightPx)
+        val from = layout.pageNearestTo(viewport.visiblePageRect(viewWidthPx, viewHeightPx)) ?: page
+        val moved = viewport.copy(
+            offsetXPx = viewport.offsetXPx + (from.rect.left - page.rect.left) * viewport.scale,
+            offsetYPx = FIT_MARGIN_PX - page.rect.top * viewport.scale,
+        )
+        return clamp(heldTo(moved, page.rect, viewWidthPx, viewHeightPx), layout, viewWidthPx, viewHeightPx)
+    }
+
+    /** Moves the view no further than it takes to have nothing but [rect] in it, or all of it in the middle. */
+    private fun heldTo(viewport: Viewport, rect: RectPt, viewWidthPx: Float, viewHeightPx: Float): Viewport {
+        val margin = FIT_MARGIN_PX / viewport.scale
+        return viewport.copy(
+            offsetXPx = clampAxis(viewport.offsetXPx, viewport.scale, rect.left - margin, rect.right + margin, viewWidthPx),
+            offsetYPx = clampAxis(viewport.offsetYPx, viewport.scale, rect.top - margin, rect.bottom + margin, viewHeightPx),
+        )
+    }
+
+    /**
      * Moves the view so that [rect] is comfortably in it, or returns null when it already is. The zoom
      * stays unless the rectangle would not fit. [topInsetPx] is what a bar covers at the top.
      */
@@ -131,7 +155,7 @@ object CanvasNavigation {
         val on = viewport.toScreenRect(rect)
         if (on.left >= margin && on.right <= viewWidthPx - margin && on.top >= topInsetPx + margin && on.bottom <= viewHeightPx - margin) return null
         val room = viewWidthPx - 2 * margin
-        val scale = if (rect.width * viewport.scale <= room) viewport.scale else viewport.limits.clamp(room / rect.width)
+        val scale = if (rect.width * viewport.scale <= room) viewport.scale else viewport.allowed(room / rect.width)
         val moved = viewport.copy(scale = scale).centredOn(
             pageX = (rect.left + rect.right) / 2f,
             pageY = (rect.top + rect.bottom) / 2f - topInsetPx / 2f / scale,
@@ -259,6 +283,8 @@ object CanvasNavigation {
         if (layout.navigation != PageNavigation.ONE_PAGE_AT_A_TIME) return null
         val visible = viewport.visiblePageRect(viewWidthPx, viewHeightPx)
         val page = layout.pageNearestTo(visible) ?: return null
+        // Locked, a page may be larger than the screen, and then any part of it is a place to rest.
+        if (viewport.zoomLocked) return clamp(heldTo(viewport, page.rect, viewWidthPx, viewHeightPx), layout, viewWidthPx, viewHeightPx)
         return fitPage(layout, page.index, viewWidthPx, viewHeightPx)
     }
 
@@ -274,7 +300,7 @@ object CanvasNavigation {
         val current = layout.pageNearestTo(visible) ?: return null
         val target = current.index + delta
         if (target !in layout.pages.indices) return null
-        return fitPage(layout, target, viewWidthPx, viewHeightPx)
+        return goToPage(viewport, layout, target, viewWidthPx, viewHeightPx)
     }
 
     /** A sensible viewport for a note that has just been opened. */
