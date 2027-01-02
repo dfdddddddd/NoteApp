@@ -28,11 +28,10 @@ import kotlin.math.sin
  * the master, and colours and fonts from the theme behind the master. Most of what is here is looking
  * things up along that way: the first that says something is right.
  *
- * Read are text, pictures, shapes, lines, groups, tables and SmartArt (of which the file keeps a drawing). A
- * chart is only numbers with a kind; an empty frame stands in its place. Nothing moves, and
- * everything that would appear on a click is there.
+ * Read are text, pictures, shapes, lines, groups, tables, SmartArt (of which the file keeps a drawing) and charts,
+ * which [SlideChart] draws from their numbers. Nothing moves, and everything that would appear on a click is there.
  */
-class PptxReader private constructor(private val file: OfficePackage) {
+class PptxReader private constructor(private val file: OfficePackage, private val numbers: NumberLook) {
     private val main = file.main()
     private val relations = file.relationsOf(main)
     private val book = file.xml(main)?.takeIf { it.name == "presentation" } ?: throw OfficeException(OfficeProblem.NOT_THIS_KIND, "no presentation")
@@ -255,6 +254,7 @@ class PptxReader private constructor(private val file: OfficePackage) {
                     return
                 }
             }
+            if (data.child("chart")?.relation("id")?.let(context.relations::get)?.let { chart(it.target, at, context, into) } == true) return
             // Something of another program, a table of Excel for one: the file has a picture of it.
             val shown = data.find("pic") ?: data.find("AlternateContent")
             if (shown != null) {
@@ -264,6 +264,39 @@ class PptxReader private constructor(private val file: OfficePackage) {
             }
             gaps = true
             into += SlideShape(at.box, at.degrees, outline = SlideOutlines.of("rect", at.box.width, at.box.height), fill = SlideFill.Solid(ArgbColor.of(0xFF, 0xF2, 0xF2, 0xF2)), line = SlideLine(ArgbColor.of(0xFF, 0xBF, 0xBF, 0xBF), 1f, dashed = true))
+        }
+
+        /** Draws the chart kept in [part] where its frame is [at], or says that it cannot. */
+        private fun chart(part: String, at: Placed, context: Context, into: MutableList<SlideShape>): Boolean {
+            val node = file.xml(part) ?: return false
+            val relations = file.relationsOf(part)
+            // One that came from another presentation brings the colours it had there.
+            val theme = relations.values.firstOrNull { it.type == "themeOverride" }?.let { file.xml(it.target) }
+                ?.let { own -> Theme(XmlNode("theme", emptyMap()).apply { children += XmlNode("themeElements", emptyMap()).also { it.children += own.children } }) }
+                ?.takeIf { it.colors.isNotEmpty() } ?: context.theme
+            val inside = Context(theme, node.child("clrMapOvr")?.attributes?.takeIf { it.isNotEmpty() } ?: context.map, relations)
+            val look = object : ChartLook {
+                override fun named(color: String) = named(color, inside)
+                override fun fill(node: XmlNode) = fillOf(node, inside)
+                override fun line(node: XmlNode) = lineOf(listOf(node), null, inside)
+                override fun letters(near: List<XmlNode>) = Look(near, emptyList(), null, false, inside, 1f).of(null)
+                override fun words(rich: XmlNode, near: List<XmlNode>): SlideText? {
+                    val lists = near.map { letters -> XmlNode("lstStyle", emptyMap()).apply { children += XmlNode("lvl1pPr", mapOf("algn" to "ctr")).also { it.children += letters } } }
+                    return text(rich, listOfNotNull(rich.child("bodyPr")), lists, emptyList(), null, false, inside, null)
+                }
+            }
+            val drawn = SlideChart.draw(node, at.box.width, at.box.height, look, numbers) ?: return false
+            val angle = at.degrees / 180 * PI
+            for (shape in drawn) {
+                // From the middle of the frame, which may be in a group that is turned.
+                val x = (shape.box.left + shape.box.right - at.box.width) / 2
+                val y = (shape.box.top + shape.box.bottom - at.box.height) / 2
+                val middleX = (at.box.left + at.box.right) / 2 + (x * cos(angle) - y * sin(angle)).toFloat()
+                val middleY = (at.box.top + at.box.bottom) / 2 + (x * sin(angle) + y * cos(angle)).toFloat()
+                val box = RectPt(middleX - shape.box.width / 2, middleY - shape.box.height / 2, middleX + shape.box.width / 2, middleY + shape.box.height / 2)
+                into += SlideShape(box, shape.degrees + at.degrees, outline = shape.outline, fill = shape.fill, line = shape.line, text = shape.text)
+            }
+            return true
         }
 
         // ---------------------------------------------------------------- text
@@ -678,7 +711,8 @@ class PptxReader private constructor(private val file: OfficePackage) {
 
         private val MARGINS = listOf("marL" to "lIns", "marT" to "tIns", "marR" to "rIns", "marB" to "bIns")
 
-        fun read(bytes: ByteArray, deflate: Deflate): SlideDeck = OfficePackage.guarded { PptxReader(OfficePackage.open(bytes, deflate)).read() }
+        /** [numbers] is how those at a chart are written, where the file leaves it open. */
+        fun read(bytes: ByteArray, deflate: Deflate, numbers: NumberLook = NumberLook.INTERNATIONAL): SlideDeck = OfficePackage.guarded { PptxReader(OfficePackage.open(bytes, deflate), numbers).read() }
 
         private fun points(units: Int): Float = units / EMU
 

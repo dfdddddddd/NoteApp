@@ -20,6 +20,7 @@ import com.example.noteapp.core.doc.background
 import com.example.noteapp.core.doc.pageSize
 import com.example.noteapp.core.doc.pages
 import com.example.noteapp.core.doc.pdfPageOf
+import com.example.noteapp.core.doc.placedPdfsOn
 import com.example.noteapp.core.export.XlsxWriter
 import com.example.noteapp.core.format.NoteStore
 import com.example.noteapp.core.platform.JavaDeflate
@@ -93,6 +94,29 @@ class OfficeOnComputersTest {
             assertTrue((30..80).any { y -> last.readRow(y, row); row.any { it and 0xFF < 100 } }, "nothing is written on the last page")
         }
         show("long")
+    }
+
+    /** A presentation with a chart on its second slide: three bars in the blue of its theme, over each other's names. */
+    @Test
+    fun aChartIsDrawnBothAsAPageAndAsAPicture() {
+        val file = File("../iosApp/Tour/files/garden.pptx").readBytes()
+        for (asPictures in listOf(false, true)) {
+            val before = note.state.pages().size
+            val done = importer.commit(assertIs<OfficeImportResult.Ready>(importer.prepareSlides(file, a4, asPictures)))
+            assertEquals(false, done.leftOut)
+            val page = note.state.pages().drop(before).last()
+            val ref = if (asPictures) note.state.placedPdfsOn(page).last().ref else assertNotNull(note.state.pdfPageOf(page))
+            assertEquals(1, ref.index)
+            openPdf(note.assetPath(ref.asset).asFile()).use { pdf ->
+                val shown = assertNotNull(pdf.render(ref.index, 720, 540))
+                val row = IntArray(shown.widthPx)
+                fun blue(y: Int): Int { shown.readRow(y, row); return row.count { (it and 0xFF) - (it shr 16 and 0xFF) > 60 } }
+                // Low down there are three bars, high up only the tallest.
+                val low = blue(440)
+                val high = blue(220)
+                assertTrue(high > 20 && low > high * 5 / 2, "bars of $high and $low pixels")
+            }
+        }
     }
 
     /** Files given by NOTEAPP_OFFICE, a folder, to try with real ones: `NOTEAPP_OFFICE=~/files NOTEAPP_SHOW=/tmp/out`. */

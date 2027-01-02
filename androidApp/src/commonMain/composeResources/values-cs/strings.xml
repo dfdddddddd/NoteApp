@@ -346,7 +346,7 @@
     <string name="sheet_too_small_to_read">List „%1$s“ je vložen jako stránky, na které lze psát: jako tabulka by na tomto papíru byl příliš malý na čtení.</string>
     <string name="slides_not_powerpoint">Tento soubor není z PowerPointu.</string>
     <string name="slides_empty">V tomto souboru nejsou žádné snímky.</string>
-    <string name="slides_left_out">Grafy a některé obrázky nebylo možné zobrazit. Takový soubor uložte v PowerPointu jako PDF a vložte to.</string>
+    <string name="slides_left_out">Některé grafy nebo obrázky nebylo možné zobrazit. Takový soubor uložte v PowerPointu jako PDF a vložte to.</string>
     <string name="slides_how">Jak snímky vložit?</string>
     <string name="slides_as_pages">Jako stránky</string>
     <string name="slides_as_pages_about">Každý snímek je samostatná stránka, na kterou lze psát. Snímek zůstává na místě.</string>

@@ -49,7 +49,7 @@ sealed interface OfficeImportResult {
         val noTables: List<Pair<String, NoTable>> = emptyList(),
         /** Slides, of which [pages] are pictures on ordinary pages or pages themselves. */
         val slides: Boolean = false,
-        /** Charts and pictures that are not in the note. */
+        /** Some charts and pictures are not in the note. */
         val leftOut: Boolean = false,
     ) : OfficeImportResult
 
@@ -117,7 +117,7 @@ class OfficeImporter(
     fun prepareSlides(bytes: ByteArray, room: ImportRoom, asPictures: Boolean = false): OfficeImportResult {
         if (bytes.size > PdfImporter.MAX_BYTES) return OfficeImportResult.Refused(OfficeProblem.TOO_LARGE)
         val deck = try {
-            PptxReader.read(bytes, deflate)
+            PptxReader.read(bytes, deflate, look)
         } catch (refused: OfficeException) {
             return OfficeImportResult.Refused(refused.problem)
         }

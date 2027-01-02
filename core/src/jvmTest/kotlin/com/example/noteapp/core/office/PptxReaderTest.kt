@@ -134,7 +134,7 @@ class PptxReaderTest {
     }
 
     @Test
-    fun aChartLeavesAnEmptyFrameAndSaysSo() {
+    fun aChartThatIsNotInTheFileLeavesAnEmptyFrameAndSaysSo() {
         val chart = """<p:graphicFrame><p:xfrm><a:off x="0" y="0"/><a:ext cx="1270000" cy="1270000"/></p:xfrm><a:graphic><a:graphicData uri="chart"><c:chart r:id="c"/></a:graphicData></a:graphic></p:graphicFrame>"""
         val deck = deck(chart)
         assertTrue(deck.hasGaps)
