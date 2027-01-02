@@ -938,7 +938,7 @@ class NoteEditorViewModel(
         }
         val ready = handwriting.obtain()
         slow.cancel()
-        if (!ready) say(appText(Res.string.reading_model_failed, language))
+        if (!ready) say(appText(if (com.example.noteapp.platform.Features.playServices) Res.string.reading_model_failed else Res.string.reading_model_failed_network, language))
         ready
     }
 

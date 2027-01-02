@@ -166,7 +166,7 @@ class LanguagesTest {
             "BrowserAnswer.kt: Content-Type", "BrowserAnswer.kt: Cache-Control", "BrowserProvider.kt: consent select_account",
             "LowLatencyCanvasSurface.kt: NoteAppInk", "SecretBox.kt: AndroidKeyStore", "KeystoreCiphers.kt: AndroidKeyStore",
             // Folders on an iPad, which are called the same in every language, and a setting of Apple's.
-            "AppleModule.kt: Notes", "AppleModule.kt: Sync setup", "AppleModule.kt: NoteApp", "Dates.ios.kt: AppleLanguages", "Pencil.kt: PencilVibration",
+            "AppleModule.kt: Notes", "AppleModule.kt: Sync setup", "AppleModule.kt: NoteApp", "Dates.ios.kt: AppleLanguages", "Pencil.kt: PencilVibration", "InkReader.kt: InkReader", "InkReader.kt: InkLine",
             // The help about one's own computer: what other programs call their buttons, what they print, and what is typed into a terminal.
             "HelpPictures.kt: pulling manifest", "HelpPictures.kt: Ollama is running", "HelpPictures.kt: \$ tailscale serve status", "HelpPictures.kt: \$EXAMPLE_NAME (tailnet only)",
             "HelpPictures.kt: |-- / proxy http://127.0.0.1:41873", "HelpPictures.kt: Terminal", "HelpPictures.kt: NoteApp", "HelpPictures.kt: Tailscale", "HelpPictures.kt: Log in…",

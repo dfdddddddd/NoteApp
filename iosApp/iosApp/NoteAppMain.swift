@@ -5,7 +5,7 @@ import UIKit
 @main
 final class NoteAppMain: UIResponder, UIApplicationDelegate {
     /// One for as long as the app runs, whatever becomes of its window.
-    static let app = NoteAppScreen(boxes: CryptoKitBoxes(), vibration: PencilProVibration())
+    static let app = NoteAppScreen(boxes: CryptoKitBoxes(), reader: InkReaders.ofThisBuild(), vibration: PencilProVibration())
 }
 
 final class NotesScene: UIResponder, UIWindowSceneDelegate {

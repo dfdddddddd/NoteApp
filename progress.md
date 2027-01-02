@@ -733,5 +733,45 @@ _Last updated 30 December 2026. Branch `claude/project-thread-a49f3b`._
 
 ### Next: reading handwriting on the iPad
 
-**Planned, not begun:** [docs/milestones/M11b-ipad-handwriting-plan.md](docs/milestones/M11b-ipad-handwriting-plan.md). Google's reader first,
-Apple's as the backup. The first step is a small test of Google's library by itself, before anything in the app is changed.
+Built since: see [Reading handwriting on the iPad](#reading-handwriting-on-the-ipad).
+
+## Reading handwriting on the iPad
+
+_Last updated 2 January 2027. Branch `claude/project-thread-tqpxjp`. The plan: [M11b](docs/milestones/M11b-ipad-handwriting-plan.md)._
+
+**Done**
+
+- The iPad reads handwriting with Google's ML Kit, as Android does: *Turn into typed text* in the lasso's menu, *Read handwriting now* in
+  the note's menu, the search, and the languages in the settings. English, Czech, German and Slovak.
+- The strokes, their times and the size of the writing are handed over exactly as on Android.
+- A language is fetched once. Without a network the app says so at once, and gives a slow one ten minutes. The message on an iPad does not speak of Google Play.
+- The settings say what Google learns: the kind of device, the language chosen, how well the reading runs. Not what is written.
+- The app for a real iPad is put together with CocoaPods. An app made without the library still works and does not show the buttons.
+
+**Google's library, tried by itself on a Mac**
+
+- On an Intel Mac of GitHub's it fetched, read and deleted all four languages. The lines are neat print that a computer wrote, so this says that the
+  reader works and knows the letters, not how well it reads a hand.
+- English, Czech and German came back letter by letter, with ů, ň, í, č, ř, š, ť, ž, é, ö, ä and ü. One Czech line began with a small *p* instead of a large one.
+- Slovak: every word, but the marks of *ľ*, *Ľ* and *ď* were left out, and that of one *ň* of three. Whether that is the print or the reader, a hand will show.
+- It adds about 10 MB to the file to install, and 34 MB on the iPad.
+
+**Tested**
+
+- On a computer: all @N@ tests of the core, the Android app and the computer app. New ones: what is handed over is what Android
+  hands over, a missing model, a download that fails, a deleted model.
+- One test of the recorder's bar (`AudioBarTest.whileRecordingItShowsAClockAndStop`) failed once in a full run, over a fault left behind by another test, and passed in each
+  run since. Its cause is not known.
+- In a simulated iPad, with a stand-in for the reader: 13 of 13 steps, from the lasso to the typed text, undo, the search and the languages.
+- The whole app was put together with the real library for a real iPad, as a trial version. The one to install was not made.
+
+**Still to test**
+
+- Everything on a real iPad: how well it reads a real hand in each language, how fast, and the first download there.
+- That a note read on one device is found on the other.
+- A network that goes away in the middle of a download, and mobile data.
+
+**Not working, or not there**
+
+- Windows and Linux have no reader. Two languages in one note are not read.
+- CocoaPods takes no new versions any more: a newer ML Kit will have to come another way.

@@ -1,0 +1,10 @@
+# Google's reader of handwriting, which comes through CocoaPods only. After xcodegen: pod install, and then NoteApp.xcworkspace is opened
+# or built instead of the project. Leave this step out for a simulator on a Mac with Apple's processor: the library has no part for it,
+# and the app is then built with a stand-in. See docs/IPAD.md.
+platform :ios, '16.0'
+project 'NoteApp.xcodeproj', 'Debug' => :debug, 'Release' => :release
+use_frameworks! :linkage => :static
+
+target 'NoteApp' do
+  pod 'GoogleMLKit/DigitalInkRecognition', '9.0.0'
+end

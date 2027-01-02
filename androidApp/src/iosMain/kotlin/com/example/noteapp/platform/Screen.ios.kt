@@ -17,9 +17,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import platform.UIKit.UIUserInterfaceIdiomPad
 
+/** Whether the app was built with something that reads handwriting. Known before the first screen is made. */
+internal var handwritingIsRead: Boolean = false
+
 actual object Features {
     actual val systemColours: Boolean = false
-    actual val handwriting: Boolean = false
+    actual val handwriting: Boolean get() = handwritingIsRead
+    actual val playServices: Boolean = false
     actual val fullscreen: Boolean = false
     actual val recording: Boolean = true
     actual val sync: Boolean = true

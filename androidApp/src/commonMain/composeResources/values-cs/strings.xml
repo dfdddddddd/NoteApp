@@ -298,6 +298,7 @@
     <string name="reading_started">Čtu váš rukopis…</string>
     <string name="reading_model_first">Nejdřív se stahuje model rukopisu (%1$s, asi 20 MB)…</string>
     <string name="reading_model_failed">Model rukopisu (%1$s) se nepodařilo stáhnout. Zkontrolujte připojení a Služby Google Play.</string>
+    <string name="reading_model_failed_network">Model rukopisu (%1$s) se nepodařilo stáhnout. Zkontrolujte připojení.</string>
     <string name="reading_failed">Rukopis se nepodařilo přečíst. Zkuste to znovu.</string>
     <string name="reading_nothing">V této poznámce není žádný rukopis ke čtení.</string>
     <string name="reading_result">Přečteno: %1$s</string>
@@ -911,7 +912,7 @@
     <string name="gesture_reach">Jak blízko u sebe musí dvě klepnutí pera být: %1$s mm</string>
     <string name="gesture_reach_detail">Větší promine nepřesné dvojí klepnutí; menší zabrání tomu, aby se dvě rychlé tečky počítaly za jedno. Dvojí klepnutí prstem má vlastní dosah a tohle ho neovlivní.</string>
     <string name="recognition_manual">Číst rukopis, jen když o to požádám</string>
-    <string name="recognition_manual_detail">Vypnuto: rukopis se čte na pozadí, zatímco píšete, abyste v něm mohli hledat. Zapnuto: jen když v nabídce poznámky zvolíte Přečíst rukopis teď. V obou případech se čte v tomto zařízení a nic z toho, co píšete, se nikam neposílá; model jazyka se jednou stáhne od Googlu (asi 20 MB).</string>
+    <string name="recognition_manual_detail">Vypnuto: rukopis se čte na pozadí, zatímco píšete, abyste v něm mohli hledat. Zapnuto: jen když v nabídce poznámky zvolíte Přečíst rukopis teď. V obou případech se čte v tomto zařízení a nic z toho, co píšete, se nikam neposílá; model jazyka se jednou stáhne od Googlu (asi 20 MB). Google se dozví, jaké je to zařízení, který jazyk jste zvolili a jak čtení běží.</string>
     <string name="recognition_language">Jazyk mého rukopisu</string>
     <string name="maths_samples">Ukázky psané matematiky</string>
     <string name="maths_samples_about">Rovnici v poznámce vyberte lasem a zvolte Přečíst matematiku. Sem napište pár rovnic, aby se dalo vyzkoušet, jak dobře se čte vaše písmo. Zůstanou v tomto zařízení, dokud je sami nenasdílíte.</string>
@@ -954,6 +955,7 @@
     <string name="model_missing">Nestaženo</string>
     <string name="model_downloading">Stahuje se…</string>
     <string name="model_ready">V tomto zařízení</string>
+    <string name="model_failed_network">Stažení se nezdařilo – zkontrolujte připojení</string>
     <string name="model_failed">Stažení se nezdařilo – zkontrolujte připojení a Služby Google Play</string>
     <string name="section_look">Vzhled a rozložení</string>
     <string name="section_library">Knihovna a náhledy</string>

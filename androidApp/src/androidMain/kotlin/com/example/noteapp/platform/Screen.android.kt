@@ -28,6 +28,7 @@ actual object Features {
     /** Material You exists from Android 12 (API 31); older devices get the fixed palette. */
     actual val systemColours: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     actual val handwriting: Boolean = true
+    actual val playServices: Boolean = true
     actual val fullscreen: Boolean = true
     actual val recording: Boolean = true
     actual val sync: Boolean = true

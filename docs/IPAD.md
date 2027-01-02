@@ -28,12 +28,25 @@ on a Mac with an Intel processor: the newer ones GitHub lends have too little me
 ### Trying every button in a simulated iPad
 
 **Actions ▸ iPad tour ▸ Run workflow** goes through the whole app as a person would: it presses the buttons, draws with
-every pen, erases, selects, sets every setting, and looks at the screen after each step. Six parts run side by side,
-about half an hour each: pens and tools, things that are inserted, the library, the menu of a note, the settings, and what those pass by. On a
+every pen, erases, selects, sets every setting, and looks at the screen after each step. Seven parts run side by side,
+up to half an hour each: pens and tools, things that are inserted, the library, the menu of a note, the settings, what those pass by, and reading
+handwriting. On a
 `claude/` branch a push that changes `iosApp/TOUR-REQUEST` starts it.
 
 Each part says at the end which steps failed and why, and which buttons it saw and never pressed. The pictures are in
 the files at the bottom of the run, for seven days. The steps themselves are in `iosApp/Tour`.
+
+### Google's reader of handwriting
+
+*Turn into typed text* and the search in handwriting use Google's ML Kit, which comes through CocoaPods only. `iosApp/Podfile` names it, and
+`ipad.yml` puts it into the app for a real iPad. Google has no part of it for simulators on Macs with Apple's processor, so there the app is
+made without it and has a stand-in that reads every line as "standin". The code goes by whether the library is there (`canImport`).
+
+**Actions ▸ iPad reader ▸ Run workflow** tries the real library: a small app in `iosApp/Reader` fetches all four languages on an Intel Mac, reads a
+line in each and deletes them again. Beside it the whole app is put together with the library, without keeping it. On a
+`claude/` branch a push that changes `iosApp/READER-REQUEST` starts it.
+
+CocoaPods takes no new versions since December 2026. What is there stays, but a newer ML Kit will have to come another way.
 
 ## 2. Put it on the iPad
 
@@ -86,6 +99,12 @@ brew install xcodegen
 
 ```bash
 cd iosApp && xcodegen && open NoteApp.xcodeproj
+```
+
+That is the app for a simulator. For a real iPad, with the reader of handwriting, also:
+
+```bash
+brew install cocoapods && pod install && open NoteApp.xcworkspace
 ```
 
 Choose your team under **Signing & Capabilities**, choose the iPad, press Run. It needs a JDK (17 or newer) as well.

@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-State in January 2027, with milestones 1 to 14 built except for 11b. Grouped by whether something is a gap, a
+State in January 2027, with milestones 1 to 14 built. Grouped by whether something is a gap, a
 deliberate deferral, or simply not measured.
 
 **What has been used on real devices:** the app on an Android tablet, an iPad and a Windows computer, the watch app, Google Drive
@@ -82,7 +82,6 @@ What remains open:
 
 | Missing | Arrives in |
 |---|---|
-| Reading handwriting on the iPad | 11b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
 
 ---
@@ -112,8 +111,10 @@ More in the [record](docs/milestones/M12-desktop.md).
   to a cloud are not confirmed. See [docs/IPAD.md](docs/IPAD.md).
 * **Whether a Pencil Pro can write while it is squeezed** is for the hand to say: Apple describes the squeeze as a gesture in
   the air. If "Erase while squeezed" is awkward, "Toggle eraser" does the same in two squeezes.
-* **It does not read handwriting.** What an Android tablet has read can be searched, and handwritten maths is read here
-  too, by the app's own model. Reading on the iPad itself is [planned](docs/milestones/M11b-ipad-handwriting-plan.md).
+* **It has not read a hand yet.** Google's reader is in the app since milestone 11b, and on a Mac it read lines of neat print that a computer
+  wrote, in all four languages. How well it reads your own writing, and how fast, is for a real iPad to say. An app that was put together
+  without Google's library has no buttons for it. A download shows only that it is under
+  way, not how far it is, and is given up after ten minutes, or 20 seconds after the network went away. What arrives later is there all the same.
 * Exported PDFs have the writing as a sharp picture on each page, as on a computer, not as lines. When the marks are laid
   over an original PDF, links in the original stop working.
 * A file is saved by choosing its folder; the name is given by the app. iOS offers nothing else for a file still to be written.
@@ -179,10 +180,9 @@ grouping a group with something else makes one group of all. Something locked is
 group is moved. A group with a picture anchored to the text cannot be dragged to another page. Tested on a computer, not on
 a device.
 
-### Turning handwriting into typed text is for Android only
+### Turning handwriting into typed text is for Android and the iPad only
 
-It uses Google's recogniser, which is built in on Android only. On Windows, Linux and the iPad the button is not shown. Google has one
-for the iPad too: see [the plan](docs/milestones/M11b-ipad-handwriting-plan.md). There is none for Windows and Linux. The
+It uses Google's recogniser. There is none for Windows and Linux, so the button is not shown there. The
 recogniser reads a line at a time, in the language chosen in Settings, and each line becomes a paragraph. What it can make nothing
 of stays as ink, but a drawing inside the loop may be read as letters: that is why the text is shown first. The text takes the usual
 colour, not that of the pen, and its size is worked out from the height of the writing. Text made from ink on a sticky note lies on the note

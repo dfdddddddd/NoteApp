@@ -12,20 +12,21 @@ import com.example.noteapp.language.InChosenLanguage
 import com.example.noteapp.platform.AppScreen
 import com.example.noteapp.platform.FileRef
 import com.example.noteapp.platform.UrlRef
+import com.example.noteapp.recognition.InkReader
 import com.example.noteapp.ui.note.ink.PencilVibration
 import com.example.noteapp.ui.note.ink.listenToPencil
 import platform.Foundation.NSURL
 import platform.UIKit.UIViewController
 
 /** The app, as the Swift that starts it sees it: see `iosApp/iosApp/NoteAppMain.swift`. */
-class NoteAppScreen(boxes: SealedBoxes, private val vibration: PencilVibration) {
+class NoteAppScreen(boxes: SealedBoxes, reader: InkReader?, private val vibration: PencilVibration) {
     private var pending by mutableStateOf<FileRef?>(null)
     private var invite by mutableStateOf<String?>(null)
 
     init {
         val folders = AppleFolders.ofThisDevice()
         AppLanguage.startWith(folders.kept / "language")
-        startApp(folders, boxes)
+        startApp(folders, boxes, reader)
     }
 
     fun makeScreen(): UIViewController = ComposeUIViewController {

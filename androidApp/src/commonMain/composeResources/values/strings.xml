@@ -300,6 +300,7 @@
     <string name="reading_started">Reading your handwriting…</string>
     <string name="reading_model_first">Getting the %1$s handwriting model first (about 20 MB)…</string>
     <string name="reading_model_failed">The %1$s handwriting model could not be downloaded. Check the network and Google Play services.</string>
+    <string name="reading_model_failed_network">The %1$s handwriting model could not be downloaded. Check the network.</string>
     <string name="reading_failed">Your handwriting could not be read. Try again.</string>
     <string name="reading_nothing">No handwriting to read in this note.</string>
     <string name="reading_result">Read: %1$s</string>
@@ -909,7 +910,7 @@
     <string name="gesture_reach">How close the pen's two taps must land: %1$s mm</string>
     <string name="gesture_reach_detail">Wider forgives a double-tap that wanders; narrower keeps two quick dots, like a full stop and the next dot, from counting as one. A finger's double-tap has its own reach and is not affected.</string>
     <string name="recognition_manual">Read handwriting only when I ask</string>
-    <string name="recognition_manual_detail">Off: your handwriting is read in the background as you write, so that you can search for it. On: only when you choose Read handwriting now in a note's menu. Either way it is read on this device and nothing you write is sent anywhere; the language model is downloaded from Google once (about 20 MB).</string>
+    <string name="recognition_manual_detail">Off: your handwriting is read in the background as you write, so that you can search for it. On: only when you choose Read handwriting now in a note's menu. Either way it is read on this device and nothing you write is sent anywhere; the language model is downloaded from Google once (about 20 MB). Google learns what kind of device this is, which language you chose and how well the reading runs.</string>
     <string name="recognition_language">Language of my handwriting</string>
     <string name="maths_samples">Handwritten maths samples</string>
     <string name="maths_samples_about">To have an equation read in a note, select it with the lasso and choose Read maths. Write some equations here to test how well your own handwriting is read. They stay on this device until you share them yourself.</string>
@@ -952,6 +953,7 @@
     <string name="model_missing">Not downloaded</string>
     <string name="model_downloading">Downloading…</string>
     <string name="model_ready">On this device</string>
+    <string name="model_failed_network">Download failed - check the network</string>
     <string name="model_failed">Download failed - check the network and Google Play services</string>
     <string name="section_look">Look and layout</string>
     <string name="section_library">Library and previews</string>

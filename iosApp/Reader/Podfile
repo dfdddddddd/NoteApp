@@ -1,0 +1,10 @@
+platform :ios, '16.0'
+project 'Reader.xcodeproj'
+use_frameworks! :linkage => :static
+
+target 'Reader' do
+  pod 'GoogleMLKit/DigitalInkRecognition', '9.0.0'
+  target 'ReaderTests' do
+    inherit! :search_paths
+  end
+end

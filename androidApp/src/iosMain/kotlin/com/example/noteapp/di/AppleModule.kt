@@ -28,6 +28,9 @@ import com.example.noteapp.export.OriginalsMerger
 import com.example.noteapp.lock.AppleFingerprintKeys
 import com.example.noteapp.lock.FingerprintLock
 import com.example.noteapp.platform.asFile
+import com.example.noteapp.platform.handwritingIsRead
+import com.example.noteapp.recognition.InkReader
+import com.example.noteapp.recognition.InkReaderRecognizer
 import com.example.noteapp.recognition.RecognitionModels
 import com.example.noteapp.sync.AppleNasLine
 import com.example.noteapp.sync.AppleRegistrations
@@ -78,7 +81,8 @@ class AppleFolders(val documents: Path, val kept: Path, val cache: Path) {
 }
 
 /** Opens the library in [folders]. Before anything else of the app. */
-fun startApp(folders: AppleFolders, boxes: SealedBoxes): KoinApplication {
+fun startApp(folders: AppleFolders, boxes: SealedBoxes, reader: InkReader?): KoinApplication {
+    handwritingIsRead = reader != null
     val files = FileSystem.SYSTEM
     for (folder in listOf(folders.library, folders.syncSetup, folders.kept, folders.cache)) files.createDirectories(folder)
     // What is there can be made again from the notes, or is about this device only. The notes themselves are backed up.
@@ -92,7 +96,7 @@ fun startApp(folders: AppleFolders, boxes: SealedBoxes): KoinApplication {
                     noteLockFactory = ::AppleNoteLock, privateRoot = folders.kept / "sync", crypto = AppleCrypto(boxes),
                 ),
             ),
-            appleModule(folders),
+            appleModule(folders, reader),
         )
     }
     // Before any note is opened: a library copied from another device brings its name along.
@@ -104,7 +108,7 @@ fun startApp(folders: AppleFolders, boxes: SealedBoxes): KoinApplication {
 private fun inApp(name: String): Path? = NSBundle.mainBundle.resourcePath?.let { it.toPath() / name }?.takeIf(FileSystem.SYSTEM::exists)
 
 /** What of [appModule] is Apple's own. */
-fun appleModule(folders: AppleFolders): Module = module {
+fun appleModule(folders: AppleFolders, reader: InkReader?): Module = module {
     includes(appModule)
 
     single {
@@ -117,7 +121,7 @@ fun appleModule(folders: AppleFolders): Module = module {
 
     single { AudioControllerFactory(get<Clock>(), (folders.cache / "recording").asFile(), ::AppleRecorder, ::ApplePlayer) }
 
-    single { NoHandwriting } binds arrayOf(HandwritingRecognizer::class, RecognitionModels::class)
+    single { reader?.let { InkReaderRecognizer(it) } ?: NoHandwriting } binds arrayOf(HandwritingRecognizer::class, RecognitionModels::class)
 
     single { HttpClient(Darwin) }
 
@@ -146,7 +150,7 @@ fun appleModule(folders: AppleFolders): Module = module {
     }
 }
 
-/** What Android and other devices have read can be searched here. */
+/** For an app that was built without Google's reader. What other devices have read can be searched all the same. */
 private object NoHandwriting : HandwritingRecognizer, RecognitionModels {
     override suspend fun isReady(language: String): Boolean = false
     override suspend fun recognise(group: StrokeGroup, language: String): RecognitionResult? = null
