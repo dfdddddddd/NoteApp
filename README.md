@@ -8,7 +8,7 @@ The name is a placeholder. It lives in exactly two places —
 [`AppInfo.NAME`](core/src/commonMain/kotlin/com/example/noteapp/core/AppInfo.kt) and `app_name` in
 `androidApp/src/androidMain/res/values/strings.xml` — so renaming it is a two-line change.
 
-> **Status: milestones 1 to 14 are built, except for 11b; 15, Google Play, is planned** (see the
+> **Status: milestones 1 to 14 are built; 15, Google Play, is planned** (see the
 > [roadmap](#roadmap)). It has been used on a real Android tablet, an iPad, a Windows computer and a watch, and Google Drive
 > sync and the AI helper (with a real model) have worked. Much of the rest has only been tested automatically. You can draw, zoom, pan, select, snap shapes, use a
 > ruler, type — flowing rich text, text boxes and tables you can select, drag, resize, reshape,
@@ -162,7 +162,7 @@ The name is a placeholder. It lives in exactly two places —
   paper inversion that leaves ink colours alone. Only white paper follows the dark theme by itself.
 * **Search** the library by title, typed text and handwriting, which is read on the device in the
   background as you write (or only when you ask - Settings → Handwriting recognition).
-* **Turn handwriting into typed text** (Android only): select it with the lasso, then ⋮ → *Turn into typed text*. You see what was read
+* **Turn handwriting into typed text** (Android and iPad): select it with the lasso, then ⋮ → *Turn into typed text*. You see what was read
   and can correct it before it takes the place of the ink, or goes below it. One undo brings the ink back.
 * **Read handwritten maths**: select an equation with the lasso, then ⋮ → *Read maths*. It is read on the device, shown as it would be printed,
   and signs the app is not sure of are outlined: tap one to say what it is, and the rest is read again around it. Copy it as LaTeX.
@@ -378,7 +378,7 @@ and why Windows and Linux needed no change in it.
 | 9c | **Pens, zoom lock and colours**: a picture for each pen in its colour, pen settings that stay, presets of pens, size buttons, a zoom lock, cover tape that snaps to shapes, a colour for the app's text | built, not yet tried on a device - [plan](docs/milestones/M9c-pens-zoom-colours-plan.md) |
 | 10 | Performance, accessibility, signed release | **done**; full notes are drawn from stored pictures, twelve times quicker on a tablet for very full ones; every screen is checked for TalkBack names, touch targets, contrast and 200 % text, not yet tried with TalkBack on a device; a release can be signed with your own key, is a third smaller, and has not run on a device - [guide](docs/RELEASE.md), [record](docs/milestones/M10-performance-accessibility-release.md) |
 | 11 | iOS and iPadOS, **including iPhone** (a phone-sized layout, not only the tablet one), **sharing notes with Android both ways** | **done**: in use on a real iPad, and nearly every button pressed in a simulated one; the camera, Face ID and cloud sign-in are not confirmed there - [plan](docs/milestones/M11-ipad-plan.md), [how to build it](docs/IPAD.md) |
-| 11b | **Reading handwriting on the iPad**: search and *Turn into typed text*, as on Android | planned - [plan](docs/milestones/M11b-ipad-handwriting-plan.md) |
+| 11b | **Reading handwriting on the iPad**: search and *Turn into typed text*, as on Android | built, not yet tried on a real iPad - [plan](docs/milestones/M11b-ipad-handwriting-plan.md) |
 | 12 | Windows and Linux | **runs on both**, with the same screens; syncing with the tablet; no handwriting reading or recording there; used on a real Windows computer, Linux only on a virtual screen - [record](docs/milestones/M12-desktop.md) |
 | 13 | Real-time collaboration over your own server | **done**: see each other write, sealed end to end, with the server inside the Windows and Linux app or as a small program; not yet tried between two real devices - [how to use it](docs/WRITE-TOGETHER.md), [record](docs/milestones/M13-writing-together.md) |
 | 13b | **Writing together without a computer**: a tablet or phone hosts, and the others scan a QR code; then remembered devices, and looking through each other's notes | **built** for Android as the host; not yet tried on real devices. An iPad as the host is still to come - [how to use it](docs/WRITE-TOGETHER.md), [plan](docs/milestones/M13b-together-without-a-computer-plan.md) |
@@ -403,7 +403,7 @@ No NoteApp account or server, no analytics of ours, and today no ads and no payw
 Google Play version will have both). Notes leave the device only if
 you export them or sign in to sync, and then they go to your own Google Drive, OneDrive or NAS. The app
 encrypts only locked notes there; Google or Microsoft could read the others, and the titles of all. The app can see only the files it made there itself. Google's handwriting
-library fetches its language models when you ask for them. Checking and solving maths is worked out on the device. The [AI helper](docs/AI-HELPER.md) is off
+library fetches its language models when you ask for them, and tells Google what kind of device it runs on, which language is chosen and how well it runs; what you write is not on Google's list of that. Checking and solving maths is worked out on the device. The [AI helper](docs/AI-HELPER.md) is off
 until you set it up, shows exactly what would be sent and where to, and sends it when you press a button.
 
 ## Licence
@@ -415,6 +415,6 @@ changes you share, also in the versions that are sold. It is not open source, be
 would allow selling it. To earn money with it - by selling it, with ads, or in any other way - you need an [agreement](COMMERCIAL.md).
 
 Note for packagers: ML Kit Digital Ink Recognition (milestone 8) is proprietary, and isolated behind a
-`HandwritingRecognizer` interface in one file (`MlKitRecognizer`), so a build can do without it. Three parts of Google Play
+`HandwritingRecognizer` interface in one file (`MlKitRecognizer`, and `GoogleInk.swift` on the iPad), so a build can do without it. Three parts of Google Play
 services are not open source either: signing in to Google Drive, scanning a QR code, and the connection to a watch. See
 [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).

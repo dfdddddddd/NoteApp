@@ -47,8 +47,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # First, because it takes seconds and a mistake in it stops everything.
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3" }
+      # With Google's reader of handwriting, which comes through CocoaPods only.
       - name: The Xcode project
-        run: xcodebuild -version && brew install --quiet xcodegen && cd iosApp && xcodegen
+        run: |
+          xcodebuild -version
+          # As its makers put it together: Homebrew needs ten minutes for it on an Intel Mac.
+          curl -fsSLo "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          gem install cocoapods -v 1.16.2 --no-document
+          cd iosApp && "$RUNNER_TEMP/xcodegen/bin/xcodegen" && (pod install || (sleep 30 && pod install))
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       # Kept also when the build fails, so that the next one does not begin from nothing.
@@ -70,10 +79,12 @@ jobs:
         timeout-minutes: 100
         run: |
           cd iosApp && mkdir -p build/app/Payload
-          if ! xcodebuild build -project NoteApp.xcodeproj -scheme NoteApp -configuration Release -sdk iphoneos \
+          if ! xcodebuild build -workspace NoteApp.xcworkspace -scheme NoteApp -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build/app.log 2>&1; then
             grep -E '(error|e): |went wrong|Caused by' build/app.log | grep -v 'warning: ' | sort -u | head -80; tail -60 build/app.log; exit 1
           fi
+          # An app without the reader would still start, and only miss the buttons.
+          strings -a build/Build/Products/Release-iphoneos/NoteApp.app/NoteApp | grep -c MLKDigitalInk || { echo "Google's reader is not in the app"; exit 1; }
           cp -R build/Build/Products/Release-iphoneos/NoteApp.app build/app/Payload/
           cd build/app && zip -qry ../NoteApp-Release-unsigned.ipa Payload && ls -l ..
 

@@ -1,6 +1,7 @@
 # Milestone 11b: reading handwriting on the iPad (plan)
 
-> **Status: planned, nothing is built yet.** Looked up on 30 December 2026; what is marked *open* has to be tried first.
+> **Status: built with Google's reader**, 2 January 2027, not yet tried on a real iPad. What is there, what was tested and what is left is in
+> [progress.md](../../progress.md#reading-handwriting-on-the-ipad). Below is the plan as it was; what it calls *open* about Google's reader is answered there.
 
 The iPad is to do what an Android tablet does: read what is written with the Pencil, find it with the search, and turn it into
 typed text. Now it can only search what an Android device has read.

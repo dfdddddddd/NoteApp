@@ -1,0 +1,105 @@
+# Tries Google's reader of handwriting by itself, with its real models, on one of GitHub's Intel Macs: the library has no
+# part for the simulators of the newer ones. Only when it is asked for: by hand, or by changing iosApp/READER-REQUEST on a
+# claude/ branch. See docs/IPAD.md.
+name: iPad reader
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [iosApp/READER-REQUEST]
+
+permissions:
+  contents: read
+
+jobs:
+  reader:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3" }
+      - name: What puts the project together
+        timeout-minutes: 12
+        run: |
+          xcodebuild -version
+          # As its makers put it together: Homebrew needs ten minutes for it on an Intel Mac.
+          curl -fsSLo "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          lipo -archs "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+          gem install cocoapods -v 1.16.2 --no-document && pod --version
+      - name: The library and the project
+        timeout-minutes: 8
+        run: |
+          cd iosApp/Reader && xcodegen && (pod install || (sleep 30 && pod install))
+          cat Podfile.lock
+          for framework in Pods/MLKit*/Frameworks/*.framework; do
+            echo "$framework $(du -sh "$framework" | cut -f1) $(lipo -archs "$framework/$(basename "$framework" .framework)")"
+          done
+      - name: A line in each language
+        timeout-minutes: 40
+        run: |
+          IPAD=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for r, ds in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in ds if 'iPad' in d['name']]
+          print(found[-1]['udid'])")
+          cd iosApp/Reader && mkdir -p build && RESULT=0
+          xcodebuild test -workspace Reader.xcworkspace -scheme Reader -destination "id=$IPAD" -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- > build/tests.log 2>&1 || RESULT=$?
+          grep -E "^READER|Test Case.*(passed|failed)|\*\* TEST" build/tests.log | sort -u || true
+          if [ $RESULT != 0 ]; then
+            grep -E 'error: |Undefined|ld: |building for' build/tests.log | sort -u | cut -c1-400 | head -60; tail -40 build/tests.log | cut -c1-400; exit 1
+          fi
+      - name: What it adds to an app
+        if: "!cancelled()"
+        run: |
+          cd iosApp/Reader && mkdir -p build
+          for scheme in Reader Empty; do
+            xcodebuild build -workspace Reader.xcworkspace -scheme $scheme -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build/$scheme.log 2>&1 \
+              || { grep -E 'error: |ld: ' build/$scheme.log | sort -u | head -20; exit 1; }
+            APP=build/Build/Products/Release-iphoneos/$scheme.app
+            (cd "$(dirname $APP)" && zip -qry $scheme.zip $scheme.app)
+            echo "SIZE $scheme $(du -sk $APP | cut -f1) kB, packed $(du -k "$(dirname $APP)/$scheme.zip" | cut -f1) kB"
+          done
+          ls -R build/Build/Products/Release-iphoneos/Reader.app | head -60
+          find build/Build/Products/Release-iphoneos/Reader.app -name PrivacyInfo.xcprivacy
+
+  # The whole app with the library in it, for a real iPad: that it can be put together. Nothing is kept of it, the app to install comes
+  # from ipad.yml.
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3" }
+      - name: The Xcode project
+        run: |
+          brew install --quiet xcodegen && gem install cocoapods -v 1.16.2 --no-document
+          cd iosApp && xcodegen && (pod install || (sleep 30 && pod install))
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ipad-reader-${{ github.run_id }}
+          restore-keys: |
+            ipad-reader-
+            ipad-tour-
+            ipad-
+      - name: The app with Google's reader
+        run: |
+          cd iosApp && mkdir -p build
+          if ! xcodebuild build -workspace NoteApp.xcworkspace -scheme NoteApp -configuration Debug -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build/app.log 2>&1; then
+            grep -E '(error|e): |went wrong|Caused by|Undefined|duplicate symbol|ld: ' build/app.log | grep -v 'warning: ' | sort -u | cut -c1-400 | head -60; tail -40 build/app.log | cut -c1-400; exit 1
+          fi
+          APP=build/Build/Products/Debug-iphoneos/NoteApp.app
+          for part in "$APP"/NoteApp "$APP"/*.dylib; do [ -f "$part" ] && echo "$part $(strings -a "$part" | grep -c MLKDigitalInk)"; done | tee build/found
+          grep -qE ' [1-9]' build/found || { echo "Google's reader is not in the app"; exit 1; }
+          ls "$APP"; plutil -p "$APP/Info.plist" | grep -i usage || true

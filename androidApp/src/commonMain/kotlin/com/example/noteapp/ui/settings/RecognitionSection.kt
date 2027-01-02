@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.example.noteapp.platform.Features
 import com.example.noteapp.recognition.ModelStatus
 import com.example.noteapp.recognition.RecognitionLanguages
 import com.example.noteapp.recognition.RecognitionModelState
@@ -98,7 +99,7 @@ fun RecognitionSectionContent(
                                 ModelStatus.NOT_DOWNLOADED -> stringResource(Res.string.model_missing)
                                 ModelStatus.DOWNLOADING -> stringResource(Res.string.model_downloading)
                                 ModelStatus.DOWNLOADED -> stringResource(Res.string.model_ready)
-                                ModelStatus.FAILED -> stringResource(Res.string.model_failed)
+                                ModelStatus.FAILED -> stringResource(if (Features.playServices) Res.string.model_failed else Res.string.model_failed_network)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (status == ModelStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,

@@ -11,6 +11,9 @@ expect object Features {
     /** Something that reads handwriting. What another device has read is found everywhere. */
     val handwriting: Boolean
 
+    /** Google Play services, which fetch the models there and can be missing or switched off. */
+    val playServices: Boolean
+
     /** Bars of the system's own, which can be hidden. */
     val fullscreen: Boolean
 

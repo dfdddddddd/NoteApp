@@ -22,6 +22,7 @@ actual object Features {
     actual val systemColours: Boolean = false
     actual val handwriting: Boolean = false
     /** F11 does that here. */
+    actual val playServices: Boolean = false
     actual val fullscreen: Boolean = false
     actual val recording: Boolean = false
     actual val sync: Boolean = true

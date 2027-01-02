@@ -1,0 +1,26 @@
+# A small app with nothing in it but Google's reader of handwriting, to try the real library on an Intel Mac. See docs/IPAD.md.
+name: Reader
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget: { iOS: "16.0" }
+settings: { base: { SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: "YES", TARGETED_DEVICE_FAMILY: "2" } }
+targets:
+  Reader:
+    type: application
+    platform: iOS
+    sources: [App, ../iosApp/GoogleInk.swift]
+  Empty:
+    type: application
+    platform: iOS
+    sources: [Empty]
+  ReaderTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Reader }]
+schemes:
+  Reader:
+    build: { targets: { Reader: all, ReaderTests: [test] } }
+    test: { config: Debug, targets: [ReaderTests] }
+  Empty:
+    build: { targets: { Empty: all } }
