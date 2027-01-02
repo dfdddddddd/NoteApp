@@ -135,6 +135,9 @@ app's cache and then one of 12 000, moves about in them by itself for about a mi
 one first without the pictures and then with them, and shows how long the frames took. *Share* passes the numbers on as text: device model, Android
 version, display, and times. The test note is deleted afterwards, and no other note is touched.
 
+Some devices report a frame twice. Up to 0.14.0 the test counted both, and showed about twice the frames a second there. Now reports with the
+same starting time are one frame, the longer of them. The results in 1.5 are not affected: they stay within the 60 of that display.
+
 ### 1.7 Two faults found on the way
 
 * **Bring to front and send to back** did not show until the note was opened again.

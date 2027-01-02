@@ -1,6 +1,6 @@
 # NoteApp
 
-A handwriting-first note-taking app for Android, Windows and Linux, built around three canvas models (fixed pages,
+A handwriting-first note-taking app for Android, iPad, Windows and Linux, with a viewer for the Galaxy Watch, built around three canvas models (fixed pages,
 infinite scroll, infinite canvas), a Word-like typed-text layer, browser-style tabs with split
 panes, and sync to hardware you own.
 
@@ -8,8 +8,9 @@ The name is a placeholder. It lives in exactly two places —
 [`AppInfo.NAME`](core/src/commonMain/kotlin/com/example/noteapp/core/AppInfo.kt) and `app_name` in
 `androidApp/src/androidMain/res/values/strings.xml` — so renaming it is a two-line change.
 
-> **Status: milestones 1 to 9b of 14 complete**, the ninth being sync (Google Drive, OneDrive and your own NAS;
-> it has not met a real account yet), version history and locked notes. You can draw, zoom, pan, select, snap shapes, use a
+> **Status: milestones 1 to 14 are built, except for 11b; 15, Google Play, is planned** (see the
+> [roadmap](#roadmap)). It has been used on a real Android tablet, an iPad, a Windows computer and a watch, and Google Drive
+> sync and the AI helper (with a real model) have worked. Much of the rest has only been tested automatically. You can draw, zoom, pan, select, snap shapes, use a
 > ruler, type — flowing rich text, text boxes and tables you can select, drag, resize, reshape,
 > lock and export as a picture or a spreadsheet, and scribble to erase or double-tap if you ask it
 > to — keep several notes open in tabs and split the screen between them — and put pictures,
@@ -20,9 +21,9 @@ The name is a placeholder. It lives in exactly two places —
 > beside your writing and tap a word to hear it, and see **how long** you spend on each note.
 > The app speaks **English and Czech**; another language is one translated file and one line
 > ([how](docs/LANGUAGES.md)).
-> **3515 passing tests** — 2382 in the shared core and 1133 driving real pointer
+> **3,979 tests** (January 2027): 2,624 in the shared core, 1,278 driving real pointer
 > events, real keyboard input, a real font and real Skia pixels through the Android layer on the
-> JVM - and 57 for the app on a computer.
+> JVM, 71 for the app on a computer and 6 for the server.
 >
 > A few things are worth reading before judging it. The front-buffered low-latency drawing path the
 > spec asks for is built and merged but **defaults off** and its latency is **unmeasured** — there
@@ -37,7 +38,7 @@ The name is a placeholder. It lives in exactly two places —
 > [record says what changed](docs/milestones/M5-tabs-and-panes.md#8-fixes-after-the-first-device-report);
 > what remains unbound is Ctrl-1 to Ctrl-9, which are the heading styles here.
 > Milestone 8's **handwriting recogniser (ML Kit) has never been seen to read a word** - it needs a
-> device, and the version tried on one could not work (fixed since) - and how strokes are gathered
+> device, and the version first tried on one could not work (fixed since) - and how strokes are gathered
 > into lines is tuned on synthetic strokes, not your writing
 > ([record](docs/milestones/M8-recognition-search-audio-time.md#5-not-verified-and-not-built)).
 > Milestone 7's PDFs are written by Android's own PDF writer, which **cannot run here**: no PDF this
@@ -75,7 +76,7 @@ The name is a placeholder. It lives in exactly two places —
   everything inside goes, in one undo step), "erase highlighter only" and "erase cover tape only" modes, and clear-page. Partial erasing cuts strokes into fragments rather than masking pixels, so it holds
   at any zoom and exports as vectors.
 * S Pen: hold the button to erase, click to undo, double-click to toggle pen/eraser — all
-  remappable. The eraser end of the pen erases. A hover cursor previews the tip.
+  remappable, though on Android so far only in `settings.json`. The eraser end of the pen erases. A hover cursor previews the tip.
 * Palm rejection, in both arrival orders: a finger landing while the pen writes, and a hand already
   resting when the pen arrives.
 * All tools are in one bar that scrolls. Take it by its six dots and drag it to any edge, or leave it floating over the page.
@@ -178,7 +179,7 @@ The name is a placeholder. It lives in exactly two places —
   **OneDrive**, or **your own NAS** of any make over WebDAV, over Wi-Fi only, with big files on Wi-Fi only, or over mobile data too. Writing done on
   two devices without a connection is merged; a paragraph typed differently on both is shown for
   you to choose. **Sync now** is one touch in the library, and **Sync this note** is in every note's
-  menu. It has to be [set up once](docs/SYNC-SETUP.md) and has not met a real account or a real NAS yet.
+  menu. It has to be [set up once](docs/SYNC-SETUP.md). Google Drive has worked between real devices; OneDrive and a real NAS have not been tried yet.
 * **Version history**: a version of a note is kept each time you finish editing it - all of today's, then
   the last of each day, then of each week - and any you name stay. Look at one, restore it, or save it
   as a new note, from the note's menu or the library's. Kept on this device only.
@@ -266,7 +267,7 @@ If you only want to work on the shared core, nothing above needs the Android SDK
 ./gradlew :core:jvmTest
 ```
 
-2377 tests covering the document model, sync between simulated devices, locked notes, search, recognition grouping, audio sync, time tracking, export planning, the Word writer, the file format, the ink data path, erasing, canvas
+2,624 tests covering the document model, sync between simulated devices, locked notes, search, recognition grouping, audio sync, time tracking, export planning, the Word writer, the file format, the ink data path, erasing, canvas
 geometry, shape recognition, selection, the ruler, the text engine, line breaking, tables, input
 routing, the keyboard table, the tab and split-pane model, session restore, the library and
 autosave. Everything in the shared core is tested
@@ -277,7 +278,7 @@ is reproducible and takes seconds.
 ./gradlew :androidApp:testDebugUnitTest
 ```
 
-1127 tests driving real `MotionEvent`s, real `InputConnection` calls, a real font and real Skia
+1,278 tests driving real `MotionEvent`s, real `InputConnection` calls, a real font and real Skia
 rasterisation through the editor on the JVM, via Robolectric. These exist because four of the five defects reported against
 milestone 2 were in this layer and it had no tests; see
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md#nothing-has-run-on-a-device-here--but-the-android-layer-is-no-longer-untested).
@@ -294,7 +295,14 @@ see the front-buffered surface, and cannot say whether the result *looks* right.
 ./gradlew :androidApp:desktopTest
 ```
 
-42 tests of what is different on a computer: the mouse, typing, folders, signing in and sync, one app at a time, language, PDFs.
+71 tests of what is different on a computer: the mouse, typing, folders, signing in and sync, one app at a time, language, PDFs.
+Two of them open a window and need a screen; on a machine without one, put `xvfb-run -a` in front.
+
+```bash
+./gradlew :server:test
+```
+
+6 tests of the small server for writing together.
 
 To check that a produced package is a valid archive by someone else's definition:
 
@@ -321,12 +329,14 @@ core/            Kotlin Multiplatform shared core — no Android imports
   jvmSharedMain/   DEFLATE and a system clock, shared by Android and the JVM
   jvmTest/         tests needing a real SQLite driver or real DEFLATE
 androidApp/      the app; its screens are shared by every system
-watchApp/        the app on a Galaxy Watch, and what it shares with the phone in watchLink/
   commonMain/      every screen, the texts and icons
   androidMain/     what only Android has
   skikoMain/       what every other system shares
   desktopMain/     Windows and Linux
   iosMain/         iPad and iPhone
+watchApp/        the app on a Galaxy Watch
+watchLink/       what the watch and the phone share
+server/          the small server for writing together
 iosApp/          what Xcode needs to make the iPad app of it, and its start, in Swift
 docs/            architecture notes and per-milestone records
 FORMAT.md        the normative file-format specification
@@ -359,22 +369,22 @@ and why Windows and Linux needed no change in it.
 | 3 | Canvas modes: infinite scroll, infinite canvas, lasso, shape snapping, ruler | **done**; first device report fixed, bitmap tiles came with 10 |
 | 4 | Text: flowing rich text, text boxes, tables, keyboard and mouse support | **done**; no bidi, paragraph-level merging |
 | 5 | Tabs and split screen | **done**; two device reports fixed, no system multi-window |
-| 6 | Objects and PDF: images, scanning, sticky notes, PDF annotation, templates | **done**; camera and PDF renderer never run, scanner met only synthetic photos, grouping not included |
+| 6 | Objects and PDF: images, scanning, sticky notes, PDF annotation, templates | **done**; camera not confirmed on a device, scanner met only synthetic photos; grouping came later |
 | 7 | Export: PDF, image, TXT, DOCX, batch | **done**; no PDF written on a device yet, Word files opened in LibreOffice not Word - [record](docs/milestones/M7-export.md) |
-| 8 | Recognition, search, audio synced to writing, time tracking | **done**; ML Kit, recorder and player never run on a device - [record](docs/milestones/M8-recognition-search-audio-time.md) |
+| 8 | Recognition, search, audio synced to writing, time tracking | **done**; a recording has been made on a tablet, ML Kit has not been seen to read a word on one - [record](docs/milestones/M8-recognition-search-audio-time.md) |
 | 8b | **Reading handwritten maths**: turn ink into structured equations, with the strokes behind each part, how sure the reading is, and a tap to correct it - on the tablet, or opt in to a cloud service or **a recogniser you run on your own PC** - the foundation for the maths checker in 14 | **first part done**: select an equation with the lasso and have it read on the device, with a tap to put a sign right. The rest is 14b - [the plan and what is built](docs/milestones/M8b-handwritten-maths-reading.md) |
-| 9 | Sync (Google Drive, OneDrive, your own NAS), version history, note lock with a password and a 12-word recovery code | **done**; none of it tried with a real account or on a device; a fingerprint opens locked notes - [setup](docs/SYNC-SETUP.md), [design](docs/milestones/M9-sync-history-lock-design.md) |
-| 9b | **A modern look, with lists better organised and compacted**: cards, stored page previews, a folder tree, the library as the first tab, grouped menus, settings in sections with search, a phone layout | **done**; not seen on a device, scrolling with previews unmeasured - [record](docs/milestones/M9b-modern-gui.md) |
+| 9 | Sync (Google Drive, OneDrive, your own NAS), version history, note lock with a password and a 12-word recovery code | **done**; Google Drive works between real devices, OneDrive and a real NAS are not tried yet; a fingerprint opens locked notes - [setup](docs/SYNC-SETUP.md), [design](docs/milestones/M9-sync-history-lock-design.md) |
+| 9b | **A modern look, with lists better organised and compacted**: cards, stored page previews, a folder tree, the library as the first tab, grouped menus, settings in sections with search, a phone layout | **done**; scrolling with previews unmeasured - [record](docs/milestones/M9b-modern-gui.md) |
 | 9c | **Pens, zoom lock and colours**: a picture for each pen in its colour, pen settings that stay, presets of pens, size buttons, a zoom lock, cover tape that snaps to shapes, a colour for the app's text | built, not yet tried on a device - [plan](docs/milestones/M9c-pens-zoom-colours-plan.md) |
 | 10 | Performance, accessibility, signed release | **done**; full notes are drawn from stored pictures, twelve times quicker on a tablet for very full ones; every screen is checked for TalkBack names, touch targets, contrast and 200 % text, not yet tried with TalkBack on a device; a release can be signed with your own key, is a third smaller, and has not run on a device - [guide](docs/RELEASE.md), [record](docs/milestones/M10-performance-accessibility-release.md) |
-| 11 | iOS and iPadOS, **including iPhone** (a phone-sized layout, not only the tablet one), **sharing notes with Android both ways** | **built, and writes in a simulated iPad**; not yet tried on a real one - [plan](docs/milestones/M11-ipad-plan.md), [how to build it](docs/IPAD.md) |
+| 11 | iOS and iPadOS, **including iPhone** (a phone-sized layout, not only the tablet one), **sharing notes with Android both ways** | **done**: in use on a real iPad, and nearly every button pressed in a simulated one; the camera, Face ID and cloud sign-in are not confirmed there - [plan](docs/milestones/M11-ipad-plan.md), [how to build it](docs/IPAD.md) |
 | 11b | **Reading handwriting on the iPad**: search and *Turn into typed text*, as on Android | planned - [plan](docs/milestones/M11b-ipad-handwriting-plan.md) |
-| 12 | Windows and Linux | **runs on both**, with the same screens; syncing with the tablet; no handwriting reading or recording there, sync not tried with a real account; not tried on a real Windows computer yet - [record](docs/milestones/M12-desktop.md) |
+| 12 | Windows and Linux | **runs on both**, with the same screens; syncing with the tablet; no handwriting reading or recording there; used on a real Windows computer, Linux only on a virtual screen - [record](docs/milestones/M12-desktop.md) |
 | 13 | Real-time collaboration over your own server | **done**: see each other write, sealed end to end, with the server inside the Windows and Linux app or as a small program; not yet tried between two real devices - [how to use it](docs/WRITE-TOGETHER.md), [record](docs/milestones/M13-writing-together.md) |
 | 13b | **Writing together without a computer**: a tablet or phone hosts, and the others scan a QR code; then remembered devices, and looking through each other's notes | **built** for Android as the host; not yet tried on real devices. An iPad as the host is still to come - [how to use it](docs/WRITE-TOGETHER.md), [plan](docs/milestones/M13b-together-without-a-computer-plan.md) |
-| 14 | AI features, off by default. **Maths help came first**: read an equation, solve it, and check your own working line by line, highlighting where it goes wrong | **done**: the maths is offline - see [the plan and what is built](docs/milestones/M14-ai-features-plan.md); the AI helper sums up, explains, asks practice questions, writes out neatly, and turns word problems into equations, with a model on your own computer or Claude with your own key - [how to set it up](docs/AI-HELPER.md); not yet tried with a real model |
+| 14 | AI features, off by default. **Maths help came first**: read an equation, solve it, and check your own working line by line, highlighting where it goes wrong | **done**: the maths is offline - see [the plan and what is built](docs/milestones/M14-ai-features-plan.md); the AI helper sums up, explains, asks practice questions, writes out neatly, and turns word problems into equations, with a model on your own computer or Claude with your own key - [how to set it up](docs/AI-HELPER.md); it has worked with a real model |
 | 14b | **The rest of the maths**: finding equations with the search, the opt-in PC and cloud recognisers (from 8b), matrices and vectors, physics with units, complex numbers, differential equations, probability and statistics, and word problems (stages 4 to 7 of 14) | **done**: [reading](docs/milestones/M8b-handwritten-maths-reading.md#6-stages), [checking](docs/milestones/M14-ai-features-plan.md#42-stages) |
-| 14c | **Galaxy Watch**: looking at chosen notes on the wrist | **built**; not yet tried on a real watch - [how to use and install it](docs/WATCH.md), [plan](docs/milestones/M14c-watch-plan.md) |
+| 14c | **Galaxy Watch**: looking at chosen notes on the wrist | **done**, and works on a real watch - [how to use and install it](docs/WATCH.md), [plan](docs/milestones/M14c-watch-plan.md) |
 | 15 | **Google Play**: one app, free with ads and some features switched off, and a one-time purchase that unlocks everything | planned |
 
 ## Design priorities
@@ -404,7 +414,7 @@ version, all of it, for free, and publish the code of what you share. A changed 
 changes you share, also in the versions that are sold. It is not open source, because that
 would allow selling it. To earn money with it - by selling it, with ads, or in any other way - you need an [agreement](COMMERCIAL.md).
 
-Note for packagers: ML Kit Digital Ink Recognition (milestone 8) is proprietary. It is the only
-non-free dependency, and it is isolated behind a `HandwritingRecognizer` interface in one file
-(`MlKitRecognizer`), so a build can do without it.
-# NoteApp
+Note for packagers: ML Kit Digital Ink Recognition (milestone 8) is proprietary, and isolated behind a
+`HandwritingRecognizer` interface in one file (`MlKitRecognizer`), so a build can do without it. Three parts of Google Play
+services are not open source either: signing in to Google Drive, scanning a QR code, and the connection to a watch. See
+[docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).

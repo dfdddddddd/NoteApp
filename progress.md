@@ -601,6 +601,24 @@ _Last updated 1 January 2027. Branch `claude/project-thread-w2mzly`._
 **Planned, not begun:** [docs/milestones/M9c-pens-zoom-colours-plan.md](docs/milestones/M9c-pens-zoom-colours-plan.md). Eight things asked for after using the app on an iPad. All are in the code
 that iPad and Android share. Pen settings that get lost and the colour of recordings come first, as they are faults.
 
+## The speed test, and documents that were out of date
+
+_Last updated 2 January 2027. Branch `claude/project-thread-x87nwm`._
+
+**Done**
+
+- The speed test counts a frame once, also on a device that reports it twice. Before, such a device showed about double the frames a second. Results from before this fix are too high there.
+- README.md and KNOWN_ISSUES.md say what is true now: what has been used on real devices, the number of tests, and faults that were mended since.
+
+**Tested, by automatic tests on a computer**
+
+- A new test hands every frame over twice. It failed before the change and passes now.
+- All tests: 2,624 of the core and 6 of the server passed. Of 1,278 of the Android app one failed: a QR code made from random letters was not found by the test's reader. Of 71 of the computer app two failed for want of a screen. All three passed when run again, the two with a screen.
+
+**Still to test**
+
+- The speed test on the tablet that showed the double number. That it reports frames twice is the likely cause and a known fault of some Android devices, but it was not seen happening.
+
 ## Pens: settings, presets, sizes, pictures and tape
 
 _Last updated 1 January 2027. Branch `claude/project-thread-t6bob0`. Parts 1, 4, 5, 7 and 8 of the [plan](docs/milestones/M9c-pens-zoom-colours-plan.md)._
@@ -652,7 +670,7 @@ _Last updated 2 January 2027. Branch `claude/project-thread-t6bob0`. Parts 2, 3 
 
 **Tested, by automatic tests on a computer**
 
-- All of them, on the final state: 2630 for the core, 1295 for the Android app, 72 for the Windows and Linux app. None failed.
+- All of them, on the final state: 2630 for the core, 1297 for the Android app, 72 for the Windows and Linux app. None failed.
 - Zoom lock: each way of zooming, locked and unlocked, that the page still moves, and that the lock comes back with its tab.
 - Recording: the player's background is the same for every colour. The test fails with the old code.
 - Text: every ready colour reaches a contrast of 4.5 to 1, light and dark. The checks of every screen were also run with a dark purple in the dark theme and a yellow in the light one.

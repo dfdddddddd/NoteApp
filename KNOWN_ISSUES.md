@@ -1,7 +1,11 @@
 # Known issues and limitations
 
-State after **milestones 1 to 8 and 9b of 14 and the sync part of 9**, and a review of the code before 9b. Grouped by whether something is a gap, a deliberate deferral, or
-simply not measured.
+State in January 2027, with milestones 1 to 14 built except for 11b. Grouped by whether something is a gap, a
+deliberate deferral, or simply not measured.
+
+**What has been used on real devices:** the app on an Android tablet, an iPad and a Windows computer, the watch app, Google Drive
+sync, and the AI helper with a real model. That it was used does not mean that every part was looked at. Where a section below says
+that something is untried or unmeasured, nobody has reported on that point yet. Nothing in this repository's own tests runs on a device.
 
 **From the review, fixed but not seen working on a device:** a photograph taken for a scan surviving
 Android ending the app while the camera is open; recording on Android 10 and 11, which need an older
@@ -78,17 +82,17 @@ What remains open:
 
 | Missing | Arrives in |
 |---|---|
-| A modern, consistent look; grouped and compact lists; a phone-sized layout (every screen so far has never been looked at on a device) | 9b |
+| Reading handwriting on the iPad | 11b |
 | A version for Google Play: ads, a purchase, and notes without "All files access" | 15 |
 
 ---
 
 ## Windows and Linux (milestone 12)
 
-* **Never run on a real Windows computer**, only under Wine, and never with a real pen or touch screen on either.
+* Used on a real Windows computer. Linux has only been tried on a virtual screen, and neither with a real pen or touch screen.
   Whether pressure reaches the app is not known; without it every line has an even width.
 * No reading of handwriting, no recording or playing of sound, no fingerprint.
-* **Sync from a computer has never met a real account.** That a computer sees the tablet's notes in Google Drive rests on both
+* **Sync is confirmed between real devices with Google Drive, but not separately for a computer.** That a computer sees the tablet's notes in Google Drive rests on both
   being registered in the same Google project.
 * On every system: while a note is open in a tab, the library shows its old time and preview. Both are brought up to date when
   the tab is closed. Nothing is lost, and sync does not go by them.
@@ -103,8 +107,9 @@ More in the [record](docs/milestones/M12-desktop.md).
 
 ## iPad and iPhone (milestone 11)
 
-* **Never on a real iPad.** In a simulated one nearly every button has been pressed, by a script and with a finger. The Pencil,
-  speed, the camera, Face ID and signing in to a cloud are untried. See [docs/IPAD.md](docs/IPAD.md).
+* In use on a real iPad, but not gone through there point by point. In a simulated one nearly every button has been pressed, by a
+  script and with a finger. The Pencil's finer points, speed with a long PDF, the camera, the microphone, Face ID and signing in
+  to a cloud are not confirmed. See [docs/IPAD.md](docs/IPAD.md).
 * **Whether a Pencil Pro can write while it is squeezed** is for the hand to say: Apple describes the squeeze as a gesture in
   the air. If "Erase while squeezed" is awkward, "Toggle eraser" does the same in two squeezes.
 * **It does not read handwriting.** What an Android tablet has read can be searched, and handwritten maths is read here
@@ -137,17 +142,17 @@ More in the [record](docs/milestones/M12-desktop.md).
 
 ## The movable toolbar
 
-* It is seen in tests only so far, not on a tablet or a phone in the hand.
+* Dragging it was tried in tests and in a simulated iPad. How it feels in the hand has not been reported.
 * Two open notes share one bar, at an edge of both or floating over them. Its place is one for all notes.
 * While text is typed its own bar is at the bottom, above the keyboard, wherever the pens are.
-* `NoteLockingTest.aNoteThatIsNotHereYetIsFetchedOnceThePasswordIsGiven` failed once in a full run and not in the 25 runs
-  after it, on a busy machine too. Not explained; it now says how far it had got.
 
-## Pen settings can go back to older ones
+## The speed test counted some frames twice - fixed
 
-Pressure, tilt and the other settings of a pen are saved, but another note that is open in a tab can put its older copy back, and changing the
-kind of pen and back gives the usual values. Found by reading the code after a report from an iPad; it is the same on Android.
-[Planned](docs/milestones/M9c-pens-zoom-colours-plan.md#1-pen-settings-stay-as-they-were-set).
+On one tablet the speed test under *Settings → About* (seven taps on the version) counted frames twice. Some Android devices
+report a frame twice; Google's own JankStats library guards against the same. Reports with the same starting time now count as
+one frame, the longer of them. **Not confirmed on that tablet:** that its reports are of this kind is the likely cause, but was not
+seen happening. If the rate is still doubled there, the cause is another. Frames a second from older results on such a device are about
+twice too high; the times of single frames are hardly affected.
 
 ## Typed text (milestone 4)
 
@@ -232,7 +237,7 @@ This is scoped out rather than half-done on purpose: partial bidi looks as thoug
 document matters. There are also no ligatures or kerning pairs, which costs a little typographic
 quality in Latin text and nothing in correctness.
 
-### The keyboard did not reach the canvas at all — causes found, outcome unconfirmed
+### The keyboard did not reach the canvas at all — fixed
 
 Reported from a device: Samsung's soft keyboard never appeared, and a connected hardware keyboard
 typed a letter or two and then nothing. Four mechanisms were found in the wiring, each of which is
@@ -262,10 +267,9 @@ on its own enough to produce exactly that, and all four are fixed:
 `TextInputHostTest` pins the parts that are testable here: the size, the editor gating, the
 `EditorInfo`'s selection, key forwarding, and that asking for the keyboard takes focus first.
 
-**What is not confirmed is that the keyboard now appears.** Robolectric has no input method, so
-nothing here exercises the framework itself. If it still fails, the app now says so rather than
-doing nothing: `show()` reports whether the request was accepted and the editor shows a message
-when it was not. That message is the thing to report.
+Typing was reported to work after this. Robolectric has no input method, so no test here exercises the framework itself. If the
+keyboard fails to appear, `show()` reports that the request was not accepted and the editor shows a message. That message is the thing
+to report.
 
 ### Typed text was invisible until something else recomposed
 
@@ -365,14 +369,9 @@ It is placed on one page and stays there, however tall it becomes.
 
 * **Text frames cannot be rotated.** A text box has a transform but the layout ignores its rotation.
 * **No vertical text**, so CJK is laid out horizontally only.
-* **A text box is not resizable by dragging yet** — it grows to fit its contents, and its width
-  comes from where it was created.
-* **No find and replace**, which arrives with search in milestone 8.
 * **No spell check.** The platform keyboard provides its own; a document-wide checker is not scheduled.
-* **Column widths are draggable in the model but not yet in the UI**: `TableLayout.columnBorderNear`
-  exists and is tested, and nothing calls it.
-* **Pasting from another app drops formatting.** Rich text on the Android clipboard is HTML; reading
-  it means an HTML parser, which belongs with the DOCX work in milestone 7.
+* **Pasting from another app drops formatting.** Rich text on the Android clipboard is HTML, and
+  reading it needs an HTML parser, which is not built.
 
 ---
 
@@ -392,9 +391,9 @@ Worth stating plainly: *every* fault reported from a device for three milestones
 in the Android layer rather than in the tested core, and three of the four in this report were in
 code that no test here could reach.
 
-### None of it has been seen on a screen
+### How it looks and feels has not been judged point by point
 
-The same caveat as every milestone here, and worth repeating because this one is *all* layout. The
+Tabs and panes have been used on a tablet, and two reports from there were put right. The
 tree, the edits, the session file, the drag arithmetic and the view model are covered by 123 tests;
 what no test here can say is whether a split looks right, whether 44 dp of tab strip is the right
 height, whether the divider is easy to grab with a finger, whether an edge band of three tenths is
@@ -516,7 +515,7 @@ what a hand does on glass in principle rather than from watching one, and the ga
 the difference between a shape that sticks and a shape you cannot get rid of without lifting the
 pen.
 
-### Fullscreen everywhere has not been seen anywhere
+### Fullscreen everywhere: only partly reported on
 
 The status and navigation bars are now hidden for the whole app rather than only while a note is
 open (M5 §11). What no test here can say is how it reads on a device: whether the library's top bar
@@ -604,17 +603,17 @@ note's name on the toolbar, are both one change away; neither has been tried.
 
 ## Objects, scanning and PDF (milestone 6)
 
-### None of it has been seen on a screen, and two platform pieces have never run
+### The camera is unconfirmed, and the PDF renderer has no test here
 
 Images, sticky notes, the scan screen, PDF pages and the template picker are tested through real
 Skia pixels and real pointer events on the JVM, which is a great deal more than "compiles" and a
-great deal less than "looked at". Two pieces cannot run in this environment at all:
+great deal less than "looked at". PDF pages have been seen on a tablet since. Two pieces cannot run in this environment at all:
 
 - **The camera.** Scanning with the camera hands off to the device's camera app through a
   `FileProvider` file. Everything after the photograph exists is tested; the hand-off is not.
 - **Android's PDF renderer.** `PdfRenderer` is native. It sits behind a three-method interface, and
   the cache, resolution choice, drawing and importer are tested against a fake. The adapter itself
-  is not, and neither is the behaviour on a real password-protected or damaged PDF: the importer
+  has no test, and nobody has reported on a real password-protected or damaged PDF: the importer
   relies on `PdfRenderer` throwing `SecurityException` for a locked file, which is its documented
   behaviour but has not been seen.
 
@@ -814,7 +813,7 @@ are all normal objects, and milestone 8's recognition will read *those*.) Other 
 - The built-in layouts were checked for being inside the page and not overlapping each other, by
   arithmetic. Nobody has looked at them.
 - Saved templates are per device: they are not part of any note and will not follow a note to
-  another device until sync (milestone 9) decides where app-level data lives.
+  another device. Sync does not carry them.
 
 ### Erased ink now stays on disk
 
@@ -902,16 +901,13 @@ outline had tests for area, width, taper and corners, but none for *what gets fi
 `windingNumberAt` and tests asserting no interior point of a self-crossing stroke ever reaches zero
 winding, checked against the old geometry to confirm they would have caught it.
 
-**What the JVM tests still cannot reach** is Compose itself: nothing composes the editor, so a
-layout fault (a surface measured to zero, a toolbar under the navigation bar, an overlay off
-screen) would still ship unnoticed. `createAndroidComposeRule` with Robolectric would close that;
-the input layer was the larger half and is done.
+Since then whole screens, the editor among them, are composed in tests with `createAndroidComposeRule`, so a surface measured to zero or
+a control that is cut off can be caught. How things look and feel on glass still cannot.
 
-### The canvas has not been seen
+### What the tests of the canvas do not say
 
-Milestone 3 replaced the page list with a single zoomable canvas - the largest change to the
-Android layer so far - and no human has looked at it. The input decisions are tested; the drawing
-is not. Specific things most likely to be wrong on a device: where the overlays sit relative to the
+Milestone 3 replaced the page list with a single zoomable canvas. It has been used on real devices since, and what was reported from
+there is fixed or named here. The input decisions are tested; much of the drawing is not. Nobody has reported on these: where the overlays sit relative to the
 toolbar and the system bars, whether the thumbnail sidebar is a sensible width on a phone, and
 whether the ruler's grab area feels right under a finger.
 
@@ -940,16 +936,16 @@ that point every frame rebuilt every path on screen. The pools are now split - 2
 **Since milestone 10**, a crowded view is drawn from stored pictures of the finished ink, with the live
 stroke on top, so the frame no longer depends on how many strokes there are
 ([how](docs/milestones/M10-performance-accessibility-release.md#12-finished-ink-is-kept-as-pictures)).
-On a large tablet that took a typical frame with 12 000 strokes in view from 244 ms to 20. Whether every
-frame of its 60 a second is met is **not known yet**: the test under *Settings → About* (tap the version
-seven times) says so since 0.9.5. Known limits: ink can look soft during a pinch with more than 300 strokes
+On a large tablet that took a typical frame with 12 000 strokes in view from 244 ms to 20. With version 0.12.0
+it kept 60 frames a second while moving, zooming and scrolling, with at most 1 % of them late
+([measured](docs/milestones/M10-performance-accessibility-release.md#15-measured-on-a-tablet)). Known limits: ink can look soft during a pinch with more than 300 strokes
 in view, and what is on screen for the first moment after opening a note is still drawn stroke by stroke.
 
 **Reported again after 0.9.11, and found in ordinary canvases**, which the test did not try: the pictures
 began at 1 500 strokes in view, so 300 to 1 500 were drawn one by one in every frame, and dotted paper was
 drawn dot by dot, up to 185 000 zoomed out. Both are fixed
 ([how](docs/milestones/M10-performance-accessibility-release.md#19-an-ordinary-canvas-was-slower-than-a-huge-one))
-and the test now begins with an ordinary note on dotted paper. **Not yet confirmed on a tablet.**
+and the test now begins with an ordinary note on dotted paper. On a tablet that note kept 60 frames a second with version 0.12.0.
 
 ### Strokes showed white spots where the pen turned or paused — fixed, and a second fault found with it
 
@@ -1032,7 +1028,7 @@ note's open bottom edge behaves while a stroke is in flight. Both need a screen.
 
 A lassoed drawing goes to the page it is let go of on. Put down across two pages it slides wholly onto the one
 that has more of it. Pictures, text boxes, tables and sticky notes stay with their page: dragged past its edge
-they are cut off there. Cut and paste moves them.
+they are cut off there. Cut and paste moves them, and so does dragging a group they belong to.
 
 ### The selection's menu covers what is beside the selection
 
@@ -1092,7 +1088,7 @@ deleted, so what power loss can cost is the writing since the last snapshot and 
 The table itself is now complete for everything the app does: undo and redo, five zoom shortcuts,
 the clipboard, selection, formatting, paragraph styles, lists, indent, movement by character, word,
 line, paragraph and page, the bare letters for tools, and - since milestone 5 - the tab and pane
-chords. Find arrives with milestone 8.
+chords, and Ctrl+F and Ctrl+H for finding and replacing.
 
 What is missing is **remapping**, which the spec asks for. Commands are named by intent rather than
 by key precisely so that a stored key-to-command map can be added without touching a call site, and
@@ -1102,8 +1098,8 @@ pass through rather than being swallowed.
 ### Zip64 is not supported
 
 A package above 4 GiB, or with more than 65 535 files, cannot be packed; the writer fails loudly
-rather than producing a broken archive. Only reachable once audio and imported PDFs exist, so this
-is a milestone-7 item.
+rather than producing a broken archive. Only a note with a great deal of audio or many large PDFs
+gets there. Not scheduled.
 
 ### Undo history is per session
 
@@ -1113,8 +1109,7 @@ history is what goes back further.
 ### No Android auto-backup
 
 `allowBackup="false"`: a note library quickly exceeds the 25 MB quota, so auto-backup would
-silently protect only part of it. Exporting `.inknote` files is the off-device copy until sync
-lands in milestone 9. Notes kept in `Documents/NoteApp` (below) can be copied off with the Files app
+silently protect only part of it. Sync, or exporting `.inknote` files, is the off-device copy. Notes kept in `Documents/NoteApp` (below) can be copied off with the Files app
 or over USB, which is a backup of a kind - and survives uninstalling the app.
 
 ### Where the notes live, and the permission that costs
@@ -1167,7 +1162,7 @@ what it passes over or by circling, its size, and "erase highlighter only" or "e
 
 ### Not every setting has UI
 
-The S Pen button mapping, trash retention and the autosave cadence are honoured but can only be
+The S Pen button mapping (an Apple Pencil has its own settings), trash retention and the autosave cadence are honoured but can only be
 changed by editing `settings.json`.
 
 ---
@@ -1188,10 +1183,14 @@ emulator. Listed as unverified rather than met.
 ## Environment notes
 
 * Developed on Linux with JDK 21, Android SDK 36, build-tools 36.0.0. No emulator or device.
-* Apple targets are off (`noteapp.enableIosTargets=false`): Kotlin/Native needs a macOS host.
-  Milestone 11 turns them on.
+* Apple targets are off unless asked for (`-Pnoteapp.enableIosTargets=true`). With them on, the shared code compiles for the iPad on
+  Linux too; making and running the iPad app needs a Mac, which GitHub lends ([how](docs/IPAD.md)).
 * `./gradlew` is sensitive to Maven Central rate limiting; retry a failed download before assuming
   the build is broken.
+* Two tests have failed once without a cause in the change being tested, and passed when run again.
+  `NoteLockingTest.aNoteThatIsNotHereYetIsFetchedOnceThePasswordIsGiven` is not explained; it says now how far it had got.
+  `HostingTest.theCodeOnTheScreenIsTheInvitation` draws a QR code of a new random invitation each time, and once the test's reader did not
+  find the code. Whether a real camera could have trouble with such a code is not known.
 
 ---
 
@@ -1213,10 +1212,9 @@ Fuller list, with reasons, in [the record](docs/milestones/M7-export.md#5-what-i
 * **Export blocks editing** while it runs and cannot be cancelled. Its duration is unmeasured.
 * **The wait for a picture that is still loading** is a poll the tests cannot exercise (the fixtures
   load pictures at once); if it times out the picture is missing and the person is told.
-* **The library's Select mode is plain** and unreviewed on a device; 9b redesigns the list.
 * **PdfBox-Android adds about 3.2 MB** (the library) to the app; BouncyCastle (about 11 MB, for
-  encrypted PDFs this app cannot open anyway) is excluded. The build has no code shrinking, so this
-  is the unshrunk figure, and the APK has not been built or measured.
+  encrypted PDFs this app cannot open anyway) is excluded. That is the unshrunk figure; a release build
+  leaves unused code out, a tablet build does not.
 * **A transparent PNG viewed on a dark background hides black ink** - that is how transparency
   works, not a fault in the file. Black ink on a black sheet cannot be seen. A choice of ink colour
   for a transparent export is not built.
@@ -1251,8 +1249,8 @@ Fuller list, with reasons, in [the record](docs/milestones/M8-recognition-search
   starts or the note is closed. It is held by the running app: if Android ends the app first, it
   is lost.
 * **One recognition language at a time**; a note written in two is read in the chosen one.
-* **Recognition is for search only** - there is no "convert to text", and readings are not shown
-  over the ink.
+* **Readings are not shown over the ink.** They are used for the search, and for
+  [turning handwriting into typed text](#turning-handwriting-into-typed-text-is-for-android-only).
 * **Audio:** one recording at a time, no pause; replay and tap-to-listen cover ink, not typed text;
   drawing is paused while "tap writing to listen" is on.
 * **A first run over a big library** rebuilds each note's search text in the background, one note at
@@ -1274,10 +1272,9 @@ Fuller list, with reasons, in [the record](docs/milestones/M8-recognition-search
 
 How to set it up is in [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md).
 
-**None of it has met a real Google or Microsoft account, or a device.** Merging, retrying and the two
-storages are tested against stand-ins written from the services' documentation. Not run at all: the two
-sign-ins, and keeping the OneDrive sign-in encrypted with the Android Keystore. Try it first with notes
-you also have elsewhere.
+**Google Drive has worked between real devices. OneDrive has not met a real account yet**, and neither has keeping its sign-in
+encrypted with the Android Keystore. Merging, retrying and both storages are tested against stand-ins written from the services'
+documentation. Try OneDrive first with notes you also have elsewhere.
 
 * **Until the app is registered with Google, signing in cannot work**, and OneDrive is not offered in a
   build without a client id.
@@ -1376,8 +1373,7 @@ code as a PDF, and hiding from screenshots and recent apps have only been tested
 
 What was built and why is in [the record](docs/milestones/M9b-modern-gui.md).
 
-* **None of it has been seen on a device.** The screens were drawn to pictures here and compared with the
-  design; how they feel under a finger, and in your wallpaper's colours, is for the tablet to say.
+* **Used on real devices, but not reviewed screen by screen there.** How it sits with your wallpaper's colours is for the tablet to say.
 * **Scrolling a library with a preview on every row is unmeasured.** The pictures are stored, so a row
   only loads a small file, but the first visit to a large library draws each note as it comes into
   view. If it is not smooth, *Settings, Library and previews, Preview in the list* turns them off.
@@ -1527,7 +1523,7 @@ What is built and how lines are compared: [the record](docs/milestones/M14-ai-fe
 
 - **The steps in the help for one's own computer were not tried on a computer.** They follow what Tailscale, Ollama, LM Studio and OpenClaw
   write in their own instructions (December 2026). The pictures are drawings, and what those programs call their buttons may change.
-- **It has not met a real model yet**, neither Ollama nor Claude nor any other provider. It was tested against a stand-in that answers the way they document.
+- **It has worked with one real model.** The other providers were only tested against a stand-in that answers the way they document.
 - **What a model says can be wrong.** Only word problems are partly checked: the app solves the equations itself, but whether they fit the
   problem is for you to see.
 - **Marks on the page after *Read with AI* may be a sign off**, as the model does not say where it saw what. Signs put right in such a

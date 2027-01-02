@@ -32,8 +32,9 @@ data class FrameTimes(
 ) {
     companion object {
         /** @param frameNanos what the display gives a frame, where the system does not say. */
-        fun of(frames: List<Frame>, frameNanos: Long): FrameTimes? {
-            if (frames.isEmpty()) return null
+        fun of(reported: List<Frame>, frameNanos: Long): FrameTimes? {
+            if (reported.isEmpty()) return null
+            val frames = reported.eachOnce()
             fun List<Long>.at(share: Double) = sorted()[((size - 1) * share).toInt()] / 1e6f
             val totals = frames.map { it.total }
             val lasted = frames.maxOf { it.at } - frames.minOf { it.at }
@@ -45,6 +46,15 @@ data class FrameTimes(
             )
         }
     }
+}
+
+/**
+ * Some devices report a frame twice, which made twice as many a second of them. Two that were to begin at the same
+ * moment are one picture on the display, there when the longer one was done. Google's JankStats leaves out the second too.
+ */
+private fun List<Frame>.eachOnce(): List<Frame> {
+    val (timed, untimed) = partition { it.at > 0 }
+    return timed.groupBy { it.at }.values.map { same -> same.maxBy { it.total } } + untimed
 }
 
 /** The middle and the longest of some times, in milliseconds. */
